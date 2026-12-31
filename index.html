@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VR THEATER PORTAL - VR演劇・イベント広報＆チケット</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
+
+  <!-- 未設定警告バナー -->
+  <div id="config-banner" class="hidden bg-amber-950/90 border-b border-amber-700 text-amber-200 text-xs px-4 py-2.5 text-center">
+    ⚠️ まだ <code>SUPABASE_URL</code> と <code>SUPABASE_ANON_KEY</code> が設定されていません。GitHub上の <code>index.html</code> の該当2行に値を貼り付けてください。
+  </div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
+      <button type="button" onclick="switchView('home')" class="text-left group">
+        <span class="text-lg md:text-2xl font-black tracking-wider text-purple-400 group-hover:text-purple-300 transition">
+          🎭 VR THEATER PORTAL
+        </span>
+        <span class="hidden sm:inline-block ml-2 text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded">
+          PHASE 1
+        </span>
+      </button>
+
+      <nav class="flex items-center gap-2">
+        <button type="button" onclick="switchView('home')" id="nav-home" class="px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-slate-800 text-white transition">
+          公演を探す
+        </button>
+        <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white transition flex items-center gap-1.5">
+          <span>マイページ</span>
+          <span id="nav-ticket-badge" class="bg-purple-900 text-purple-200 px-1.5 py-0.5 rounded text-[11px]">0</span>
+        </button>
+        <button type="button" onclick="openAuthModal()" id="nav-auth-btn" class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition">
+          ログイン / 登録
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] max-w-sm bg-slate-900 border border-purple-500 text-slate-100 text-xs font-bold px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <!-- メインコンテンツ -->
+  <main class="max-w-6xl mx-auto px-4 py-8">
+
+    <!-- ================= トップ（公演検索）画面 ================= -->
+    <section id="view-home" class="space-y-8">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="search-input"
+            type="text"
+            oninput="renderPlays()"
+            placeholder="公演タイトル・劇団名・キーワードで検索..."
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500"
+          />
+          <button
+            type="button"
+            id="fav-filter-btn"
+            onclick="toggleFavOnly()"
+            class="px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 hover:border-pink-500 transition whitespace-nowrap"
+          >
+            ♥ 気になる公演のみ表示
+          </button>
+        </div>
+
+        <div>
+          <p class="text-xs font-bold text-slate-400 mb-2">ジャンルで絞り込む（全20種）</p>
+          <div id="genre-list" class="flex gap-2 overflow-x-auto pb-2"></div>
+        </div>
+      </div>
+
+      <div id="plays-error" class="hidden bg-red-950/60 border border-red-800 text-red-200 rounded-2xl p-5 text-xs leading-relaxed"></div>
+      <div id="plays-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </section>
+
+    <!-- ================= 合言葉式・匿名掲示板画面 ================= -->
+    <section id="view-board" class="hidden max-w-2xl mx-auto space-y-6">
+      <button type="button" onclick="switchView('home')" class="text-xs font-bold text-slate-400 hover:text-white">
+        ← 公演一覧に戻る
+      </button>
+      <div id="board-container"></div>
+    </section>
+
+    <!-- ================= マイページ画面 ================= -->
+    <section id="view-mypage" class="hidden max-w-4xl mx-auto space-y-6">
+      <div id="mypage-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-2xl font-black text-white">マイページ</h2>
+          <p id="mypage-user-email" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="switchMyTab('tickets')" id="tab-tickets" class="px-4 py-2 rounded-lg text-xs font-bold bg-purple-600 text-white">予約済みチケット</button>
+          <button type="button" onclick="switchMyTab('favorites')" id="tab-favorites" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">気になるリスト</button>
+          <button type="button" onclick="switchMyTab('vrc')" id="tab-vrc" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300">VRChat連携</button>
+          <button type="button" onclick="signOut()" id="logout-btn" class="hidden px-3 py-2 rounded-lg text-xs font-bold border border-slate-700 text-slate-300 hover:bg-slate-800">ログアウト</button>
+        </div>
+      </div>
+      <div id="mypage-content"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= 公演詳細・予約＆レコメンド モーダル ================= -->
+  <div id="play-modal" onclick="if (event.target === this) closePlayModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="play-modal-body" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"></div>
+  </div>
+
+  <!-- ================= ログイン / 新規登録 モーダル ================= -->
+  <div id="auth-modal" onclick="if (event.target === this) closeAuthModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 space-y-5">
+      <div class="flex justify-between items-start">
+        <div>
+          <h2 id="auth-modal-title" class="text-xl font-black text-white">ログイン</h2>
+          <p id="auth-modal-hint" class="text-xs text-slate-400 mt-1">予約・気になる登録・掲示板投稿に利用します。</p>
+        </div>
+        <button type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <div class="flex gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition">ログイン</button>
+        <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">新規アカウント登録</button>
+      </div>
+
+      <form onsubmit="submitAuth(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">メールアドレス</label>
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">パスワード（6文字以上）</label>
+          <input id="auth-password" type="password" required minlength="6" autocomplete="current-password" placeholder="••••••••"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
+        </div>
+        <p id="auth-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-900 rounded-lg px-3 py-2"></p>
+        <p id="auth-message" class="hidden text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-900 rounded-lg px-3 py-2"></p>
+        <button type="submit" id="auth-submit-btn" class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
+          ログインする
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // ★ ここだけあなたの Supabase プロジェクトの値に書き換えてください ★
+    // ※ service_role / secret key は絶対にここへ貼らないでください！
+    // =========================================================================
+    const SUPABASE_URL = "";       // 例: "https://abcdefghijkl.supabase.co"
+    const SUPABASE_ANON_KEY = "";  // 例: "sb_publishable_..." または anon public key
+
+    const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // 20種類のVR演劇ジャンル
+    const GENRES = [
+      "すべて",
+      "謎解き・脱出", "イマーシブ", "ホラー・スリラー", "SF・サイバーパンク", "ファンタジー・異世界",
+      "ミュージカル・音楽劇", "パーティクルライブ", "朗読劇・ボイスドラマ", "コメディ・ギャグ", "ヒューマンドラマ",
+      "サスペンス・ミステリー", "恋愛・ロマンス", "アクション・バトル", "歴史・時代劇", "童話・神話",
+      "ノンバーバル", "インタラクティブ", "アバンギャルド・実験作", "1対1", "その他・複合"
+    ];
+
+    const state = {
+      user: null,
+      profile: null,
+      plays: [],
+      favorites: [],
+      tickets: [],
+      selectedGenre: "すべて",
+      favOnly: false,
+      currentBoardPlayId: null,
+      boardSecrets: {},  // メモリ上のみ保持（HTMLやlocalStorageには保存しない）
+      boardPosts: {},
+      myTab: "tickets",
+      authMode: "login",
+      loadingPlays: false,
+      toastTimer: null
+    };
+
+    const ERROR_MESSAGES = {
+      NOT_AUTHENTICATED: "ログインが必要です。",
+      INVALID_VRC_NAME: "VRChat表示名を1〜80文字で入力してください。",
+      PLAY_NOT_FOUND: "対象の公演が見つかりません。",
+      FULL: "申し訳ありません、たった今満席になりました。",
+      ALREADY_BOOKED: "この公演はすでに予約済みです。",
+      NOT_FOUND: "チケットが見つかりません。",
+      NOT_CANCELLABLE: "このチケットはキャンセルできません。",
+      INVALID_NAME: "VRChat表示名は80文字以内で入力してください。",
+      INVALID_URL: "VRChatプロフィールURL（https://vrchat.com/home/user/usr_...）の形式で入力してください。",
+      INVALID_SECRET: "合言葉が一致しません。",
+      INVALID_CONTENT: "感想は1〜500文字で入力してください。"
+    };
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function safeUrl(url) {
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === "https:" || parsed.protocol === "http:") return parsed.href;
+      } catch (_) {}
+      return "https://vrchat.com/home/groups";
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = isError
+        ? "fixed bottom-5 right-5 z-[60] max-w-sm bg-red-950 border border-red-600 text-red-100 text-xs font-bold px-4 py-3 rounded-xl shadow-xl"
+        : "fixed bottom-5 right-5 z-[60] max-w-sm bg-slate-900 border border-purple-500 text-slate-100 text-xs font-bold px-4 py-3 rounded-xl shadow-xl";
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+    }
+
+    function updateHeaderUI() {
+      const badge = document.getElementById("nav-ticket-badge");
+      badge.textContent = state.tickets.length;
+
+      const authBtn = document.getElementById("nav-auth-btn");
+      const logoutBtn = document.getElementById("logout-btn");
+      const emailEl = document.getElementById("mypage-user-email");
+
+      if (state.user) {
+        authBtn.classList.add("hidden");
+        logoutBtn.classList.remove("hidden");
+        emailEl.textContent = "ログイン中: " + (state.user.email || "");
+      } else {
+        authBtn.classList.remove("hidden");
+        logoutBtn.classList.add("hidden");
+        emailEl.textContent = "";
+      }
+    }
+
+    // データ読み込み
+    async function loadPlays() {
+      const errBox = document.getElementById("plays-error");
+      if (!sb) {
+        state.plays = [];
+        renderPlays();
+        return;
+      }
+      state.loadingPlays = true;
+      renderPlays();
+
+      const { data, error } = await sb
+        .from("plays")
+        .select("id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description")
+        .eq("is_published", true)
+        .order("event_date", { ascending: true });
+
+      state.loadingPlays = false;
+
+      if (error) {
+        errBox.classList.remove("hidden");
+        errBox.innerHTML = `公演データの読み込みに失敗しました：<strong>${esc(error.message)}</strong><br/>SQL Editorでスクリプトを実行済みか、URLとキーが正しいか確認してください。`;
+        state.plays = [];
+      } else {
+        errBox.classList.add("hidden");
+        state.plays = data || [];
+      }
+      renderPlays();
+    }
+
+    async function loadUserData() {
+      if (!sb || !state.user) {
+        state.profile = null;
+        state.favorites = [];
+        state.tickets = [];
+        updateHeaderUI();
+        return;
+      }
+
+      const [profRes, favRes, tktRes] = await Promise.all([
+        sb.from("profiles")
+          .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, is_admin")
+          .eq("id", state.user.id)
+          .maybeSingle(),
+        sb.from("favorites")
+          .select("play_id")
+          .eq("user_id", state.user.id),
+        sb.from("tickets")
+          .select("id, play_id, vrc_display_name, status, role_assigned, created_at")
+          .eq("user_id", state.user.id)
+          .in("status", ["RESERVED", "PAID"])
+          .order("created_at", { ascending: false })
+      ]);
+
+      state.profile = profRes.data || null;
+      state.favorites = (favRes.data || []).map(r => r.play_id);
+      state.tickets = tktRes.data || [];
+      updateHeaderUI();
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadPlays(), loadUserData()]);
+      updateHeaderUI();
+      renderPlays();
+      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+      if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+    }
+
+    // 認証モーダル
+    function openAuthModal(hintText = "") {
+      if (!sb) {
+        showToast("先にSupabaseのURLとキーをindex.htmlに設定してください。", true);
+        return;
+      }
+      document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("auth-message").classList.add("hidden");
+      document.getElementById("auth-modal-hint").textContent = hintText || "予約・気になる登録・掲示板投稿に利用します。";
+      setAuthMode("login");
+      document.getElementById("auth-modal").classList.remove("hidden");
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-modal").classList.add("hidden");
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isLogin = mode === "login";
+      document.getElementById("auth-modal-title").textContent = isLogin ? "ログイン" : "新規アカウント登録";
+      document.getElementById("auth-submit-btn").textContent = isLogin ? "ログインする" : "登録して始める";
+      document.getElementById("auth-password").setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
+      document.getElementById("auth-tab-login").className = isLogin
+        ? "flex-1 py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition"
+        : "flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+      document.getElementById("auth-tab-signup").className = !isLogin
+        ? "flex-1 py-2 rounded-lg text-xs font-bold bg-purple-600 text-white transition"
+        : "flex-1 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition";
+      document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("auth-message").classList.add("hidden");
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      if (!sb) return;
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const errEl = document.getElementById("auth-error");
+      const msgEl = document.getElementById("auth-message");
+      const btn = document.getElementById("auth-submit-btn");
+
+      errEl.classList.add("hidden");
+      msgEl.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        if (state.authMode === "login") {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.user = data.user;
+          await loadUserData();
+          closeAuthModal();
+          renderPlays();
+          if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+          if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+          showToast("ログインしました！");
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            state.user = data.user;
+            await loadUserData();
+            closeAuthModal();
+            renderPlays();
+            if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+            showToast("アカウントを作成してログインしました！");
+          } else {
+            msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。（テスト中はSupabaseの Authentication ＞ Email ＞ Confirm email をOFFにできます）";
+            msgEl.classList.remove("hidden");
+          }
+        }
+      } catch (err) {
+        errEl.textContent = err.message || "認証に失敗しました。";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function signOut() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      state.user = null;
+      state.profile = null;
+      state.favorites = [];
+      state.tickets = [];
+      updateHeaderUI();
+      renderPlays();
+      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+      if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+      showToast("ログアウトしました。");
+    }
+
+    // 画面切り替え
+    function switchView(view) {
+      ["home", "board", "mypage"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+      });
+      if (view === "home") renderPlays();
+      if (view === "mypage") renderMyPage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // ジャンルボタン描画
+    function renderGenres() {
+      const wrap = document.getElementById("genre-list");
+      wrap.innerHTML = GENRES.map((g, idx) => {
+        const active = state.selectedGenre === g;
+        return `<button type="button" onclick="selectGenreByIdx(${idx})"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+            active ? "bg-purple-600 text-white" : "bg-slate-800 text-slate-400 hover:bg-slate-700"
+          }">${esc(g)}</button>`;
+      }).join("");
+    }
+
+    function selectGenreByIdx(idx) {
+      state.selectedGenre = GENRES[idx] || "すべて";
+      renderGenres();
+      renderPlays();
+    }
+
+    function toggleFavOnly() {
+      if (!state.user && !state.favOnly) {
+        openAuthModal("「気になる」リストを表示するにはログインしてください。");
+        return;
+      }
+      state.favOnly = !state.favOnly;
+      const btn = document.getElementById("fav-filter-btn");
+      btn.className = state.favOnly
+        ? "px-4 py-2.5 rounded-xl text-xs font-bold border border-pink-500 bg-pink-950/60 text-pink-300 transition whitespace-nowrap"
+        : "px-4 py-2.5 rounded-xl text-xs font-bold border border-slate-700 bg-slate-950 text-slate-300 hover:border-pink-500 transition whitespace-nowrap";
+      renderPlays();
+    }
+
+    async function toggleFavorite(playId, event) {
+      if (event) event.stopPropagation();
+      if (!state.user) {
+        openAuthModal("気になる公演を保存するにはログインしてください。");
+        return;
+      }
+
+      const exists = state.favorites.includes(playId);
+      if (exists) {
+        const { error } = await sb.from("favorites").delete().eq("user_id", state.user.id).eq("play_id", playId);
+        if (error) { showToast("解除に失敗しました：" + error.message, true); return; }
+        state.favorites = state.favorites.filter(id => id !== playId);
+        showToast("気になるリストから外しました。");
+      } else {
+        const { error } = await sb.from("favorites").insert({ user_id: state.user.id, play_id: playId });
+        if (error) { showToast("登録に失敗しました：" + error.message, true); return; }
+        state.favorites.push(playId);
+        showToast("♥ 気になるリストに追加しました！");
+      }
+      renderPlays();
+      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+    }
+
+    // 公演一覧描画
+    function renderPlays() {
+      const grid = document.getElementById("plays-grid");
+      if (state.loadingPlays) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">公演データを読み込み中...</div>`;
+        return;
+      }
+      if (!sb) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm leading-relaxed">Supabaseの接続設定が完了すると、ここに公演一覧が表示されます。</div>`;
+        return;
+      }
+
+      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
+      const filtered = state.plays.filter(p => {
+        const matchGenre = state.selectedGenre === "すべて" || p.genre === state.selectedGenre;
+        const matchFav = !state.favOnly || state.favorites.includes(p.id);
+        const matchQuery = !q
+          || p.title.toLowerCase().includes(q)
+          || p.troupe.toLowerCase().includes(q)
+          || p.description.toLowerCase().includes(q);
+        return matchGenre && matchFav && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">条件に一致する公演が見つかりませんでした。</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const isFav = state.favorites.includes(p.id);
+        const remain = Math.max(0, p.capacity - p.reserved_count);
+        const isFull = remain === 0;
+        const alreadyBooked = state.tickets.some(t => t.play_id === p.id);
+
+        return `
+        <article class="bg-slate-900 border border-slate-800 hover:border-purple-500/60 rounded-2xl p-6 flex flex-col justify-between transition relative">
+          <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる"
+            class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-base transition ${isFav ? "text-pink-500" : "text-slate-500"}">
+            ${isFav ? "♥" : "♡"}
+          </button>
+
+          <div>
+            <div class="flex flex-wrap items-center gap-2 pr-10">
+              <span class="text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded-md font-bold">${esc(p.genre)}</span>
+              <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md font-semibold">${esc(p.price_label)}</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-3">${esc(p.troupe)}</p>
+            <h3 class="text-lg font-extrabold text-white mt-0.5 mb-2">${esc(p.title)}</h3>
+            <p class="text-xs text-slate-400 leading-relaxed mb-4 whitespace-pre-wrap">${esc(p.description)}</p>
+
+            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1.5 mb-5">
+              <div class="flex justify-between gap-2"><span class="text-slate-400">開演日時</span><span class="font-bold text-slate-200">${esc(formatDate(p.event_date))}</span></div>
+              <div class="flex justify-between gap-2"><span class="text-slate-400">残席 / 定員</span><span class="font-bold ${isFull ? "text-red-400" : "text-emerald-400"}">${remain} / ${p.capacity} 名</span></div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <button type="button" onclick="openPlayModal('${esc(p.id)}')"
+              class="w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                alreadyBooked ? "bg-emerald-900/60 border border-emerald-700 text-emerald-200"
+                : isFull ? "bg-slate-800 text-slate-400 hover:bg-slate-700"
+                : "bg-purple-600 hover:bg-purple-500 text-white"
+              }">
+              ${alreadyBooked ? "✓ 予約済み（詳細・おすすめを見る）" : isFull ? "満席（詳細・おすすめを見る）" : "詳細・チケット予約"}
+            </button>
+            <button type="button" onclick="openBoard('${esc(p.id)}')"
+              class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+              🔒 終演後 合言葉掲示板
+            </button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    // 公演詳細＆予約モーダル
+    function openPlayModal(playId) {
+      const play = state.plays.find(p => p.id === playId);
+      if (!play) return;
+      const remain = Math.max(0, play.capacity - play.reserved_count);
+      const alreadyBooked = state.tickets.some(t => t.play_id === play.id);
+      const recs = state.plays.filter(p => p.genre === play.genre && p.id !== play.id).slice(0, 2);
+      const defaultVrc = state.profile?.vrchat_display_name || "";
+
+      document.getElementById("play-modal-body").innerHTML = `
+        <div class="flex justify-between items-start gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded font-bold">${esc(play.genre)}</span>
+            <h2 class="text-xl font-black text-white mt-2">${esc(play.title)}</h2>
+            <p class="text-xs text-slate-400">${esc(play.troupe)} ｜ ${esc(formatDate(play.event_date))} 開演 ｜ 料金: ${esc(play.price_label)}</p>
+          </div>
+          <button type="button" onclick="closePlayModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1 whitespace-nowrap">✕ 閉じる</button>
+        </div>
+
+        <div class="py-4 space-y-5">
+          <p class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">${esc(play.description)}</p>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+            <h3 class="text-sm font-bold text-purple-300">🎫 チケット予約＆VRChat Group案内</h3>
+            <p class="text-xs text-slate-400">予約完了後、VRChatグループ（<span class="text-slate-200 font-semibold">${esc(play.group_name)}</span>）にて公演ロール「<span class="text-purple-300">${esc(play.role_name)}</span>」をご案内します。</p>
+
+            ${alreadyBooked ? `
+              <div class="bg-emerald-950/60 border border-emerald-800 text-emerald-200 p-3 rounded-lg text-xs font-bold">
+                ✓ この公演のチケットは予約済みです。マイページから入場案内をご確認いただけます。
+              </div>
+            ` : remain === 0 ? `
+              <div class="bg-slate-900 border border-slate-700 text-slate-400 p-3 rounded-lg text-xs font-bold">
+                現在満席のため予約を受け付けていません。キャンセルが出ると自動で残席が復活します。
+              </div>
+            ` : !state.user ? `
+              <button type="button" onclick="closePlayModal(); openAuthModal('チケット予約にはログインまたは新規登録が必要です。')"
+                class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
+                ログイン / 登録して予約する（残席 ${remain}）
+              </button>
+            ` : `
+              <form onsubmit="reserveTicket(event, '${esc(play.id)}')" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">参加する VRChat 表示名（必須）</label>
+                  <input id="reserve-vrc-input" type="text" required maxlength="80" value="${esc(defaultVrc)}" placeholder="例: YourVRCName"
+                    class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500" />
+                </div>
+                <button id="reserve-submit-btn" type="submit" class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
+                  予約を確定する（残席 ${remain}）
+                </button>
+              </form>
+            `}
+          </div>
+
+          <div class="border-t border-slate-800 pt-4">
+            <h4 class="text-xs font-bold text-slate-400 mb-3">✨ この公演（${esc(play.genre)}）が気になる方へのおすすめ</h4>
+            ${recs.length === 0 ? `<p class="text-xs text-slate-500">同じジャンルの他公演は現在準備中です。</p>` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${recs.map(r => `
+                  <button type="button" onclick="openPlayModal('${esc(r.id)}')" class="text-left bg-slate-950 hover:bg-slate-800/70 border border-slate-800 rounded-xl p-3 transition">
+                    <p class="text-[11px] text-purple-400 font-bold">${esc(r.troupe)}</p>
+                    <p class="text-sm font-bold text-white mt-0.5">${esc(r.title)}</p>
+                    <p class="text-[11px] text-slate-400 mt-1">${esc(formatDate(r.event_date))}</p>
+                  </button>
+                `).join("")}
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+      document.getElementById("play-modal").classList.remove("hidden");
+    }
+
+    function closePlayModal() {
+      document.getElementById("play-modal").classList.add("hidden");
+    }
+
+    async function reserveTicket(e, playId) {
+      e.preventDefault();
+      if (!state.user) { openAuthModal(); return; }
+      const vrcName = document.getElementById("reserve-vrc-input").value.trim();
+      const btn = document.getElementById("reserve-submit-btn");
+      btn.disabled = true;
+      btn.textContent = "予約処理中...";
+
+      const { data, error } = await sb.rpc("reserve_ticket", {
+        p_play_id: playId,
+        p_vrc_name: vrcName
+      });
+
+      if (error || !data?.ok) {
+        const msg = ERROR_MESSAGES[data?.error] || error?.message || "予約に失敗しました。";
+        showToast(msg, true);
+        await refreshAll();
+        openPlayModal(playId);
+        return;
+      }
+
+      showToast("🎫 チケットの予約が完了しました！");
+      await refreshAll();
+      openPlayModal(playId);
+    }
+
+    async function cancelTicket(ticketId) {
+      if (!confirm("このチケットの予約をキャンセルしてよろしいですか？残席がすぐ他の観客に開放されます。")) return;
+      const { data, error } = await sb.rpc("cancel_ticket", { p_ticket_id: ticketId });
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "キャンセルに失敗しました。", true);
+        return;
+      }
+      showToast("予約をキャンセルしました。");
+      await refreshAll();
+    }
+
+    // 合言葉式・匿名掲示板（DB側で合言葉照合）
+    function openBoard(playId) {
+      state.currentBoardPlayId = playId;
+      switchView("board");
+      renderBoard();
+    }
+
+    function lockBoard(playId) {
+      delete state.boardSecrets[playId];
+      delete state.boardPosts[playId];
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const play = state.plays.find(p => p.id === state.currentBoardPlayId);
+      const wrap = document.getElementById("board-container");
+      if (!play) {
+        wrap.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">公演情報を読み込めませんでした。</div>`;
+        return;
+      }
+
+      const secret = state.boardSecrets[play.id];
+      const posts = state.boardPosts[play.id] || [];
+
+      if (!secret) {
+        wrap.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-4">
+            <div class="text-3xl">🔒</div>
+            <h2 class="text-xl font-black text-white">「${esc(play.title)}」終演後 匿名掲示板</h2>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              ネタバレ防止のため、カーテンコールでお知らせした「合言葉」を入力した方のみ閲覧・投稿できます。<br/>
+              合言葉はSupabase側（<code>play_secrets</code>テーブル）で照合されるため、外部からは確認できません。
+            </p>
+            <form onsubmit="unlockBoard(event, '${esc(play.id)}')" class="max-w-xs mx-auto space-y-3 pt-2">
+              <input id="board-secret-input" type="text" required placeholder="合言葉を入力"
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-center uppercase text-white focus:outline-none focus:border-purple-500" />
+              <button id="board-unlock-btn" type="submit" class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
+                ロックを解除して入場
+              </button>
+              <p id="board-err" class="text-xs text-red-400"></p>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-lg font-black text-purple-300">💬 ${esc(play.title)} 感想戦ボード</h2>
+              <p class="text-xs text-slate-400">完全匿名・ネタバレ解禁エリア（投稿者IDは公開されません）</p>
+            </div>
+            <button type="button" onclick="lockBoard('${esc(play.id)}')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1 rounded-full font-bold">
+              ロックし直す
+            </button>
+          </div>
+
+          <div id="board-posts-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
+            ${posts.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">まだ書き込みがありません。最初の感想を投稿してみましょう！</p>` :
+              posts.map((post, idx) => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+                  <div class="flex justify-between text-[11px] text-slate-500 mb-1">
+                    <span>名無しの観客 #${idx + 1}</span>
+                    <span>${esc(formatDate(post.created_at))}</span>
+                  </div>
+                  <p class="text-sm text-slate-200 leading-relaxed whitespace-pre-wrap">${esc(post.content)}</p>
+                </div>
+              `).join("")
+            }
+          </div>
+
+          ${!state.user ? `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs text-slate-400">荒らし対策のため、投稿時のみログインが必要です（画面上では完全匿名で表示されます）。</p>
+              <button type="button" onclick="openAuthModal('匿名掲示板に投稿するにはログインしてください。画面上では完全匿名になります。')" class="bg-purple-600 hover:bg-purple-500 px-4 py-2 rounded-lg text-xs font-bold text-white whitespace-nowrap">
+                ログインして投稿する
+              </button>
+            </div>
+          ` : `
+            <form onsubmit="submitPost(event, '${esc(play.id)}')" class="space-y-2 pt-1">
+              <textarea id="new-post-input" rows="2" maxlength="500" required
+                oninput="document.getElementById('post-char-count').textContent = this.value.length + ' / 500'"
+                placeholder="匿名で感想・考察を書き込む（最大500文字）..."
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500"></textarea>
+              <div class="flex justify-between items-center">
+                <span id="post-char-count" class="text-[11px] text-slate-500">0 / 500</span>
+                <button id="board-post-btn" type="submit" class="bg-purple-600 hover:bg-purple-500 px-5 py-2 rounded-xl text-xs font-bold text-white transition">送信する</button>
+              </div>
+            </form>
+          `}
+        </div>
+      `;
+
+      const listEl = document.getElementById("board-posts-list");
+      if (listEl) listEl.scrollTop = listEl.scrollHeight;
+    }
+
+    async function unlockBoard(e, playId) {
+      e.preventDefault();
+      if (!sb) { showToast("Supabaseが未設定です。", true); return; }
+      const input = document.getElementById("board-secret-input");
+      const errEl = document.getElementById("board-err");
+      const btn = document.getElementById("board-unlock-btn");
+      const secret = input.value.trim();
+
+      errEl.textContent = "";
+      btn.disabled = true;
+
+      const { data, error } = await sb.rpc("get_board_posts", {
+        p_play_id: playId,
+        p_secret: secret
+      });
+
+      btn.disabled = false;
+
+      if (error || !data?.ok) {
+        errEl.textContent = ERROR_MESSAGES[data?.error] || error?.message || "認証に失敗しました。";
+        return;
+      }
+
+      state.boardSecrets[playId] = secret;
+      state.boardPosts[playId] = data.posts || [];
+      renderBoard();
+    }
+
+    async function submitPost(e, playId) {
+      e.preventDefault();
+      const secret = state.boardSecrets[playId];
+      if (!secret) return;
+      const input = document.getElementById("new-post-input");
+      const btn = document.getElementById("board-post-btn");
+      const content = input.value.trim();
+      if (!content) return;
+
+      btn.disabled = true;
+      const { data, error } = await sb.rpc("create_board_post", {
+        p_play_id: playId,
+        p_secret: secret,
+        p_content: content
+      });
+      btn.disabled = false;
+
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "投稿に失敗しました。", true);
+        return;
+      }
+
+      if (!state.boardPosts[playId]) state.boardPosts[playId] = [];
+      state.boardPosts[playId].push(data.post);
+      showToast("感想を投稿しました！");
+      renderBoard();
+    }
+
+    // マイページ描画
+    function switchMyTab(tab) {
+      state.myTab = tab;
+      ["tickets", "favorites", "vrc"].forEach(t => {
+        document.getElementById("tab-" + t).className = (t === tab)
+          ? "px-4 py-2 rounded-lg text-xs font-bold bg-purple-600 text-white"
+          : "px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+      renderMyPage();
+    }
+
+    function renderMyPage() {
+      const box = document.getElementById("mypage-content");
+      if (!state.user) {
+        box.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center space-y-4">
+            <p class="text-sm text-slate-300 font-bold">マイページを利用するにはログインが必要です。</p>
+            <button type="button" onclick="openAuthModal('予約チケットや気になる公演を管理できます。')" class="bg-purple-600 hover:bg-purple-500 px-6 py-2.5 rounded-xl text-sm font-bold text-white transition">
+              ログイン / 新規登録
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.myTab === "tickets") {
+        if (state.tickets.length === 0) {
+          box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-400">予約済みのチケットはまだありません。</div>`;
+          return;
+        }
+        box.innerHTML = `<div class="space-y-4">` + state.tickets.map(t => {
+          const p = state.plays.find(pl => pl.id === t.play_id);
+          if (!p) return "";
+          return `
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex flex-wrap justify-between items-start gap-2">
+                <div>
+                  <span class="text-[11px] bg-emerald-950 border border-emerald-800 text-emerald-300 px-2.5 py-0.5 rounded font-bold">${t.status === "PAID" ? "購入確定" : "予約確定"}</span>
+                  <h3 class="text-lg font-black text-white mt-2">${esc(p.title)}</h3>
+                  <p class="text-xs text-slate-400">開演: ${esc(formatDate(p.event_date))} ｜ 登録VRChat名: <span class="text-slate-200 font-semibold">${esc(t.vrc_display_name)}</span></p>
+                </div>
+                ${t.status === "RESERVED" ? `
+                  <button type="button" onclick="cancelTicket('${esc(t.id)}')" class="text-xs text-red-400 hover:text-red-300 border border-red-900/60 px-3 py-1.5 rounded-lg">
+                    予約キャンセル
+                  </button>
+                ` : ""}
+              </div>
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
+                <p class="font-bold text-purple-300">【当日の入場方法（VRChat Group案内）】</p>
+                <p class="text-slate-300">1. 事前に劇団のVRChat Group「<span class="font-bold">${esc(p.group_name)}</span>」へ参加してください。</p>
+                <p class="text-slate-300">2. ロール「<span class="text-purple-300 font-semibold">${esc(p.role_name)}</span>」が付与されると、当日Groupインスタンスへ直接Joinできます。</p>
+                <div class="flex flex-wrap gap-2 pt-1">
+                  <a href="${esc(safeUrl(p.group_url))}" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg font-bold">VRChat Groupを開く ↗</a>
+                  <button type="button" onclick="openBoard('${esc(p.id)}')" class="bg-purple-950 hover:bg-purple-900 border border-purple-800 text-purple-200 px-3 py-1.5 rounded-lg font-bold">終演後掲示板へ</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("") + `</div>`;
+      }
+
+      if (state.myTab === "favorites") {
+        const favPlays = state.plays.filter(p => state.favorites.includes(p.id));
+        if (favPlays.length === 0) {
+          box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-sm text-slate-400">「気になる（♥）」に登録した公演はまだありません。</div>`;
+          return;
+        }
+        box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + favPlays.map(p => `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex justify-between items-center gap-4">
+            <div>
+              <span class="text-[11px] text-purple-400 font-bold">${esc(p.genre)}</span>
+              <h4 class="font-bold text-white mt-0.5">${esc(p.title)}</h4>
+              <p class="text-xs text-slate-400 mt-1">${esc(formatDate(p.event_date))}</p>
+            </div>
+            <button type="button" onclick="openPlayModal('${esc(p.id)}')" class="bg-purple-600 hover:bg-purple-500 px-4 py-2 rounded-xl text-xs font-bold text-white whitespace-nowrap">予約・詳細</button>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      if (state.myTab === "vrc") {
+        const p = state.profile || {};
+        box.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+            <div>
+              <h3 class="text-base font-black text-white">VRChat アカウント連携情報（Bio認証の準備）</h3>
+              <p class="text-xs text-slate-400 mt-1">
+                表示名とプロフィールURLを事前に保存できます。実際のBio自動照合（本人確認バッジ付与）は Phase 4 の Edge Functions で接続予定です。
+              </p>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="text-xs text-slate-400">あなた専用の確認コード（DB発行済み）</p>
+                <p class="text-xl font-mono font-black text-purple-400 tracking-wider mt-0.5">${esc(p.verify_code || "読み込み中...")}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="copyVerifyCode()" class="bg-purple-950 hover:bg-purple-900 border border-purple-700 text-xs font-bold text-purple-200 px-3 py-2 rounded-xl">コードをコピー</button>
+                <a href="https://vrchat.com/home/profile" target="_blank" rel="noopener noreferrer"
+                  class="bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white px-4 py-2 rounded-xl text-center">
+                  VRChat公式プロフィールを開く ↗
+                </a>
+              </div>
+            </div>
+
+            <form onsubmit="saveVrcProfile(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">VRChat 表示名</label>
+                <input id="vrc-name-input" type="text" maxlength="80" value="${esc(p.vrchat_display_name || "")}" placeholder="例: satop_vr"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">VRChat プロフィールURL（usr_... が含まれるURL）</label>
+                <input id="vrc-url-input" type="url" value="${esc(p.vrchat_profile_url || "")}" placeholder="https://vrchat.com/home/user/usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
+              </div>
+              <button id="vrc-save-btn" type="submit" class="bg-purple-600 hover:bg-purple-500 px-6 py-2.5 rounded-xl text-sm font-bold text-white transition">
+                保存する
+              </button>
+            </form>
+
+            <div class="p-4 rounded-xl text-xs font-bold border ${p.is_verified ? "bg-emerald-950/60 border-emerald-800 text-emerald-200" : "bg-slate-950 border-slate-800 text-slate-400"}">
+              ${p.is_verified
+                ? "✓ Bio本人確認済み（" + esc(p.vrchat_user_id || "") + "）"
+                : "現在のステータス：未認証（Phase 4でSupabase Edge Functionsによる自動Bio確認を接続します）"}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function copyVerifyCode() {
+      const code = state.profile?.verify_code || "";
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast("確認コード「" + code + "」をコピーしました！");
+      } catch (_) {
+        showToast("コピーできなかったため、画面のコードを手動で選択してください。", true);
+      }
+    }
+
+    async function saveVrcProfile(e) {
+      e.preventDefault();
+      const name = document.getElementById("vrc-name-input").value.trim();
+      const url = document.getElementById("vrc-url-input").value.trim();
+      const btn = document.getElementById("vrc-save-btn");
+      btn.disabled = true;
+
+      const { data, error } = await sb.rpc("update_my_vrc_input", {
+        p_display_name: name,
+        p_profile_url: url
+      });
+
+      btn.disabled = false;
+
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "保存に失敗しました。", true);
+        return;
+      }
+
+      await loadUserData();
+      renderMyPage();
+      showToast("VRChat連携情報を保存しました！");
+    }
+
+    // 初期起動
+    async function init() {
+      renderGenres();
+      if (!sb) {
+        document.getElementById("config-banner").classList.remove("hidden");
+        renderPlays();
+        return;
+      }
+
+      const { data: { session } } = await sb.auth.getSession();
+      state.user = session?.user || null;
+      await Promise.all([loadPlays(), loadUserData()]);
+      updateHeaderUI();
+      renderPlays();
+
+      sb.auth.onAuthStateChange((_event, nextSession) => {
+        const prevId = state.user?.id || null;
+        const nextId = nextSession?.user?.id || null;
+        state.user = nextSession?.user || null;
+        if (prevId !== nextId) {
+          setTimeout(() => { refreshAll(); }, 0);
+        }
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>
