@@ -9,11 +9,6 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
 
-  <!-- 未設定警告バナー -->
-  <div id="config-banner" class="hidden bg-amber-950/90 border-b border-amber-700 text-amber-200 text-xs px-4 py-2.5 text-center">
-    ⚠️ まだ <code>https://ynkydpawpqjqsfugafev.supabase.co/rest/v1/</code> と <code>sb_publishable_4Vg5FEOEJ2AR8H_yira3rA_aM9RDTJT</code> が設定されていません。GitHub上の <code>index.html</code> の該当2行に値を貼り付けてください。
-  </div>
-
   <!-- ヘッダー -->
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
@@ -151,8 +146,8 @@
     // ★ ここだけあなたの Supabase プロジェクトの値に書き換えてください ★
     // ※ service_role / secret key は絶対にここへ貼らないでください！
     // =========================================================================
-    const SUPABASE_URL = "";       // 例: "https://abcdefghijkl.supabase.co"
-    const SUPABASE_ANON_KEY = "";  // 例: "sb_publishable_..." または anon public key
+    const SUPABASE_URL = "https://ynkydpawpqjqsfugafev.supabase.co/rest/v1/";       // 例: "https://abcdefghijkl.supabase.co"
+    const SUPABASE_ANON_KEY = "sb_publishable_4Vg5FEOEJ2AR8H_yira3rA_aM9RDTJT";  // 例: "sb_publishable_..." または anon public key
 
     const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
