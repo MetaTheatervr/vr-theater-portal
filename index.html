@@ -4,10 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VR THEATER PORTAL - VR演劇・イベント広報＆チケット</title>
+  <meta name="description" content="VRChat上の演劇・イマーシブ公演・パーティクルライブを探してそのまま予約。劇団ごとの公演告知・Groupロール案内・終演後の合言葉ネタバレ感想戦ボードを備えたポータルサイト。" />
+
+  <!-- OGP / X (Twitter) / Discord シェア用メタタグ -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="VR THEATER PORTAL" />
+  <meta property="og:title" content="VR THEATER PORTAL - VR演劇・イベント広報＆チケット" />
+  <meta property="og:description" content="VRChat演劇・イベントの検索・チケット予約・終演後ネタバレ感想戦ポータル" />
+  <meta property="og:url" content="https://metatheatervr.github.io/" />
+  <meta property="og:image" content="https://metatheatervr.github.io/ogp.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="VR THEATER PORTAL - VR演劇・イベント広報＆チケット" />
+  <meta name="twitter:description" content="VRChat演劇・イベントの検索・チケット予約・終演後ネタバレ感想戦ポータル" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
 
   <!-- 未設定警告バナー -->
   <div id="config-banner" class="hidden bg-amber-950/90 border-b border-amber-700 text-amber-200 text-xs px-4 py-2.5 text-center">
@@ -22,7 +35,7 @@
           🎭 VR THEATER PORTAL
         </span>
         <span class="hidden sm:inline-block ml-2 text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded">
-          PHASE 2
+          BETA
         </span>
       </button>
 
@@ -48,7 +61,7 @@
   <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] max-w-sm bg-slate-900 border border-purple-500 text-slate-100 text-xs font-bold px-4 py-3 rounded-xl shadow-xl"></div>
 
   <!-- メインコンテンツ -->
-  <main class="max-w-6xl mx-auto px-4 py-8">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
 
     <!-- ================= トップ（公演検索）画面 ================= -->
     <section id="view-home" class="space-y-8">
@@ -114,7 +127,7 @@
             <h2 class="text-2xl font-black text-amber-400">⚙️ 主催者管理ダッシュボード</h2>
             <span id="admin-role-badge" class="text-[11px] bg-amber-950 border border-amber-700 text-amber-300 px-2 py-0.5 rounded font-bold">主催者</span>
           </div>
-          <p id="admin-role-desc" class="text-xs text-slate-400 mt-1">あなたが登録した公演の編集・合言葉設定・予約者VRChat名コピー・掲示板管理を行えます。</p>
+          <p id="admin-role-desc" class="text-xs text-slate-400 mt-1">あなたが登録した公演の編集・ポスター設定・予約者VRChat名コピー・掲示板管理を行えます。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="switchAdminTab('plays')" id="admin-tab-plays" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">公演の追加・編集</button>
@@ -127,9 +140,32 @@
 
   </main>
 
-  <!-- ================= 公演詳細・予約＆レコメンド モーダル ================= -->
+  <!-- ================= フッター（利用規約・プライバシー・免責・通報窓口） ================= -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 mt-12">
+    <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-xs text-slate-400">
+      <div class="space-y-1">
+        <p class="font-bold text-slate-300">🎭 VR THEATER PORTAL</p>
+        <p class="text-[11px] text-slate-500">
+          当サイトはコミュニティ運営の非公式ファンポータルであり、VRChat Inc. とは一切関係ありません。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <button type="button" onclick="openLegalModal('terms')" class="hover:text-purple-300 underline underline-offset-4">利用規約・免責事項</button>
+        <button type="button" onclick="openLegalModal('privacy')" class="hover:text-purple-300 underline underline-offset-4">プライバシーポリシー</button>
+        <button type="button" onclick="openLegalModal('guideline')" class="hover:text-purple-300 underline underline-offset-4">主催者ガイドライン</button>
+        <a id="footer-contact-link" href="#" target="_blank" rel="noopener noreferrer" class="hover:text-amber-300 underline underline-offset-4">お問い合わせ・違反通報 ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= 公演詳細・予約＆シェア＆レコメンド モーダル ================= -->
   <div id="play-modal" onclick="if (event.target === this) closePlayModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div id="play-modal-body" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"></div>
+  </div>
+
+  <!-- ================= 利用規約・プライバシーポリシー モーダル ================= -->
+  <div id="legal-modal" onclick="if (event.target === this) closeLegalModal()" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="legal-modal-body" class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6"></div>
   </div>
 
   <!-- ================= ログイン / 新規登録 モーダル ================= -->
@@ -161,6 +197,9 @@
         </div>
         <p id="auth-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-900 rounded-lg px-3 py-2"></p>
         <p id="auth-message" class="hidden text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-900 rounded-lg px-3 py-2"></p>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          登録またはログインすることで、<button type="button" onclick="openLegalModal('terms')" class="text-purple-400 underline">利用規約</button>および<button type="button" onclick="openLegalModal('privacy')" class="text-purple-400 underline">プライバシーポリシー</button>に同意したものとみなします。
+        </p>
         <button type="submit" id="auth-submit-btn" class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
           ログインする
         </button>
@@ -175,9 +214,14 @@
     const SUPABASE_URL = "https://ynkydpawpqjqsfugafev.supabase.co";       // 例: "https://abcdefghijkl.supabase.co"（末尾に /v1 等は付けない）
     const SUPABASE_ANON_KEY = "sb_publishable_4Vg5FEOEJ2AR8H_yira3rA_aM9RDTJT";  // 例: "sb_publishable_..." または anon public key
 
+    // 運営連絡先・違反通報窓口（あなたのXアカウントやGoogleフォームURLに変更してください）
+    const CONTACT_LINK = "https://x.com/";
+
     const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
+
+    const DEFAULT_TITLE = "VR THEATER PORTAL - VR演劇・イベント広報＆チケット";
 
     const GENRES = [
       "すべて",
@@ -198,6 +242,7 @@
       selectedGenre: "すべて",
       favOnly: false,
       currentBoardPlayId: null,
+      currentModalPlayId: null,
       boardSecrets: {},
       boardPosts: {},
       myTab: "tickets",
@@ -211,7 +256,8 @@
       adminSelectedPlayId: "",
       adminTickets: [],
       adminBoardPosts: [],
-      adminLoading: false
+      adminLoading: false,
+      uploadingPoster: false
     };
 
     const ERROR_MESSAGES = {
@@ -243,6 +289,15 @@
       return "https://vrchat.com/home/groups";
     }
 
+    function safeImageUrl(url) {
+      if (!url) return "";
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol === "https:") return parsed.href;
+      } catch (_) {}
+      return "";
+    }
+
     function formatDate(iso) {
       if (!iso) return "";
       const d = new Date(iso);
@@ -272,6 +327,48 @@
       }).formatToParts(d);
       const get = (t) => parts.find(p => p.type === t)?.value || "";
       return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+    }
+
+    // 公演ごとの直リンクURL生成（?play=公演ID）
+    function getPlayShareUrl(playId) {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "";
+      url.searchParams.set("play", playId);
+      return url.toString();
+    }
+
+    function syncUrlPlayParam(playId) {
+      try {
+        const url = new URL(window.location.href);
+        if (playId) {
+          url.searchParams.set("play", playId);
+        } else {
+          url.searchParams.delete("play");
+        }
+        window.history.replaceState({}, "", url.toString());
+      } catch (_) {}
+    }
+
+    async function copyPlayShareLink(playId, event) {
+      if (event) event.stopPropagation();
+      const shareUrl = getPlayShareUrl(playId);
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("🔗 この公演の直リンクURLをコピーしました！");
+      } catch (_) {
+        showToast("URLのコピーに失敗しました。", true);
+      }
+    }
+
+    function sharePlayOnX(playId, event) {
+      if (event) event.stopPropagation();
+      const play = state.plays.find(p => p.id === playId) || state.adminPlays.find(p => p.id === playId);
+      if (!play) return;
+      const shareUrl = getPlayShareUrl(playId);
+      const text = `🎭 VR演劇・イベント「${play.title}」（${play.troupe}）\n📅 ${formatDate(play.event_date)} 開演\n詳細・チケット予約はこちら👇\n#VR演劇 #VRChat`;
+      const intentUrl = `https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
+      window.open(intentUrl, "_blank", "noopener,noreferrer");
     }
 
     function showToast(msg, isError = false) {
@@ -324,7 +421,7 @@
           desc.textContent = "サイト運営者として全劇団の公演管理・スパム非公開・モデレーションを行えます。";
         } else {
           badge.textContent = "主催者（自分の公演のみ）";
-          desc.textContent = "あなたが作成した公演のみ編集・予約者コピー・合言葉設定・掲示板管理を行えます（同時公開は最大5件まで）。";
+          desc.textContent = "あなたが作成した公演のみ編集・ポスター設定・予約者コピー・合言葉設定・掲示板管理を行えます（同時公開は最大5件まで）。";
         }
       } else {
         adminBtn.classList.add("hidden");
@@ -347,7 +444,7 @@
 
       const { data, error } = await sb
         .from("plays")
-        .select("id, owner_id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, is_published")
+        .select("id, owner_id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, poster_url, is_published")
         .eq("is_published", true)
         .order("event_date", { ascending: true });
 
@@ -419,6 +516,83 @@
       showToast("⚙️ 主催者モードを有効にしました！右上の「主催者管理」から公演を登録できます。");
     }
 
+    // 利用規約・プライバシー・ガイドライン モーダル
+    function openLegalModal(type) {
+      const box = document.getElementById("legal-modal-body");
+      let title = "";
+      let body = "";
+
+      if (type === "terms") {
+        title = "利用規約・免責事項";
+        body = `
+          <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+            <p>本利用規約は、「VR THEATER PORTAL」（以下「当サイト」）の利用条件を定めるものです。ユーザーおよび公演主催者は、本規約に同意のうえ当サイトを利用するものとします。</p>
+            <div>
+              <h4 class="font-bold text-white mb-1">1. 非公式サービスに関する免責</h4>
+              <p>当サイトは個人・コミュニティによって運営される非公式ポータルであり、VRChat Inc. および関連企業とは一切関係ありません。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">2. チケット予約と公演実施の責任</h4>
+              <p>各公演の企画・運営・入場案内・中止判断等は各主催者（劇団）の責任において行われます。公演の延期・中止、インスタンス満員、通信障害等により生じた損害について、当サイト運営者は責任を負いかねます。予約後に参加できなくなった場合は、必ずマイページよりキャンセル手続きを行ってください。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">3. 禁止事項</h4>
+              <p>虚偽の公演情報の掲載、他劇団へのなりすまし、無断キャンセルの繰り返し、終演後掲示板での誹謗中傷・荒らし行為、不正アクセスや過度な負荷をかける行為を禁止します。違反が確認された場合、運営者は予告なく該当公演の非公開化・削除またはアカウントの利用停止措置を行うことがあります。</p>
+            </div>
+          </div>
+        `;
+      } else if (type === "privacy") {
+        title = "プライバシーポリシー";
+        body = `
+          <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+            <div>
+              <h4 class="font-bold text-white mb-1">1. 取得する情報</h4>
+              <p>当サイトでは、アカウント認証のためのメールアドレス、予約時に入力されたVRChat表示名・プロフィールURL、お気に入り履歴、および終演後掲示板への投稿内容をデータベース（Supabase）に保存します。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">2. 情報の利用目的と主催者への共有範囲</h4>
+              <p>予約時に入力された <strong>VRChat表示名</strong> は、当日のVRChat Groupロール付与および入場案内の目的で、<strong>該当公演の主催者のみ</strong>に開示されます。登録メールアドレスが一般の公演主催者や他ユーザーに公開されることはありません。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">3. 匿名掲示板について</h4>
+              <p>終演後掲示板の投稿は一般画面上では完全匿名で表示されますが、スパム・荒らし防止のためデータベース内部では投稿アカウントIDが記録されています。</p>
+            </div>
+          </div>
+        `;
+      } else {
+        title = "主催者（劇団）掲載ガイドライン";
+        body = `
+          <div class="space-y-4 text-xs text-slate-300 leading-relaxed">
+            <div>
+              <h4 class="font-bold text-white mb-1">1. 掲載できるイベント</h4>
+              <p>VRChat上で開催される演劇、イマーシブ公演、朗読劇、ミュージカル、パーティクルライブ、謎解き等のイベントを無料で掲載できます（同時公開は1アカウント最大5件まで）。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">2. ポスター画像と権利関係</h4>
+              <p>アップロードまたはURL指定するポスター画像について、著作権や肖像権、アバター・ワールド利用規約に違反しない素材をご使用ください（5MB以下のJPG / PNG / WebP / GIFに対応）。</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-white mb-1">3. 予約者情報の取り扱い</h4>
+              <p>管理画面から取得・CSV出力した観客のVRChat表示名は、当該公演のGroupロール付与および案内以外の目的で利用・公開しないでください。</p>
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+          <h3 class="text-lg font-black text-white">${esc(title)}</h3>
+          <button type="button" onclick="closeLegalModal()" class="text-slate-400 hover:text-white text-sm font-bold px-2 py-1">✕ 閉じる</button>
+        </div>
+        ${body}
+      `;
+      document.getElementById("legal-modal").classList.remove("hidden");
+    }
+
+    function closeLegalModal() {
+      document.getElementById("legal-modal").classList.add("hidden");
+    }
+
     // 認証モーダル
     function openAuthModal(hintText = "") {
       if (!sb) {
@@ -473,6 +647,7 @@
           await loadUserData();
           closeAuthModal();
           renderPlays();
+          if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
           if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
           if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
           showToast("ログインしました！");
@@ -484,6 +659,7 @@
             await loadUserData();
             closeAuthModal();
             renderPlays();
+            if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
             if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
             showToast("アカウントを作成してログインしました！");
           } else {
@@ -587,7 +763,7 @@
       if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
     }
 
-    // 公演一覧描画
+    // 公演一覧描画（ポスター画像＋直リンクコピーボタン付き）
     function renderPlays() {
       const grid = document.getElementById("plays-grid");
       if (state.loadingPlays) {
@@ -620,55 +796,82 @@
         const remain = Math.max(0, p.capacity - p.reserved_count);
         const isFull = remain === 0;
         const alreadyBooked = state.tickets.some(t => t.play_id === p.id);
+        const poster = safeImageUrl(p.poster_url);
 
         return `
-        <article class="bg-slate-900 border border-slate-800 hover:border-purple-500/60 rounded-2xl p-6 flex flex-col justify-between transition relative">
-          <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる"
-            class="absolute top-5 right-5 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-base transition ${isFav ? "text-pink-500" : "text-slate-500"}">
-            ${isFav ? "♥" : "♡"}
-          </button>
-
-          <div>
-            <div class="flex flex-wrap items-center gap-2 pr-10">
-              <span class="text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded-md font-bold">${esc(p.genre)}</span>
-              <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md font-semibold">${esc(p.price_label)}</span>
-            </div>
-            <p class="text-xs text-slate-400 mt-3">${esc(p.troupe)}</p>
-            <h3 class="text-lg font-extrabold text-white mt-0.5 mb-2">${esc(p.title)}</h3>
-            <p class="text-xs text-slate-400 leading-relaxed mb-4 whitespace-pre-wrap">${esc(p.description)}</p>
-
-            <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1.5 mb-5">
-              <div class="flex justify-between gap-2"><span class="text-slate-400">開演日時</span><span class="font-bold text-slate-200">${esc(formatDate(p.event_date))}</span></div>
-              <div class="flex justify-between gap-2"><span class="text-slate-400">残席 / 定員</span><span class="font-bold ${isFull ? "text-red-400" : "text-emerald-400"}">${remain} / ${p.capacity} 名</span></div>
+        <article class="bg-slate-900 border border-slate-800 hover:border-purple-500/60 rounded-2xl overflow-hidden flex flex-col justify-between transition relative group">
+          <!-- ポスター画像 / プレースホルダーヘッダー -->
+          <div onclick="openPlayModal('${esc(p.id)}')" class="relative aspect-[16/9] bg-gradient-to-br from-purple-950/80 via-slate-900 to-slate-950 border-b border-slate-800/80 cursor-pointer overflow-hidden flex items-center justify-center">
+            ${poster ? `
+              <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy"
+                onerror="this.classList.add('hidden')"
+                class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ` : `
+              <div class="text-center px-4">
+                <span class="text-2xl opacity-60">🎭</span>
+                <p class="text-[11px] font-bold text-purple-300/70 mt-1 line-clamp-1">${esc(p.troupe)}</p>
+              </div>
+            `}
+            <div class="absolute top-3 right-3 flex items-center gap-1.5">
+              <button type="button" onclick="copyPlayShareLink('${esc(p.id)}', event)" title="この公演の直リンクをコピー"
+                class="w-8 h-8 rounded-full bg-slate-950/80 backdrop-blur hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-xs text-slate-200 transition">
+                🔗
+              </button>
+              <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる"
+                class="w-8 h-8 rounded-full bg-slate-950/80 backdrop-blur hover:bg-slate-800 border border-slate-700/80 flex items-center justify-center text-sm transition ${isFav ? "text-pink-500" : "text-slate-300"}">
+                ${isFav ? "♥" : "♡"}
+              </button>
             </div>
           </div>
 
-          <div class="space-y-2">
-            <button type="button" onclick="openPlayModal('${esc(p.id)}')"
-              class="w-full py-2.5 rounded-xl text-xs font-bold transition ${
-                alreadyBooked ? "bg-emerald-900/60 border border-emerald-700 text-emerald-200"
-                : isFull ? "bg-slate-800 text-slate-400 hover:bg-slate-700"
-                : "bg-purple-600 hover:bg-purple-500 text-white"
-              }">
-              ${alreadyBooked ? "✓ 予約済み（詳細・おすすめを見る）" : isFull ? "満席（詳細・おすすめを見る）" : "詳細・チケット予約"}
-            </button>
-            <button type="button" onclick="openBoard('${esc(p.id)}')"
-              class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
-              🔒 終演後 合言葉掲示板
-            </button>
+          <div class="p-6 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2.5 py-0.5 rounded-md font-bold">${esc(p.genre)}</span>
+                <span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md font-semibold">${esc(p.price_label)}</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-3">${esc(p.troupe)}</p>
+              <h3 class="text-lg font-extrabold text-white mt-0.5 mb-2">${esc(p.title)}</h3>
+              <p class="text-xs text-slate-400 leading-relaxed mb-4 line-clamp-3 whitespace-pre-wrap">${esc(p.description)}</p>
+
+              <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl p-3 text-xs space-y-1.5 mb-5">
+                <div class="flex justify-between gap-2"><span class="text-slate-400">開演日時</span><span class="font-bold text-slate-200">${esc(formatDate(p.event_date))}</span></div>
+                <div class="flex justify-between gap-2"><span class="text-slate-400">残席 / 定員</span><span class="font-bold ${isFull ? "text-red-400" : "text-emerald-400"}">${remain} / ${p.capacity} 名</span></div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <button type="button" onclick="openPlayModal('${esc(p.id)}')"
+                class="w-full py-2.5 rounded-xl text-xs font-bold transition ${
+                  alreadyBooked ? "bg-emerald-900/60 border border-emerald-700 text-emerald-200"
+                  : isFull ? "bg-slate-800 text-slate-400 hover:bg-slate-700"
+                  : "bg-purple-600 hover:bg-purple-500 text-white"
+                }">
+                ${alreadyBooked ? "✓ 予約済み（詳細・共有リンク）" : isFull ? "満席（詳細・共有リンク）" : "詳細・チケット予約"}
+              </button>
+              <button type="button" onclick="openBoard('${esc(p.id)}')"
+                class="w-full py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                🔒 終演後 合言葉掲示板
+              </button>
+            </div>
           </div>
         </article>`;
       }).join("");
     }
 
-    // 公演詳細＆予約モーダル
+    // 公演詳細＆予約＆SNS共有モーダル（URLパラメータ連動）
     function openPlayModal(playId) {
       const play = state.plays.find(p => p.id === playId);
       if (!play) return;
+      state.currentModalPlayId = playId;
+      syncUrlPlayParam(playId);
+      document.title = `${play.title}（${play.troupe}） | VR THEATER PORTAL`;
+
       const remain = Math.max(0, play.capacity - play.reserved_count);
       const alreadyBooked = state.tickets.some(t => t.play_id === play.id);
       const recs = state.plays.filter(p => p.genre === play.genre && p.id !== play.id).slice(0, 2);
       const defaultVrc = state.profile?.vrchat_display_name || "";
+      const poster = safeImageUrl(play.poster_url);
 
       document.getElementById("play-modal-body").innerHTML = `
         <div class="flex justify-between items-start gap-4 border-b border-slate-800 pb-4">
@@ -681,6 +884,27 @@
         </div>
 
         <div class="py-4 space-y-5">
+          ${poster ? `
+            <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950 max-h-96 flex items-center justify-center">
+              <img src="${esc(poster)}" alt="${esc(play.title)}" class="max-h-96 w-auto object-contain" />
+            </div>
+          ` : ""}
+
+          <!-- シェア・直リンクバー -->
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
+            <span class="text-xs font-bold text-slate-400">📢 この公演を告知・シェア：</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="copyPlayShareLink('${esc(play.id)}')"
+                class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                🔗 直リンクURLをコピー
+              </button>
+              <button type="button" onclick="sharePlayOnX('${esc(play.id)}')"
+                class="bg-sky-950 hover:bg-sky-900 border border-sky-700 text-sky-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                𝕏 でポストする ↗
+              </button>
+            </div>
+          </div>
+
           <p class="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">${esc(play.description)}</p>
 
           <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
@@ -696,7 +920,7 @@
                 現在満席のため予約を受け付けていません。キャンセルが出ると自動で残席が復活します。
               </div>
             ` : !state.user ? `
-              <button type="button" onclick="closePlayModal(); openAuthModal('チケット予約にはログインまたは新規登録が必要です。')"
+              <button type="button" onclick="openAuthModal('チケット予約にはログインまたは新規登録が必要です。')"
                 class="w-full bg-purple-600 hover:bg-purple-500 py-2.5 rounded-xl text-sm font-bold text-white transition">
                 ログイン / 登録して予約する（残席 ${remain}）
               </button>
@@ -734,6 +958,9 @@
     }
 
     function closePlayModal() {
+      state.currentModalPlayId = null;
+      syncUrlPlayParam(null);
+      document.title = DEFAULT_TITLE;
       document.getElementById("play-modal").classList.add("hidden");
     }
 
@@ -1023,7 +1250,7 @@
                 <div>
                   <h3 class="text-base font-black text-amber-400">🎭 劇団・イベント主催者モード</h3>
                   <p class="text-xs text-slate-400 mt-1 leading-relaxed">
-                    主催者モードを有効にすると、ご自身のVR演劇・イベントを掲載し、予約者のVRChat名一覧コピーや終演後掲示板の管理ができるようになります。
+                    主催者モードを有効にすると、ご自身のVR演劇・イベントをポスター画像付きで掲載し、告知用直リンクの発行や予約者のVRChat名一覧コピーができるようになります。
                   </p>
                 </div>
                 ${isAdminUser() ? `
@@ -1041,7 +1268,7 @@
                 `}
               </div>
               <p class="text-[11px] text-slate-500">
-                ※ セキュリティ保護のため、他の劇団の公演や予約者情報は閲覧・編集できません。また同時公開できる公演は最大5件まで、Group URLは <code>https://vrchat.com/</code> のみ登録できます。
+                ※ 利用にあたっては<button type="button" onclick="openLegalModal('guideline')" class="text-amber-400 underline">主催者ガイドライン</button>をご確認ください。他劇団の公演や予約者情報は閲覧・編集できません。
               </p>
             </div>
 
@@ -1131,14 +1358,14 @@
     }
 
     // =========================================================================
-    // Phase 2: 主催者管理画面ロジック（DB側RLSで自分の公演のみに厳格隔離）
+    // 主催者管理画面ロジック（ポスターStorageアップロード＋直リンク共有付き）
     // =========================================================================
     async function loadAdminBaseData() {
       if (!sb || !canAccessOrganizerPanel()) return;
 
       let playsQuery = sb
         .from("plays")
-        .select("id, owner_id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, is_published")
+        .select("id, owner_id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, poster_url, is_published")
         .order("event_date", { ascending: true });
 
       if (!isAdminUser()) {
@@ -1233,6 +1460,58 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    // ポスター画像をSupabase Storage（postersバケット）へアップロード
+    async function uploadPosterFile(event) {
+      const file = event.target.files?.[0];
+      if (!file || !sb || !state.user) return;
+
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("画像サイズは5MB以下にしてください。", true);
+        event.target.value = "";
+        return;
+      }
+
+      const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const safeExt = ["jpg", "jpeg", "png", "webp", "gif"].includes(ext) ? ext : "png";
+      const filePath = `${state.user.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+
+      const statusEl = document.getElementById("adm-poster-status");
+      if (statusEl) statusEl.textContent = "アップロード中...";
+
+      const { error } = await sb.storage
+        .from("posters")
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
+
+      if (error) {
+        if (statusEl) statusEl.textContent = "";
+        showToast("画像のアップロードに失敗しました：" + error.message, true);
+        return;
+      }
+
+      const { data: pub } = sb.storage.from("posters").getPublicUrl(filePath);
+      const urlInput = document.getElementById("adm-poster-url");
+      if (urlInput && pub?.publicUrl) {
+        urlInput.value = pub.publicUrl;
+        updatePosterPreview(pub.publicUrl);
+      }
+      if (statusEl) statusEl.textContent = "✓ アップロード完了！下の保存ボタンを押すと公演に反映されます。";
+      showToast("🖼️ ポスター画像をアップロードしました！");
+    }
+
+    function updatePosterPreview(url) {
+      const wrap = document.getElementById("adm-poster-preview-wrap");
+      const img = document.getElementById("adm-poster-preview-img");
+      if (!wrap || !img) return;
+      const clean = safeImageUrl(url);
+      if (clean) {
+        img.src = clean;
+        wrap.classList.remove("hidden");
+      } else {
+        img.removeAttribute("src");
+        wrap.classList.add("hidden");
+      }
+    }
+
     function renderAdmin() {
       const box = document.getElementById("admin-content");
       if (!canAccessOrganizerPanel()) {
@@ -1247,6 +1526,8 @@
         const secretVal = editing ? (state.adminSecrets[editing.id] || "") : "";
         const dateVal = editing ? toJstDatetimeLocal(editing.event_date) : "2027-04-01T21:00";
         const minCap = editing ? Math.max(1, editing.reserved_count) : 1;
+        const posterVal = editing?.poster_url || "";
+        const previewClean = safeImageUrl(posterVal);
 
         box.innerHTML = `
           <div class="space-y-8">
@@ -1320,6 +1601,32 @@
                 </div>
               </div>
 
+              <!-- ポスター・フライヤー画像設定（ファイルアップロード or https URL） -->
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <label class="block text-xs font-bold text-purple-300">🖼️ ポスター・フライヤー画像（任意・推奨 16:9 横長 または A4縦）</label>
+                    <p class="text-[11px] text-slate-500">画像ファイル（5MB以下のJPG / PNG / WebP）を直接アップロードするか、画像の <code>https://</code> URLを入力できます。</p>
+                  </div>
+                  <label class="inline-flex items-center justify-center bg-purple-700 hover:bg-purple-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl cursor-pointer whitespace-nowrap transition">
+                    <span>📁 画像ファイルを選択</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadPosterFile(event)" class="hidden" />
+                  </label>
+                </div>
+
+                <input id="adm-poster-url" type="url" value="${esc(posterVal)}"
+                  oninput="updatePosterPreview(this.value)"
+                  placeholder="https://... （ファイルを選択すると自動でURLが入ります。空欄で画像なし）"
+                  class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500" />
+
+                <p id="adm-poster-status" class="text-[11px] text-emerald-400 font-bold"></p>
+
+                <div id="adm-poster-preview-wrap" class="${previewClean ? "" : "hidden"} pt-1">
+                  <p class="text-[11px] text-slate-400 mb-1">プレビュー：</p>
+                  <img id="adm-poster-preview-img" src="${esc(previewClean)}" alt="プレビュー" class="max-h-44 rounded-lg border border-slate-700 object-contain" />
+                </div>
+              </div>
+
               <div>
                 <label class="block text-xs font-bold text-slate-300 mb-1">あらすじ・案内文</label>
                 <textarea id="adm-desc" rows="3" required placeholder="公演の紹介文や注意事項を入力..."
@@ -1351,6 +1658,7 @@
                           ${p.is_published ? "公開中" : "下書き・非公開"}
                         </span>
                         <span class="text-[11px] bg-purple-950 border border-purple-800 text-purple-300 px-2 py-0.5 rounded font-bold">${esc(p.genre)}</span>
+                        ${p.poster_url ? `<span class="text-[11px] bg-slate-800 text-purple-200 px-2 py-0.5 rounded">🖼️ 画像あり</span>` : ""}
                         ${isAdminUser() && p.owner_id !== state.user.id ? `<span class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">他ユーザー作成</span>` : ""}
                         <span class="text-xs text-slate-400">${esc(formatDate(p.event_date))} 開演</span>
                       </div>
@@ -1361,6 +1669,11 @@
                       </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                      ${p.is_published ? `
+                        <button type="button" onclick="copyPlayShareLink('${esc(p.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300">
+                          🔗 告知URL
+                        </button>
+                      ` : ""}
                       <button type="button" onclick="openAdminTicketsFor('${esc(p.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-950 hover:bg-purple-900 border border-purple-800 text-purple-200">
                         予約者一覧 (${p.reserved_count})
                       </button>
@@ -1518,11 +1831,17 @@
       const group_url = document.getElementById("adm-group-url").value.trim();
       const role_name = document.getElementById("adm-role-name").value.trim();
       const secret_word = document.getElementById("adm-secret").value.trim().toUpperCase();
+      const poster_url = document.getElementById("adm-poster-url").value.trim();
       const description = document.getElementById("adm-desc").value.trim();
       const is_published = document.getElementById("adm-published").checked;
 
       if (!/^https:\/\/vrchat\.com\//i.test(group_url)) {
         showToast("VRChat Group URL は https://vrchat.com/ から始まるURLを入力してください。", true);
+        return;
+      }
+
+      if (poster_url && !/^https:\/\//i.test(poster_url)) {
+        showToast("ポスター画像URLは https:// から始まるURLを指定してください。", true);
         return;
       }
 
@@ -1546,7 +1865,7 @@
 
       const payload = {
         title, troupe, genre, event_date, capacity,
-        price_label, group_name, group_url, role_name, description, is_published
+        price_label, group_name, group_url, role_name, poster_url, description, is_published
       };
 
       let targetPlayId = state.editingPlayId;
@@ -1685,9 +2004,11 @@
       renderAdmin();
     }
 
-    // 初期起動
+    // 初期起動（?play=公演ID の直リンク自動オープン対応）
     async function init() {
+      document.getElementById("footer-contact-link").href = safeUrl(CONTACT_LINK);
       renderGenres();
+
       if (!sb) {
         document.getElementById("config-banner").classList.remove("hidden");
         renderPlays();
@@ -1699,6 +2020,12 @@
       await Promise.all([loadPlays(), loadUserData()]);
       updateHeaderUI();
       renderPlays();
+
+      // URLに ?play=xxx が付いていれば該当公演のモーダルを自動で開く
+      const initialPlayId = new URLSearchParams(window.location.search).get("play");
+      if (initialPlayId && state.plays.some(p => p.id === initialPlayId)) {
+        openPlayModal(initialPlayId);
+      }
 
       sb.auth.onAuthStateChange((_event, nextSession) => {
         const prevId = state.user?.id || null;
