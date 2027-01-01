@@ -37,32 +37,44 @@
     .marker-yellow {
       background: #FFE600;
       color: #111111;
-      padding: 0.08em 0.4em;
+      padding: 0.08em 0.35em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-cyan {
       background: #5CE1E6;
       color: #111111;
-      padding: 0.08em 0.4em;
+      padding: 0.08em 0.35em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-pink {
       background: #FF77E9;
       color: #111111;
-      padding: 0.08em 0.4em;
+      padding: 0.08em 0.35em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .pop-card {
       border: 2px solid #111111;
-      box-shadow: 4px 4px 0px #111111;
+      box-shadow: 3px 3px 0px #111111;
       transition: transform 0.18s ease, box-shadow 0.18s ease;
     }
-    .pop-card:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 7px 7px 0px #111111;
+    @media (min-width: 768px) {
+      .pop-card {
+        box-shadow: 4px 4px 0px #111111;
+      }
+      .pop-card:hover {
+        transform: translate(-2px, -2px);
+        box-shadow: 7px 7px 0px #111111;
+      }
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
     }
     @keyframes marqueeScroll {
       0% { transform: translateX(0%); }
@@ -96,31 +108,37 @@
 
   <!-- ヘッダー -->
   <header class="sticky top-0 z-40 bg-zinc-950/95 backdrop-blur text-white border-b-2 border-black">
-    <div class="max-w-6xl mx-auto px-4 py-3.5 flex flex-wrap justify-between items-center gap-3">
-      <button type="button" onclick="switchView('home')" class="text-left flex items-center gap-2.5 group">
-        <span class="font-display italic font-black text-xl md:text-2xl tracking-tight text-white group-hover:text-[#FFE600] transition">
-          VR THEATER
-        </span>
-        <span class="text-[10px] font-display font-black bg-[#FFE600] text-black px-2 py-0.5 uppercase tracking-wider">
-          CULTURE &amp; TICKET
-        </span>
-      </button>
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 md:py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="switchView('home')" class="text-left flex items-center gap-2 group">
+          <span class="font-display italic font-black text-lg sm:text-xl md:text-2xl tracking-tight text-white group-hover:text-[#FFE600] transition">
+            VR THEATER
+          </span>
+          <span class="text-[9px] sm:text-[10px] font-display font-black bg-[#FFE600] text-black px-1.5 sm:px-2 py-0.5 uppercase tracking-wider">
+            CULTURE &amp; TICKET
+          </span>
+        </button>
 
-      <nav class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="switchView('home')" id="nav-home" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-white text-black hover:bg-[#FFE600] transition">
+        <button type="button" onclick="openAuthModal()" id="nav-auth-btn-mobile" class="md:hidden px-3 py-1 rounded-full text-[11px] font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white whitespace-nowrap transition">
+          ログイン / 登録
+        </button>
+      </div>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+        <button type="button" onclick="switchView('home')" id="nav-home" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-white text-black hover:bg-[#FFE600] whitespace-nowrap transition">
           PLAYS / 公演
         </button>
-        <button type="button" onclick="switchView('magazine')" id="nav-magazine" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-[#66F2FF] text-black hover:bg-cyan-300 transition">
+        <button type="button" onclick="switchView('magazine')" id="nav-magazine" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#66F2FF] text-black hover:bg-cyan-300 whitespace-nowrap transition">
           MAGAZINE / 記事
         </button>
-        <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3.5 py-1.5 rounded-full text-xs font-black bg-[#FF3EA5] hover:bg-pink-400 text-black transition flex items-center gap-1.5">
+        <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#FF3EA5] hover:bg-pink-400 text-black whitespace-nowrap transition flex items-center gap-1.5">
           <span>MY PAGE</span>
           <span id="nav-ticket-badge" class="bg-black text-white px-1.5 py-0.2 rounded-full text-[10px]">0</span>
         </button>
-        <button type="button" onclick="switchView('admin')" id="nav-admin" class="hidden px-3.5 py-1.5 rounded-full text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black transition">
+        <button type="button" onclick="switchView('admin')" id="nav-admin" class="hidden px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black whitespace-nowrap transition">
           ⚙️ 主催者管理
         </button>
-        <button type="button" onclick="openAuthModal()" id="nav-auth-btn" class="px-3.5 py-1.5 rounded-full text-xs font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white transition">
+        <button type="button" onclick="openAuthModal()" id="nav-auth-btn" class="hidden md:inline-flex px-3.5 py-1.5 rounded-full text-xs font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white whitespace-nowrap transition">
           ログイン / 登録
         </button>
       </nav>
@@ -128,11 +146,11 @@
   </header>
 
   <!-- トースト通知 -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-[60] max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-bold px-4 py-3 shadow-2xl"></div>
+  <div id="toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-bold px-4 py-3 shadow-2xl"></div>
 
   <!-- ================= トップ画面専用：ファーストビュー背景動画ヒーロー ＆ ティッカー ================= -->
   <div id="hero-section">
-    <section class="relative min-h-[66vh] md:min-h-[74vh] bg-zinc-950 text-white overflow-hidden flex items-end border-b-2 border-black">
+    <section class="relative min-h-[58vh] sm:min-h-[64vh] md:min-h-[72vh] bg-zinc-950 text-white overflow-hidden flex items-end border-b-2 border-black">
       <div class="absolute inset-0 pointer-events-none overflow-hidden">
         <div class="stage-glow absolute -top-24 -left-20 w-96 h-96 rounded-full bg-[#001AFF]/45 blur-3xl"></div>
         <div class="stage-glow absolute top-10 right-0 w-[28rem] h-[28rem] rounded-full bg-[#FF3EA5]/35 blur-3xl"></div>
@@ -149,21 +167,21 @@
         class="hidden absolute inset-0 w-full h-full object-cover opacity-70"
       ></video>
 
-      <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/45 to-zinc-950/30 pointer-events-none"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-zinc-950/30 pointer-events-none"></div>
 
       <button
         type="button"
         id="hero-video-toggle"
         onclick="toggleHeroVideo()"
-        class="hidden absolute top-5 right-5 z-20 bg-black/75 hover:bg-black border border-white/40 text-white text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur"
+        class="hidden absolute top-4 right-4 z-20 bg-black/75 hover:bg-black border border-white/40 text-white text-[10px] sm:text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur"
       >
         ❚❚ VIDEO PAUSE
       </button>
 
-      <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-20 pb-12 md:pb-16">
-        <div class="max-w-3xl space-y-5">
-          <div class="inline-flex items-center gap-2 bg-white text-black text-[11px] font-display font-black px-3 py-1 uppercase tracking-widest border-2 border-black">
-            <span class="w-2 h-2 rounded-full bg-[#FF2E00] animate-ping"></span>
+      <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 md:pb-14">
+        <div class="max-w-3xl space-y-4 sm:space-y-5">
+          <div class="inline-flex items-center gap-2 bg-white text-black text-[10px] sm:text-[11px] font-display font-black px-2.5 sm:px-3 py-1 uppercase tracking-wider border-2 border-black">
+            <span class="w-2 h-2 rounded-full bg-[#FF2E00] animate-ping shrink-0"></span>
             <span>VR THEATER CULTURE MEDIA &amp; TICKET</span>
           </div>
 
@@ -176,14 +194,14 @@
             VRChatの演劇・イマーシブ公演・ライブのフライヤー検索＆チケット予約から、特集・インタビュー・観劇レポート、終演後の合言葉感想戦までが集まるカルチャーポータル。
           </p>
 
-          <div id="hero-featured" class="pt-2 flex flex-wrap items-center gap-3">
-            <a href="#discover-anchor" class="bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs sm:text-sm px-6 py-3 border-2 border-black shadow-[4px_4px_0px_#ffffff] transition">
+          <div id="hero-featured" class="pt-1 flex flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <a href="#discover-anchor" class="bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs sm:text-sm px-5 sm:px-6 py-3 border-2 border-black shadow-[4px_4px_0px_#ffffff] transition">
               フライヤーから公演を探す ↓
             </a>
-            <button type="button" onclick="switchView('magazine')" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-5 py-3 border-2 border-black transition">
+            <button type="button" onclick="switchView('magazine')" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition">
               📰 特集・記事を読む
             </button>
-            <button type="button" onclick="jumpToOrganizerSetup()" class="bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-5 py-3 border-2 border-white transition">
+            <button type="button" onclick="jumpToOrganizerSetup()" class="bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-white transition">
               ＋ 公演を無料掲載する
             </button>
           </div>
@@ -193,13 +211,13 @@
 
     <!-- 2段ネオンティッカー帯 -->
     <div class="border-b-2 border-black overflow-hidden select-none">
-      <div class="bg-[#66F2FF] text-black text-xs font-display font-black py-1.5 border-b-2 border-black overflow-hidden">
+      <div class="bg-[#66F2FF] text-black text-[11px] sm:text-xs font-display font-black py-1.5 border-b-2 border-black overflow-hidden">
         <div id="marquee-top" class="marquee-track whitespace-nowrap">
           <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span><span class="mx-4">★ AUTO CONFIRM MAIL</span>
           <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span><span class="mx-4">★ AUTO CONFIRM MAIL</span>
         </div>
       </div>
-      <div class="bg-[#FF77E9] text-black text-xs font-bold py-1.5 overflow-hidden">
+      <div class="bg-[#FF77E9] text-black text-[11px] sm:text-xs font-bold py-1.5 overflow-hidden">
         <div id="marquee-bottom" class="marquee-track-reverse whitespace-nowrap">
           <span class="mx-4">🎭 縦長フライヤーでVR演劇・ライブを一覧チェック＆そのままチケット予約</span>
           <span class="mx-4">📰 劇団インタビュー・観劇レポート・初心者ガイドも続々掲載</span>
@@ -212,43 +230,43 @@
     </div>
 
     <!-- 5色カラーブロック・クイックフィルター -->
-    <div id="discover-anchor" class="grid grid-cols-2 sm:grid-cols-5 border-b-2 border-black text-xs font-black">
-      <button type="button" onclick="quickSelectGenre('すべて')" class="bg-[#00E054] hover:brightness-95 text-black py-3.5 px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+    <div id="discover-anchor" class="grid grid-cols-2 sm:grid-cols-5 border-b-2 border-black text-[11px] sm:text-xs font-black">
+      <button type="button" onclick="quickSelectGenre('すべて')" class="bg-[#00E054] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1 transition">
         <span>⚡ ALL PLAYS</span>
       </button>
-      <button type="button" onclick="quickSelectGenre('イマーシブ')" class="bg-[#FF2E00] hover:brightness-95 text-white py-3.5 px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+      <button type="button" onclick="quickSelectGenre('イマーシブ')" class="bg-[#FF2E00] hover:brightness-95 text-white py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
         <span>👁️ イマーシブ</span>
       </button>
-      <button type="button" onclick="quickSelectGenre('謎解き・脱出')" class="bg-[#FF66C4] hover:brightness-95 text-black py-3.5 px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+      <button type="button" onclick="quickSelectGenre('謎解き・脱出')" class="bg-[#FF66C4] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1 transition">
         <span>🗝️ 謎解き・脱出</span>
       </button>
-      <button type="button" onclick="switchView('magazine')" class="bg-[#D9D9D6] hover:brightness-95 text-black py-3.5 px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+      <button type="button" onclick="switchView('magazine')" class="bg-[#D9D9D6] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
         <span>📰 MAGAZINE</span>
       </button>
-      <button type="button" onclick="toggleFavOnly()" id="color-fav-btn" class="col-span-2 sm:col-span-1 bg-[#001AFF] hover:brightness-110 text-white py-3.5 px-3 flex items-center justify-center gap-1.5 transition">
+      <button type="button" onclick="toggleFavOnly()" id="color-fav-btn" class="col-span-2 sm:col-span-1 bg-[#001AFF] hover:brightness-110 text-white py-3 sm:py-3.5 px-2 sm:px-3 flex items-center justify-center gap-1 transition">
         <span>♥ 気になる一覧</span>
       </button>
     </div>
 
     <!-- ビビッドイエロー検索バー帯 -->
-    <div class="bg-[#FFE600] border-b-2 border-black py-5 px-4">
-      <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center gap-3">
-        <div class="font-display font-black text-sm tracking-wider uppercase text-black whitespace-nowrap">
+    <div class="bg-[#FFE600] border-b-2 border-black py-4 sm:py-5 px-3 sm:px-4">
+      <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
+        <div class="font-display font-black text-xs sm:text-sm tracking-wider uppercase text-black whitespace-nowrap">
           SEARCH SHOWS //
         </div>
-        <div class="flex-1 flex flex-col sm:flex-row gap-2.5">
+        <div class="flex-1 flex flex-col sm:flex-row gap-2">
           <input
             id="search-input"
             type="text"
             oninput="renderPlays()"
             placeholder="公演タイトル・劇団名・キーワードを入力..."
-            class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black placeholder:text-zinc-400 focus:outline-none"
+            class="flex-1 bg-white border-2 border-black px-3.5 py-2 sm:py-2.5 text-sm font-bold text-black placeholder:text-zinc-400 focus:outline-none"
           />
           <button
             type="button"
             id="fav-filter-btn"
             onclick="toggleFavOnly()"
-            class="px-5 py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap"
+            class="px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap"
           >
             ♥ 気になる公演のみ
           </button>
@@ -258,32 +276,31 @@
   </div>
 
   <!-- メインコンテンツ -->
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-10">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-7 sm:py-10">
 
     <!-- ================= トップ画面（縦長チラシギャラリー ＋ 最新記事ピックアップ） ================= -->
-    <section id="view-home" class="space-y-16">
-      <!-- 公演フライヤー一覧（ESCAPE.ID風の縦長ポスター4列グリッド × NiEW風ポップ） -->
-      <div class="space-y-5">
+    <section id="view-home" class="space-y-14 sm:space-y-16">
+      <div class="space-y-4 sm:space-y-5">
         <div class="space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="font-display font-black text-2xl md:text-3xl tracking-tight text-black">
+            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black leading-snug">
               <span class="marker-yellow">UPCOMING SHOWS // FLYER GALLERY</span>
             </h2>
-            <span class="text-xs font-bold text-zinc-500">チラシをタップして詳細・予約へ（全20ジャンル）</span>
+            <span class="text-[11px] sm:text-xs font-bold text-zinc-500">チラシをタップして詳細・予約へ（全20ジャンル）</span>
           </div>
-          <div id="genre-list" class="flex gap-2 overflow-x-auto py-2"></div>
+          <div id="genre-list" class="flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1.5"></div>
         </div>
 
-        <div id="plays-error" class="hidden bg-red-100 border-2 border-black text-red-900 p-5 text-xs font-bold leading-relaxed"></div>
-        <div id="plays-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6"></div>
+        <div id="plays-error" class="hidden bg-red-100 border-2 border-black text-red-900 p-4 text-xs font-bold leading-relaxed"></div>
+        <div id="plays-grid" class="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"></div>
       </div>
 
-      <!-- メディア・記事ピックアップセクション（NiEW風エディトリアル帯） -->
-      <div class="border-t-2 border-black pt-12 space-y-6">
+      <!-- メディア・記事ピックアップセクション -->
+      <div class="border-t-2 border-black pt-10 sm:pt-12 space-y-5 sm:space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="font-display font-black text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // FEATURES &amp; REPORTS</p>
-            <h2 class="font-display font-black text-2xl md:text-3xl tracking-tight text-black mt-1">
+            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // FEATURES &amp; REPORTS</p>
+            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
               <span class="marker-cyan">LATEST MAGAZINE</span>
             </h2>
           </div>
@@ -292,16 +309,16 @@
           </button>
         </div>
 
-        <div id="home-articles-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        <div id="home-articles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
       </div>
     </section>
 
     <!-- ================= MAGAZINE（記事・特集一覧）画面 ================= -->
-    <section id="view-magazine" class="hidden space-y-8">
+    <section id="view-magazine" class="hidden space-y-6 sm:space-y-8">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
         <div>
           <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL</p>
-          <h2 class="font-display font-black text-3xl md:text-4xl text-black mt-1">
+          <h2 class="font-display font-black text-2xl sm:text-4xl text-black mt-1">
             <span class="marker-cyan">MAGAZINE &amp; ARTICLES</span>
           </h2>
           <p class="text-xs font-bold text-zinc-600 mt-1.5">VR演劇・イマーシブ体験の特集、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
@@ -319,10 +336,15 @@
           placeholder="記事タイトル・キーワードで検索..."
           class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
         />
-        <div id="article-category-list" class="flex gap-2 overflow-x-auto pb-1"></div>
+        <div id="article-category-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <div id="magazine-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7"></div>
+      <div id="magazine-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
+    </section>
+
+    <!-- ================= 記事詳細ページ（独立フルページ遷移） ================= -->
+    <section id="view-article" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
+      <div id="article-page-container"></div>
     </section>
 
     <!-- ================= 合言葉式・匿名掲示板画面 ================= -->
@@ -338,12 +360,12 @@
       <div id="mypage-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-black pb-4">
         <div>
           <h2 class="text-2xl font-black text-black"><span class="marker-yellow">MY PAGE</span></h2>
-          <p id="mypage-user-email" class="text-xs font-bold text-zinc-600 mt-1"></p>
+          <p id="mypage-user-email" class="text-xs font-bold text-zinc-600 mt-1 break-all"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="switchMyTab('tickets')" id="tab-tickets" class="px-4 py-2 text-xs font-black border-2 border-black bg-black text-white">予約済みチケット</button>
-          <button type="button" onclick="switchMyTab('favorites')" id="tab-favorites" class="px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">気になるリスト</button>
-          <button type="button" onclick="switchMyTab('vrc')" id="tab-vrc" class="px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">VRChat本人確認 / 主催者登録</button>
+          <button type="button" onclick="switchMyTab('tickets')" id="tab-tickets" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-black text-white">予約済みチケット</button>
+          <button type="button" onclick="switchMyTab('favorites')" id="tab-favorites" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">気になるリスト</button>
+          <button type="button" onclick="switchMyTab('vrc')" id="tab-vrc" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">VRChat本人確認 / 主催者登録</button>
           <button type="button" onclick="signOut()" id="logout-btn" class="hidden px-3 py-2 text-xs font-black border-2 border-black bg-zinc-200 text-black hover:bg-red-200">ログアウト</button>
         </div>
       </div>
@@ -355,17 +377,17 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-black pb-4">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-2xl font-black text-black"><span class="marker-yellow">⚙️ ORGANIZER STUDIO</span></h2>
+            <h2 class="text-xl sm:text-2xl font-black text-black"><span class="marker-yellow">⚙️ ORGANIZER STUDIO</span></h2>
             <span id="admin-role-badge" class="text-[11px] bg-black text-[#FFE600] px-2.5 py-0.5 font-black">主催者</span>
           </div>
           <p id="admin-role-desc" class="text-xs font-bold text-zinc-600 mt-1">公演の登録・予約開始日時設定・席数管理・一斉メール送信・CSV出力を行えます。</p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="switchAdminTab('plays')" id="admin-tab-plays" class="px-4 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black">公演の追加・編集</button>
-          <button type="button" onclick="switchAdminTab('tickets')" id="admin-tab-tickets" class="px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">チケット・メール管理</button>
-          <button type="button" onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">掲示板モデレーション</button>
-          <button type="button" onclick="switchAdminTab('articles')" id="admin-tab-articles" class="hidden px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">📰 記事・メディア管理</button>
-          <button type="button" onclick="switchAdminTab('verifications')" id="admin-tab-verifications" class="hidden px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">本人確認リクエスト</button>
+          <button type="button" onclick="switchAdminTab('plays')" id="admin-tab-plays" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black">公演の追加・編集</button>
+          <button type="button" onclick="switchAdminTab('tickets')" id="admin-tab-tickets" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">チケット・メール管理</button>
+          <button type="button" onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">掲示板モデレーション</button>
+          <button type="button" onclick="switchAdminTab('articles')" id="admin-tab-articles" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">📰 記事・メディア管理</button>
+          <button type="button" onclick="switchAdminTab('verifications')" id="admin-tab-verifications" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">本人確認リクエスト</button>
         </div>
       </div>
       <div id="admin-content"></div>
@@ -374,8 +396,8 @@
   </main>
 
   <!-- ================= エレクトリックブルー・フッター ================= -->
-  <footer class="bg-[#001AFF] text-white border-t-2 border-black mt-16">
-    <div class="max-w-6xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+  <footer class="bg-[#001AFF] text-white border-t-2 border-black mt-14 sm:mt-16">
+    <div class="max-w-6xl mx-auto px-4 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
       <div class="space-y-2">
         <p class="font-display italic font-black text-3xl tracking-tight text-white">VR THEATER</p>
         <p class="text-xs text-blue-100 font-medium leading-relaxed">
@@ -415,24 +437,19 @@
   </footer>
 
   <!-- ================= 公演詳細・予約＆シェア＆レコメンド モーダル ================= -->
-  <div id="play-modal" onclick="if (event.target === this) closePlayModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="play-modal-body" class="bg-white text-black border-2 border-black shadow-[8px_8px_0px_#FFE600] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"></div>
-  </div>
-
-  <!-- ================= 記事リーダー モーダル ================= -->
-  <div id="article-modal" onclick="if (event.target === this) closeArticleModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="article-modal-body" class="bg-white text-black border-2 border-black shadow-[8px_8px_0px_#66F2FF] w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8"></div>
+  <div id="play-modal" onclick="if (event.target === this) closePlayModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div id="play-modal-body" class="bg-white text-black border-2 border-black shadow-[6px_6px_0px_#FFE600] sm:shadow-[8px_8px_0px_#FFE600] w-full max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6"></div>
   </div>
 
   <!-- ================= 利用規約・プライバシーポリシー モーダル ================= -->
-  <div id="legal-modal" onclick="if (event.target === this) closeLegalModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="legal-modal-body" class="bg-white text-black border-2 border-black shadow-[8px_8px_0px_#001AFF] w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6"></div>
+  <div id="legal-modal" onclick="if (event.target === this) closeLegalModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div id="legal-modal-body" class="bg-white text-black border-2 border-black shadow-[6px_6px_0px_#001AFF] sm:shadow-[8px_8px_0px_#001AFF] w-full max-w-2xl max-h-[88vh] overflow-y-auto p-4 sm:p-6"></div>
   </div>
 
   <!-- ================= ログイン / 新規登録 モーダル ================= -->
-  <div id="auth-modal" onclick="if (event.target === this) closeAuthModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white text-black border-2 border-black shadow-[8px_8px_0px_#FF3EA5] w-full max-w-md p-6 space-y-5">
-      <div class="flex justify-between items-start">
+  <div id="auth-modal" onclick="if (event.target === this) closeAuthModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white text-black border-2 border-black shadow-[6px_6px_0px_#FF3EA5] sm:shadow-[8px_8px_0px_#FF3EA5] w-full max-w-md p-5 sm:p-6 space-y-5">
+      <div class="flex justify-between items-start gap-2">
         <div>
           <h2 id="auth-modal-title" class="text-xl font-black text-black"><span class="marker-yellow">LOGIN</span></h2>
           <p id="auth-modal-hint" class="text-xs font-bold text-zinc-600 mt-1">予約・気になる登録・掲示板投稿・公演作成に利用します。</p>
@@ -513,21 +530,25 @@
     const ENTRY_TYPES = {
       group_role: {
         label: "Group＋ロール付与",
+        shortLabel: "Groupロール",
         badgeBg: "bg-black text-[#FFE600]",
         desc: "予約者をVRChat Groupへ案内し、主催者が専用ロールを付与する定員制スタイル"
       },
       group_only: {
         label: "Group参加のみ",
+        shortLabel: "Group参加",
         badgeBg: "bg-[#66F2FF] text-black",
         desc: "予約後にVRChat Groupへ参加してもらうシンプルな定員制スタイル（ロール分けなし）"
       },
       friend_invite: {
         label: "フレンド申請 / Invite制",
+        shortLabel: "Invite制",
         badgeBg: "bg-[#FF77E9] text-black",
         desc: "1対1や少人数公演向け。案内スタッフのVRCアカウントへフレンド申請して入場する定員制スタイル"
       },
       open_event: {
         label: "予約不要・自由参加",
+        shortLabel: "予約不要",
         badgeBg: "bg-[#00E054] text-black",
         desc: "チケット予約枠を設けず、イベント告知シェアと終演後の合言葉掲示板のみを利用するスタイル"
       }
@@ -541,12 +562,14 @@
       playContacts: {},
       favorites: [],
       tickets: [],
+      currentView: "home",
       selectedGenre: "すべて",
       selectedArticleCategory: "ALL",
       favOnly: false,
       currentBoardPlayId: null,
       currentModalPlayId: null,
-      currentModalArticleId: null,
+      currentArticleId: null,
+      articleReturnView: "magazine",
       boardSecrets: {},
       boardPosts: {},
       myTab: "tickets",
@@ -657,6 +680,26 @@
       });
     }
 
+    function formatCardDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      const parts = new Intl.DateTimeFormat("ja-JP", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(d);
+      const get = (t) => parts.find(p => p.type === t)?.value || "";
+      const curYear = new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric" }).format(new Date());
+      const yPrefix = (get("year") && get("year") !== curYear) ? `${get("year").slice(-2)}/` : "";
+      return `${yPrefix}${get("month")}/${get("day")}(${get("weekday")}) ${get("hour")}:${get("minute")}`;
+    }
+
     function formatShortDate(iso) {
       if (!iso) return "";
       const d = new Date(iso);
@@ -686,7 +729,6 @@
       return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
     }
 
-    // 記事本文の安全な簡易マークダウン整形（## 見出し / > 引用 / - 箇条書き / **太字**）
     function formatArticleBodyHtml(rawText) {
       const escaped = esc(rawText || "");
       const lines = escaped.split(/\r?\n/);
@@ -703,16 +745,16 @@
         }
         if (line.startsWith("## ")) {
           if (inList) { html += "</ul>"; inList = false; }
-          html += `<h3 class="text-lg sm:text-xl font-black text-black mt-7 mb-2.5 border-l-4 border-black pl-3"><span class="marker-yellow">${inlineBold(line.slice(3))}</span></h3>`;
+          html += `<h3 class="text-lg sm:text-xl font-black text-black mt-8 mb-3 border-l-4 border-black pl-3"><span class="marker-yellow">${inlineBold(line.slice(3))}</span></h3>`;
         } else if (line.startsWith("&gt; ")) {
           if (inList) { html += "</ul>"; inList = false; }
-          html += `<blockquote class="bg-[#66F2FF]/25 border-2 border-black p-4 my-4 text-sm font-bold text-black leading-relaxed">${inlineBold(line.slice(5))}</blockquote>`;
+          html += `<blockquote class="bg-[#66F2FF]/25 border-2 border-black p-4 sm:p-5 my-5 text-sm sm:text-base font-bold text-black leading-relaxed">${inlineBold(line.slice(5))}</blockquote>`;
         } else if (line.startsWith("- ")) {
-          if (!inList) { html += '<ul class="list-disc pl-6 space-y-1.5 my-3 text-sm font-medium text-zinc-800">'; inList = true; }
+          if (!inList) { html += '<ul class="list-disc pl-6 space-y-2 my-4 text-sm sm:text-base font-medium text-zinc-800">'; inList = true; }
           html += `<li>${inlineBold(line.slice(2))}</li>`;
         } else {
           if (inList) { html += "</ul>"; inList = false; }
-          html += `<p class="text-sm sm:text-[15px] font-medium text-zinc-800 leading-8 my-3">${inlineBold(line)}</p>`;
+          html += `<p class="text-sm sm:text-base font-medium text-zinc-800 leading-8 sm:leading-9 my-4">${inlineBold(line)}</p>`;
         }
       }
       if (inList) html += "</ul>";
@@ -743,7 +785,6 @@
       return { code: "OPEN", canBook: true, remain, label: `残席 ${remain}/${play.capacity}`, cls: "text-emerald-700" };
     }
 
-    // ファーストビュー背景動画
     function initHeroVideo() {
       const video = document.getElementById("hero-video");
       const toggleBtn = document.getElementById("hero-video-toggle");
@@ -780,7 +821,7 @@
       const top = document.getElementById("marquee-top");
       if (top) {
         const items = state.plays.slice(0, 8).map(p =>
-          `<button type="button" onclick="openPlayModal('${esc(p.id)}')" class="mx-5 hover:underline">★ ${esc(p.title)}（${esc(p.troupe)} / ${esc(formatDate(p.event_date))}）</button>`
+          `<button type="button" onclick="openPlayModal('${esc(p.id)}')" class="mx-5 hover:underline">★ ${esc(p.title)}（${esc(p.troupe)} / ${esc(formatCardDate(p.event_date))}）</button>`
         ).join("");
         top.innerHTML = items + items;
       }
@@ -795,17 +836,19 @@
         const st = getBookingState(pick);
         featuredBox.innerHTML = `
           <button type="button" onclick="openPlayModal('${esc(pick.id)}')"
-            class="text-left bg-white hover:bg-[#FFE600] text-black px-4 py-3 border-2 border-black shadow-[4px_4px_0px_#FFE600] transition max-w-md">
+            class="w-full sm:w-auto text-left bg-white hover:bg-[#FFE600] text-black px-4 py-3 border-2 border-black shadow-[4px_4px_0px_#FFE600] transition sm:max-w-md">
             <span class="block text-[10px] font-display font-black uppercase tracking-wider text-[#001AFF]">PICKUP SHOW // ${esc(pick.genre)}</span>
             <span class="block text-sm sm:text-base font-black line-clamp-1 mt-0.5">${esc(pick.title)} — ${esc(pick.troupe)}</span>
-            <span class="block text-[11px] font-bold text-zinc-600 mt-0.5">${esc(formatDate(pick.event_date))} 開演 ｜ ${esc(st.label)} →</span>
+            <span class="block text-[11px] font-bold text-zinc-600 mt-0.5">${esc(formatCardDate(pick.event_date))} 開演 ｜ ${esc(st.label)} →</span>
           </button>
-          <button type="button" onclick="switchView('magazine')" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-5 py-3.5 border-2 border-black transition">
-            📰 特集・記事を読む
-          </button>
-          <button type="button" onclick="jumpToOrganizerSetup()" class="bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-5 py-3.5 border-2 border-white transition">
-            ＋ 公演を無料掲載する
-          </button>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button type="button" onclick="switchView('magazine')" class="flex-1 sm:flex-none bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
+              📰 特集・記事を読む
+            </button>
+            <button type="button" onclick="jumpToOrganizerSetup()" class="flex-1 sm:flex-none bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-white transition whitespace-nowrap">
+              ＋ 公演を無料掲載
+            </button>
+          </div>
         `;
       }
     }
@@ -847,13 +890,17 @@
       return url.toString();
     }
 
-    function syncUrlParam(key, value) {
+    function syncUrlParam(key, value, usePush = false) {
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("play");
         url.searchParams.delete("article");
         if (key && value) url.searchParams.set(key, value);
-        window.history.replaceState({}, "", url.toString());
+        if (usePush) {
+          window.history.pushState({ key, value, view: state.currentView }, "", url.toString());
+        } else {
+          window.history.replaceState({ key, value, view: state.currentView }, "", url.toString());
+        }
       } catch (_) {}
     }
 
@@ -901,8 +948,8 @@
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.className = isError
-        ? "fixed bottom-5 right-5 z-[60] max-w-sm bg-[#FF2E00] border-2 border-black text-white text-xs font-black px-4 py-3 shadow-[4px_4px_0px_#111]"
-        : "fixed bottom-5 right-5 z-[60] max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-black px-4 py-3 shadow-[4px_4px_0px_#FFE600]";
+        ? "fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-sm bg-[#FF2E00] border-2 border-black text-white text-xs font-black px-4 py-3 shadow-[4px_4px_0px_#111]"
+        : "fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-black px-4 py-3 shadow-[4px_4px_0px_#FFE600]";
       clearTimeout(state.toastTimer);
       state.toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
     }
@@ -923,6 +970,7 @@
       document.getElementById("nav-ticket-badge").textContent = state.tickets.length;
 
       const authBtn = document.getElementById("nav-auth-btn");
+      const authBtnMobile = document.getElementById("nav-auth-btn-mobile");
       const logoutBtn = document.getElementById("logout-btn");
       const adminBtn = document.getElementById("nav-admin");
       const verifyTabBtn = document.getElementById("admin-tab-verifications");
@@ -931,12 +979,15 @@
 
       if (state.user) {
         authBtn.classList.add("hidden");
+        authBtn.classList.remove("md:inline-flex");
+        authBtnMobile.classList.add("hidden");
         logoutBtn.classList.remove("hidden");
         const vrcTag = state.profile?.is_verified ? " ｜ ✓ VRC本人確認済み" : "";
         const roleLabel = isAdminUser() ? "（サイト運営者）" : isOrganizerUser() ? "（主催者モードON）" : "";
         emailEl.textContent = "ログイン中: " + (state.user.email || "") + roleLabel + vrcTag;
       } else {
-        authBtn.classList.remove("hidden");
+        authBtn.classList.add("hidden", "md:inline-flex");
+        authBtnMobile.classList.remove("hidden");
         logoutBtn.classList.add("hidden");
         emailEl.textContent = "";
       }
@@ -957,13 +1008,13 @@
         }
       } else {
         adminBtn.classList.add("hidden");
-        if (!document.getElementById("view-admin").classList.contains("hidden")) {
+        if (state.currentView === "admin") {
           switchView("home");
         }
       }
     }
 
-    // データ読み込み（公演＋公開記事）
+    // データ読み込み
     async function loadPlays() {
       const errBox = document.getElementById("plays-error");
       if (!sb) {
@@ -1016,9 +1067,8 @@
         state.articles = data || [];
       }
       renderHomeArticles();
-      if (!document.getElementById("view-magazine").classList.contains("hidden")) {
-        renderMagazineView();
-      }
+      if (state.currentView === "magazine") renderMagazineView();
+      if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
     }
 
     async function loadVisiblePlayContacts() {
@@ -1065,10 +1115,11 @@
       updateHeaderUI();
       renderPlays();
       renderHomeArticles();
-      if (!document.getElementById("view-magazine").classList.contains("hidden")) renderMagazineView();
-      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
-      if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
-      if (!document.getElementById("view-admin").classList.contains("hidden") && canAccessOrganizerPanel()) {
+      if (state.currentView === "magazine") renderMagazineView();
+      if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
+      if (state.currentView === "mypage") renderMyPage();
+      if (state.currentView === "board") renderBoard();
+      if (state.currentView === "admin" && canAccessOrganizerPanel()) {
         await loadAdminBaseData();
         renderAdmin();
       }
@@ -1086,7 +1137,7 @@
       showToast("⚙️ 主催者モードを有効にしました！右上の「主催者管理」から公演を登録できます。");
     }
 
-    // 利用規約・プライバシー・ガイドライン モーダル
+    // 利用規約モーダル
     function openLegalModal(type) {
       const box = document.getElementById("legal-modal-body");
       let title = "";
@@ -1212,8 +1263,8 @@
           closeAuthModal();
           renderPlays();
           if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
-          if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
-          if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+          if (state.currentView === "mypage") renderMyPage();
+          if (state.currentView === "board") renderBoard();
           showToast("ログインしました！");
         } else {
           const { data, error } = await sb.auth.signUp({ email, password });
@@ -1224,7 +1275,7 @@
             closeAuthModal();
             renderPlays();
             if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
-            if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+            if (state.currentView === "mypage") renderMyPage();
             showToast("アカウントを作成してログインしました！");
           } else {
             msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。";
@@ -1252,30 +1303,47 @@
       state.adminContacts = {};
       updateHeaderUI();
       renderPlays();
-      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
-      if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+      if (state.currentView === "mypage") renderMyPage();
+      if (state.currentView === "board") renderBoard();
       showToast("ログアウトしました。");
     }
 
-    // 画面切り替え
-    async function switchView(view) {
+    // 画面切り替え（article専用ページを含む6ビュー）
+    async function switchView(view, opts = {}) {
       if (view === "admin" && !canAccessOrganizerPanel()) {
         showToast("マイページの「VRChat本人確認 / 主催者登録」から主催者モードを有効にしてください。", true);
         return;
       }
-      ["home", "magazine", "board", "mypage", "admin"].forEach(v => {
+
+      const prevView = state.currentView;
+      state.currentView = view;
+
+      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
       });
       document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
 
+      if (view !== "article") {
+        state.currentArticleId = null;
+        if (!state.currentModalPlayId) {
+          document.title = DEFAULT_TITLE;
+          if (!opts.skipHistory && prevView === "article") {
+            syncUrlParam(null, null, true);
+          } else if (!opts.skipHistory) {
+            syncUrlParam(null, null, false);
+          }
+        }
+      }
+
       if (view === "home") { renderPlays(); renderHomeArticles(); }
       if (view === "magazine") { renderArticleCategories(); renderMagazineView(); }
+      if (view === "article") { renderArticlePage(); }
       if (view === "mypage") renderMyPage();
       if (view === "admin") {
         await loadAdminBaseData();
         renderAdmin();
       }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
     }
 
     function renderGenres() {
@@ -1283,7 +1351,7 @@
       wrap.innerHTML = GENRES.map((g, idx) => {
         const active = state.selectedGenre === g;
         return `<button type="button" onclick="selectGenreByIdx(${idx})"
-          class="px-3.5 py-1.5 text-xs font-black whitespace-nowrap border-2 border-black transition ${
+          class="px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap border-2 border-black transition ${
             active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
           }">${esc(g)}</button>`;
       }).join("");
@@ -1303,9 +1371,9 @@
       state.favOnly = !state.favOnly;
       const btn = document.getElementById("fav-filter-btn");
       btn.className = state.favOnly
-        ? "px-5 py-2.5 text-xs font-black border-2 border-black bg-[#FF3EA5] text-black transition whitespace-nowrap"
-        : "px-5 py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap";
-      if (document.getElementById("view-home").classList.contains("hidden")) {
+        ? "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-[#FF3EA5] text-black transition whitespace-nowrap"
+        : "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap";
+      if (state.currentView !== "home") {
         switchView("home");
       } else {
         renderPlays();
@@ -1332,20 +1400,20 @@
         showToast("♥ 気になるリストに追加しました！");
       }
       renderPlays();
-      if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
+      if (state.currentView === "mypage") renderMyPage();
     }
 
     // =========================================================================
-    // 公演一覧描画：縦長フライヤー（aspect-[3/4]）ギャラリー × NiEW風ポップデザイン
+    // 公演一覧描画：縦長フライヤーカード
     // =========================================================================
     function renderPlays() {
       const grid = document.getElementById("plays-grid");
       if (state.loadingPlays) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-zinc-600 font-bold text-sm">公演データを読み込み中...</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-600 font-bold text-sm">公演データを読み込み中...</div>`;
         return;
       }
       if (!sb) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-zinc-700 font-bold text-sm leading-relaxed">Supabaseの接続設定が完了すると、ここに公演一覧が表示されます。</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-700 font-bold text-sm leading-relaxed">Supabaseの接続設定が完了すると、ここに公演一覧が表示されます。</div>`;
         return;
       }
 
@@ -1361,7 +1429,7 @@
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-zinc-600 font-bold text-sm">条件に一致する公演が見つかりませんでした。</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-600 font-bold text-sm">条件に一致する公演が見つかりませんでした。</div>`;
         return;
       }
 
@@ -1375,91 +1443,88 @@
 
         return `
         <article class="pop-card bg-white flex flex-col justify-between overflow-hidden group">
-          <!-- 縦長チラシ（3:4）エリア：チラシ全体が切れずに美しく収まる構造 -->
           <div onclick="openPlayModal('${esc(p.id)}')"
             style="background-color: ${poster ? "#111111" : accent};"
             class="relative aspect-[3/4] border-b-2 border-black cursor-pointer overflow-hidden flex items-center justify-center">
             ${poster ? `
-              <!-- 比率が異なる画像でも余白が美しく馴染むぼかし背景 -->
               <img src="${esc(poster)}" alt="" aria-hidden="true" loading="lazy"
                 class="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45" />
-              <!-- チラシ本体をまるごと表示 -->
               <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy"
                 onerror="this.classList.add('hidden')"
                 class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
             ` : `
-              <!-- フライヤー未登録時の縦型タイポグラフィ・ポスター -->
-              <div class="p-4 sm:p-5 h-full w-full flex flex-col justify-between text-left select-none">
-                <div class="flex justify-between items-start gap-1">
-                  <span class="inline-block bg-black text-[#FFE600] font-display font-black text-[10px] px-2 py-0.5 uppercase">${esc(p.genre)}</span>
+              <div class="p-3 sm:p-4 h-full w-full flex flex-col justify-between text-left select-none">
+                <div class="pr-8">
+                  <span class="inline-block bg-black text-[#FFE600] font-display font-black text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 leading-tight max-w-full truncate">
+                    ${esc(p.genre)}
+                  </span>
                 </div>
-                <div class="my-auto py-3">
-                  <p class="text-[11px] font-black text-black/80 mb-1 line-clamp-1">${esc(p.troupe)}</p>
-                  <p class="text-lg sm:text-xl font-black text-black leading-tight line-clamp-4">${esc(p.title)}</p>
+                <div class="my-auto py-2">
+                  <p class="text-[10px] sm:text-[11px] font-black text-black/80 mb-1 line-clamp-1">${esc(p.troupe)}</p>
+                  <p class="text-base sm:text-lg lg:text-xl font-black text-black leading-tight line-clamp-4 break-words">${esc(p.title)}</p>
                 </div>
-                <div class="border-t-2 border-black pt-2 text-[10px] font-display font-black text-black flex justify-between">
-                  <span>${esc(formatShortDate(p.event_date))}</span>
-                  <span>${esc(p.price_label)}</span>
+                <div class="border-t-2 border-black/80 pt-1.5 flex items-center justify-between text-[9px] sm:text-[10px] font-display font-black text-black/80 tracking-wider">
+                  <span>VR THEATER</span>
+                  <span>FLYER</span>
                 </div>
               </div>
             `}
 
-            <!-- 右上：お気に入りボタン（チラシの邪魔をしないコンパクトサイズ） -->
             <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる"
               class="absolute top-2 right-2 z-20 w-7 h-7 bg-white/95 hover:bg-[#FFE600] border-2 border-black flex items-center justify-center text-xs font-black transition ${isFav ? "text-[#FF2E00]" : "text-black"}">
               ${isFav ? "♥" : "♡"}
             </button>
 
-            <!-- 左下：ステータス／料金ミニリボン -->
-            <div class="absolute bottom-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-1 pointer-events-none">
-              <span class="bg-black/90 text-[#FFE600] text-[10px] font-black px-2 py-0.5 border border-black">
-                ${esc(p.price_label)}
-              </span>
-              ${alreadyBooked ? `
-                <span class="bg-[#00E054] text-black text-[10px] font-black px-2 py-0.5 border border-black">✓ 予約済</span>
-              ` : st.code === "FULL" ? `
-                <span class="bg-[#FF2E00] text-white text-[10px] font-black px-2 py-0.5 border border-black">SOLD OUT</span>
-              ` : ""}
-            </div>
+            ${alreadyBooked ? `
+              <span class="absolute top-2 left-2 z-20 bg-[#00E054] text-black text-[10px] font-black px-2 py-0.5 border-2 border-black shadow-[2px_2px_0px_#111] pointer-events-none">✓ 予約済</span>
+            ` : st.code === "FULL" ? `
+              <span class="absolute top-2 left-2 z-20 bg-[#FF2E00] text-white text-[10px] font-black px-2 py-0.5 border-2 border-black shadow-[2px_2px_0px_#111] pointer-events-none">SOLD OUT</span>
+            ` : ""}
           </div>
 
-          <!-- チラシ下部：ESCAPE.ID風のすっきり高密度インフォメーション -->
-          <div class="p-3 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-            <div onclick="openPlayModal('${esc(p.id)}')" class="cursor-pointer space-y-1">
+          <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+            <div onclick="openPlayModal('${esc(p.id)}')" class="cursor-pointer space-y-1.5">
               <div class="flex flex-wrap items-center gap-1">
-                <span class="text-[10px] bg-zinc-900 text-white px-1.5 py-0.2 font-black">${esc(p.genre)}</span>
-                <span class="text-[10px] ${entryMeta.badgeBg} border border-black px-1.5 py-0.2 font-black">${esc(entryMeta.label)}</span>
+                <span class="text-[9px] sm:text-[10px] bg-zinc-900 text-white px-1.5 py-0.5 font-black leading-none">${esc(p.genre)}</span>
+                <span class="text-[9px] sm:text-[10px] ${entryMeta.badgeBg} border border-black px-1.5 py-0.5 font-black leading-none">
+                  <span class="sm:hidden">${esc(entryMeta.shortLabel)}</span>
+                  <span class="hidden sm:inline">${esc(entryMeta.label)}</span>
+                </span>
+                <span class="text-[9px] sm:text-[10px] bg-[#FFE600] border border-black text-black px-1.5 py-0.5 font-black leading-none">${esc(p.price_label)}</span>
               </div>
-              <h3 class="text-xs sm:text-sm font-black text-black leading-snug line-clamp-2 pt-0.5">
+
+              <h3 class="text-xs sm:text-sm font-black text-black leading-snug line-clamp-2">
                 <span class="group-hover:bg-[#FFE600] transition">${esc(p.title)}</span>
               </h3>
-              <p class="text-[11px] font-bold text-[#001AFF] line-clamp-1">${esc(p.troupe)}</p>
+              <p class="text-[10px] sm:text-[11px] font-bold text-[#001AFF] line-clamp-1">${esc(p.troupe)}</p>
             </div>
 
-            <div class="space-y-1.5 border-t border-dashed border-zinc-300 pt-2">
-              <div class="flex items-center justify-between gap-1 text-[10px] sm:text-[11px] font-black">
-                <span class="text-zinc-600 truncate">${esc(formatDate(p.event_date))}</span>
+            <div class="space-y-2 border-t border-dashed border-zinc-300 pt-2">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] font-black leading-tight">
+                <span class="text-zinc-700 whitespace-nowrap">${esc(formatCardDate(p.event_date))}</span>
                 <span class="${st.cls} whitespace-nowrap">${esc(st.label)}</span>
               </div>
 
-              <div class="flex gap-1.5">
+              <div class="flex flex-col lg:flex-row gap-1.5">
                 <button type="button" onclick="openPlayModal('${esc(p.id)}')"
-                  class="flex-1 py-1.5 text-[11px] font-black border-2 border-black transition ${
+                  class="w-full lg:flex-1 py-1.5 px-2 text-[11px] sm:text-xs font-black border-2 border-black whitespace-nowrap transition ${
                     st.code === "OPEN_EVENT" ? "bg-[#66F2FF] hover:bg-black hover:text-[#66F2FF] text-black"
                     : alreadyBooked ? "bg-[#00E054] text-black"
                     : st.canBook ? "bg-[#FFE600] hover:bg-black hover:text-[#FFE600] text-black"
                     : "bg-zinc-200 text-zinc-700 hover:bg-zinc-300"
                   }">
-                  ${st.code === "OPEN_EVENT" ? "詳細へ" : alreadyBooked ? "予約済" : st.canBook ? "予約・詳細" : "詳細を見る"}
+                  ${st.code === "OPEN_EVENT" ? "詳細へ" : alreadyBooked ? "✓ 予約済" : st.canBook ? "予約・詳細" : "詳細を見る"}
                 </button>
-                <button type="button" onclick="openBoard('${esc(p.id)}')" title="終演後 合言葉掲示板"
-                  class="px-2 py-1.5 text-[11px] font-black border-2 border-black bg-white hover:bg-[#66F2FF] text-black transition">
-                  🔒
-                </button>
-                <button type="button" onclick="copyPlayShareLink('${esc(p.id)}', event)" title="この公演の直リンクをコピー"
-                  class="px-2 py-1.5 text-[11px] font-black border-2 border-black bg-white hover:bg-[#FFE600] text-black transition">
-                  🔗
-                </button>
+                <div class="grid grid-cols-2 lg:flex gap-1.5">
+                  <button type="button" onclick="openBoard('${esc(p.id)}')" title="終演後 合言葉掲示板"
+                    class="py-1 lg:py-1.5 px-2 text-[10px] sm:text-[11px] font-black border-2 border-black bg-white hover:bg-[#66F2FF] text-black flex items-center justify-center gap-1 whitespace-nowrap transition">
+                    <span>🔒</span><span class="lg:hidden">掲示板</span>
+                  </button>
+                  <button type="button" onclick="copyPlayShareLink('${esc(p.id)}', event)" title="この公演の直リンクをコピー"
+                    class="py-1 lg:py-1.5 px-2 text-[10px] sm:text-[11px] font-black border-2 border-black bg-white hover:bg-[#FFE600] text-black flex items-center justify-center gap-1 whitespace-nowrap transition">
+                    <span>🔗</span><span class="lg:hidden">共有</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1468,23 +1533,204 @@
     }
 
     // =========================================================================
-    // MAGAZINE（記事・メディア機能）描画・リーダーモーダル
+    // MAGAZINE（記事一覧 ＆ 独立ページ遷移ビュー）
     // =========================================================================
+    function handleArticleLinkClick(event, articleId) {
+      // Ctrl/Cmd/Shift/中クリック時はブラウザ標準の「新しいタブで開く」に任せる
+      if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
+        return true;
+      }
+      if (event) event.preventDefault();
+      openArticlePage(articleId, { pushHistory: true });
+      return false;
+    }
+
+    function openArticlePage(articleId, opts = { pushHistory: true }) {
+      const art = state.articles.find(a => a.id === articleId) || state.adminArticles.find(a => a.id === articleId);
+      if (!art) {
+        showToast("指定された記事が見つかりませんでした。", true);
+        switchView("magazine");
+        return;
+      }
+
+      if (state.currentView !== "article") {
+        state.articleReturnView = (state.currentView === "home" || state.currentView === "magazine")
+          ? state.currentView
+          : "magazine";
+      }
+
+      state.currentArticleId = articleId;
+      state.currentView = "article";
+      document.title = `${art.title} | VR THEATER MAGAZINE`;
+
+      if (opts.pushHistory !== false) {
+        syncUrlParam("article", articleId, true);
+      }
+
+      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== "article");
+      });
+      document.getElementById("hero-section").classList.add("hidden");
+
+      renderArticlePage();
+      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
+    }
+
+    function renderArticlePage() {
+      const container = document.getElementById("article-page-container");
+      if (!container) return;
+
+      const art = state.articles.find(a => a.id === state.currentArticleId)
+        || state.adminArticles.find(a => a.id === state.currentArticleId);
+
+      if (!art) {
+        container.innerHTML = `
+          <div class="pop-card bg-white p-10 text-center space-y-4">
+            <p class="text-sm font-black text-zinc-600">記事を読み込めませんでした。</p>
+            <button type="button" onclick="switchView('magazine')" class="bg-[#FFE600] border-2 border-black px-5 py-2 text-xs font-black text-black">
+              ← MAGAZINE 一覧へ戻る
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const cat = getArticleCategoryMeta(art.category);
+      const cover = safeImageUrl(art.cover_url);
+      const relatedPlay = art.related_play_id ? state.plays.find(p => p.id === art.related_play_id) : null;
+      const otherArticles = state.articles.filter(a => a.id !== art.id).slice(0, 3);
+      const returnLabel = state.articleReturnView === "home" ? "← トップページへ戻る" : "← MAGAZINE 記事一覧へ戻る";
+
+      container.innerHTML = `
+        <!-- 上部パンくず ＆ 戻るナビ -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="switchView('${esc(state.articleReturnView)}')"
+              class="inline-flex items-center gap-1 text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2 transition">
+              ${esc(returnLabel)}
+            </button>
+            ${state.articleReturnView !== "magazine" ? `
+              <button type="button" onclick="switchView('magazine')"
+                class="inline-flex items-center gap-1 text-xs font-black bg-[#66F2FF] hover:bg-cyan-300 border-2 border-black px-3.5 py-2 transition">
+                📰 記事一覧を見る
+              </button>
+            ` : ""}
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1.5 text-xs font-black transition">
+              🔗 URLコピー
+            </button>
+            <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-3 py-1.5 text-xs font-black transition">
+              𝕏 でシェア ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- 記事本体カード -->
+        <article class="pop-card bg-white overflow-hidden">
+          <!-- ヘッダー帯 -->
+          <div class="p-5 sm:p-8 md:p-10 border-b-2 border-black space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs ${cat.badge} border-2 border-black px-3 py-0.5 font-black">${esc(cat.label)}</span>
+              ${art.is_featured ? `<span class="text-xs bg-black text-[#FFE600] px-2.5 py-0.5 font-display font-black">PICKUP</span>` : ""}
+              <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} 公開</span>
+              <span class="text-xs font-bold text-zinc-500">｜ 執筆：${esc(art.author_name)}</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-snug tracking-tight">
+              <span class="marker-yellow">${esc(art.title)}</span>
+            </h1>
+
+            ${art.excerpt ? `
+              <p class="text-sm sm:text-base font-bold text-zinc-700 leading-relaxed pt-1">
+                ${esc(art.excerpt)}
+              </p>
+            ` : ""}
+          </div>
+
+          ${cover ? `
+            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
+              <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[520px] object-cover" />
+            </div>
+          ` : ""}
+
+          <!-- 本文エリア -->
+          <div class="p-5 sm:p-8 md:p-10 space-y-8">
+            <div class="article-content">
+              ${formatArticleBodyHtml(art.body)}
+            </div>
+
+            ${relatedPlay ? `
+              <div class="border-t-2 border-black pt-6">
+                <p class="text-xs font-display font-black uppercase text-[#001AFF] mb-3">RELATED SHOW // この記事で紹介している公演</p>
+                <div class="bg-[#FFE600]/30 border-2 border-black p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(relatedPlay.genre)}</span>
+                      <span class="text-[10px] ${getEntryMeta(relatedPlay.entry_type).badgeBg} border border-black px-2 py-0.5 font-black">${esc(getEntryMeta(relatedPlay.entry_type).label)}</span>
+                    </div>
+                    <p class="text-xs font-black text-[#001AFF] pt-0.5">${esc(relatedPlay.troupe)}</p>
+                    <p class="text-base sm:text-lg font-black text-black">${esc(relatedPlay.title)}</p>
+                    <p class="text-xs font-bold text-zinc-700">${esc(formatDate(relatedPlay.event_date))} 開演 ｜ ${esc(getBookingState(relatedPlay).label)}</p>
+                  </div>
+                  <button type="button" onclick="openPlayModal('${esc(relatedPlay.id)}')"
+                    class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black text-black text-xs sm:text-sm font-black px-5 py-3 whitespace-nowrap shadow-[3px_3px_0px_#111] transition">
+                    🎫 公演詳細・チケット予約へ →
+                  </button>
+                </div>
+              </div>
+            ` : ""}
+
+            <!-- 記事下部シェア帯 -->
+            <div class="bg-[#66F2FF]/25 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p class="text-xs font-black text-black">📢 この記事をSNSやフレンドにシェアする</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-4 py-2 text-xs font-black transition">
+                  🔗 記事リンクをコピー
+                </button>
+                <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-4 py-2 text-xs font-black transition">
+                  𝕏 でポストする ↗
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- あわせて読みたい他の記事 -->
+        ${otherArticles.length > 0 ? `
+          <div class="pt-4 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-display font-black text-lg sm:text-xl text-black">
+                <span class="marker-cyan">MORE ARTICLES // あわせて読みたい</span>
+              </h2>
+              <button type="button" onclick="switchView('magazine')" class="text-xs font-black text-[#001AFF] hover:underline">
+                記事一覧へ →
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+              ${otherArticles.map(buildArticleCardHtml).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
     function buildArticleCardHtml(art) {
       const cat = getArticleCategoryMeta(art.category);
       const cover = safeImageUrl(art.cover_url);
       const accent = genreBgColor(art.category);
+      const href = getArticleShareUrl(art.id);
 
       return `
-        <article onclick="openArticleModal('${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden cursor-pointer group">
+        <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
           <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
             ${cover ? `
               <img src="${esc(cover)}" alt="${esc(art.title)}" loading="lazy"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ` : `
-              <div class="p-5 text-center select-none">
-                <span class="font-display italic font-black text-xs tracking-widest uppercase bg-black text-[#FFE600] px-2.5 py-0.5">${esc(art.category)}</span>
-                <p class="text-base font-black text-black mt-2 line-clamp-2">${esc(art.title)}</p>
+              <div class="p-4 text-center select-none flex flex-col items-center justify-center">
+                <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(art.category)}</span>
+                <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">VR THEATER MAGAZINE</span>
               </div>
             `}
             <span class="absolute top-2.5 left-2.5 ${cat.badge} border border-black text-[10px] font-black px-2 py-0.5">
@@ -1498,17 +1744,17 @@
           <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
             <div>
               <p class="text-[11px] font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} ｜ ${esc(art.author_name)}</p>
-              <h3 class="text-base font-black text-black leading-snug mt-1.5">
+              <h3 class="text-sm sm:text-base font-black text-black leading-snug mt-1.5">
                 <span class="group-hover:bg-[#FFE600] transition">${esc(art.title)}</span>
               </h3>
               <p class="text-xs font-medium text-zinc-600 leading-relaxed mt-2 line-clamp-3">${esc(art.excerpt || art.body)}</p>
             </div>
-            <div class="pt-1 text-xs font-black text-[#001AFF] flex items-center justify-between">
+            <div class="pt-1 text-xs font-black text-[#001AFF] flex items-center justify-between gap-2">
               <span>READ ARTICLE →</span>
-              ${art.related_play_id ? `<span class="text-[10px] bg-[#FFE600] text-black border border-black px-2 py-0.2">🎫 関連公演あり</span>` : ""}
+              ${art.related_play_id ? `<span class="text-[10px] bg-[#FFE600] text-black border border-black px-2 py-0.5 whitespace-nowrap">🎫 関連公演あり</span>` : ""}
             </div>
           </div>
-        </article>
+        </a>
       `;
     }
 
@@ -1559,80 +1805,6 @@
         return;
       }
       grid.innerHTML = filtered.map(buildArticleCardHtml).join("");
-    }
-
-    function openArticleModal(articleId) {
-      const art = state.articles.find(a => a.id === articleId) || state.adminArticles.find(a => a.id === articleId);
-      if (!art) return;
-      state.currentModalArticleId = articleId;
-      syncUrlParam("article", articleId);
-      document.title = `${art.title} | VR THEATER MAGAZINE`;
-
-      const cat = getArticleCategoryMeta(art.category);
-      const cover = safeImageUrl(art.cover_url);
-      const relatedPlay = art.related_play_id ? state.plays.find(p => p.id === art.related_play_id) : null;
-
-      document.getElementById("article-modal-body").innerHTML = `
-        <div class="flex justify-between items-start gap-4 border-b-2 border-black pb-4">
-          <div class="space-y-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs ${cat.badge} border border-black px-2.5 py-0.5 font-black">${esc(cat.label)}</span>
-              <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} ｜ 執筆：${esc(art.author_name)}</span>
-            </div>
-            <h2 class="text-xl sm:text-2xl font-black text-black leading-snug"><span class="marker-yellow">${esc(art.title)}</span></h2>
-          </div>
-          <button type="button" onclick="closeArticleModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 whitespace-nowrap">✕ 閉じる</button>
-        </div>
-
-        <div class="py-5 space-y-5">
-          ${cover ? `
-            <div class="border-2 border-black bg-zinc-950 max-h-96 overflow-hidden flex items-center justify-center">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" class="max-h-96 w-full object-cover" />
-            </div>
-          ` : ""}
-
-          ${art.excerpt ? `
-            <p class="text-sm font-black text-zinc-800 bg-zinc-100 border-2 border-black p-4 leading-relaxed">${esc(art.excerpt)}</p>
-          ` : ""}
-
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#66F2FF]/30 border-2 border-black px-4 py-2">
-            <span class="text-xs font-black text-black">📢 SHARE ARTICLE：</span>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1 text-xs font-black">🔗 記事URLをコピー</button>
-              <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 text-white px-3 py-1 text-xs font-black">𝕏 でシェア ↗</button>
-            </div>
-          </div>
-
-          <div class="article-content pt-1">
-            ${formatArticleBodyHtml(art.body)}
-          </div>
-
-          ${relatedPlay ? `
-            <div class="border-t-2 border-black pt-6">
-              <p class="text-xs font-display font-black uppercase text-[#001AFF] mb-2">RELATED SHOW // この記事で紹介している公演</p>
-              <div class="bg-[#FFE600]/30 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <p class="text-xs font-black text-[#001AFF]">${esc(relatedPlay.troupe)}</p>
-                  <p class="text-base font-black text-black mt-0.5">${esc(relatedPlay.title)}</p>
-                  <p class="text-xs font-bold text-zinc-700 mt-0.5">${esc(formatDate(relatedPlay.event_date))} 開演 ｜ ${esc(getBookingState(relatedPlay).label)}</p>
-                </div>
-                <button type="button" onclick="closeArticleModal(); openPlayModal('${esc(relatedPlay.id)}')"
-                  class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black text-black text-xs font-black px-5 py-2.5 whitespace-nowrap shadow-[3px_3px_0px_#111] transition">
-                  🎫 公演詳細・チケット予約へ →
-                </button>
-              </div>
-            </div>
-          ` : ""}
-        </div>
-      `;
-      document.getElementById("article-modal").classList.remove("hidden");
-    }
-
-    function closeArticleModal() {
-      state.currentModalArticleId = null;
-      syncUrlParam(null, null);
-      document.title = DEFAULT_TITLE;
-      document.getElementById("article-modal").classList.add("hidden");
     }
 
     // =========================================================================
@@ -1738,7 +1910,7 @@
               <input id="reserve-vrc-input" type="text" required maxlength="80" value="${esc(defaultVrc)}" placeholder="例: YourVRCName"
                 class="w-full bg-white border-2 border-black px-3 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
             </div>
-            <p class="text-[11px] font-bold text-zinc-600">✉️ 予約確定後、登録メールアドレス（${esc(state.user.email || "")}）宛てに確認メールを自動送信します。</p>
+            <p class="text-[11px] font-bold text-zinc-600 break-all">✉️ 予約確定後、登録メールアドレス（${esc(state.user.email || "")}）宛てに確認メールを自動送信します。</p>
             <button id="reserve-submit-btn" type="submit" class="w-full bg-[#FFE600] hover:bg-yellow-300 border-2 border-black py-3 text-sm font-black text-black shadow-[3px_3px_0px_#111] transition">
               予約を確定する（残席 ${st.remain}）
             </button>
@@ -1764,7 +1936,7 @@
       const play = state.plays.find(p => p.id === playId);
       if (!play) return;
       state.currentModalPlayId = playId;
-      syncUrlParam("play", playId);
+      syncUrlParam("play", playId, false);
       document.title = `${play.title}（${play.troupe}） | VR THEATER PORTAL`;
 
       if (play.entry_type === "friend_invite" && state.user) {
@@ -1778,14 +1950,14 @@
       const entryMeta = getEntryMeta(play.entry_type);
 
       document.getElementById("play-modal-body").innerHTML = `
-        <div class="flex justify-between items-start gap-4 border-b-2 border-black pb-4">
+        <div class="flex justify-between items-start gap-3 border-b-2 border-black pb-4">
           <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs bg-black text-[#FFE600] px-2.5 py-0.5 font-black">${esc(play.genre)}</span>
-              <span class="text-xs ${entryMeta.badgeBg} border border-black px-2.5 py-0.5 font-black">${esc(entryMeta.label)}</span>
-              <span class="text-xs bg-zinc-200 border border-black text-black px-2.5 py-0.5 font-black">料金: ${esc(play.price_label)}</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] sm:text-xs bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(play.genre)}</span>
+              <span class="text-[11px] sm:text-xs ${entryMeta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(entryMeta.label)}</span>
+              <span class="text-[11px] sm:text-xs bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">料金: ${esc(play.price_label)}</span>
             </div>
-            <h2 class="text-xl sm:text-2xl font-black text-black mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
+            <h2 class="text-lg sm:text-2xl font-black text-black mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
             <p class="text-xs font-bold text-zinc-600 mt-1">${esc(play.troupe)} ｜ ${esc(formatDate(play.event_date))} 開演</p>
           </div>
           <button type="button" onclick="closePlayModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 whitespace-nowrap">✕ 閉じる</button>
@@ -1798,7 +1970,7 @@
             </div>
           ` : ""}
 
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#66F2FF]/35 border-2 border-black px-4 py-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#66F2FF]/35 border-2 border-black px-3.5 py-2.5">
             <span class="text-xs font-black text-black">📢 SHARE THIS SHOW：</span>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="copyPlayShareLink('${esc(play.id)}')"
@@ -1820,11 +1992,11 @@
             <div class="bg-[#66F2FF]/20 border-2 border-black p-4 space-y-2">
               <p class="text-xs font-black text-black">📰 この公演の関連記事・インタビュー</p>
               ${relatedArticles.map(a => `
-                <button type="button" onclick="closePlayModal(); openArticleModal('${esc(a.id)}')"
+                <a href="${esc(getArticleShareUrl(a.id))}" onclick="closePlayModal(); return handleArticleLinkClick(event, '${esc(a.id)}')"
                   class="w-full text-left bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2.5 text-xs font-black text-black flex justify-between items-center gap-2 transition">
                   <span class="line-clamp-1">${esc(a.title)}</span>
                   <span class="whitespace-nowrap text-[#001AFF]">記事を読む →</span>
-                </button>
+                </a>
               `).join("")}
             </div>
           ` : ""}
@@ -1837,7 +2009,7 @@
                   <button type="button" onclick="openPlayModal('${esc(r.id)}')" class="text-left bg-white hover:bg-[#FFE600] border-2 border-black p-3 transition">
                     <p class="text-[11px] text-[#001AFF] font-black">${esc(r.troupe)}</p>
                     <p class="text-sm font-black text-black mt-0.5 line-clamp-1">${esc(r.title)}</p>
-                    <p class="text-[11px] font-bold text-zinc-600 mt-1">${esc(formatDate(r.event_date))}</p>
+                    <p class="text-[11px] font-bold text-zinc-600 mt-1">${esc(formatCardDate(r.event_date))}</p>
                   </button>
                 `).join("")}
               </div>
@@ -1850,9 +2022,15 @@
 
     function closePlayModal() {
       state.currentModalPlayId = null;
-      syncUrlParam(null, null);
-      document.title = DEFAULT_TITLE;
       document.getElementById("play-modal").classList.add("hidden");
+      if (state.currentView === "article" && state.currentArticleId) {
+        const art = state.articles.find(a => a.id === state.currentArticleId);
+        document.title = art ? `${art.title} | VR THEATER MAGAZINE` : DEFAULT_TITLE;
+        syncUrlParam("article", state.currentArticleId, false);
+      } else {
+        document.title = DEFAULT_TITLE;
+        syncUrlParam(null, null, false);
+      }
     }
 
     async function reserveTicket(e, playId) {
@@ -1928,9 +2106,9 @@
 
       if (!secret) {
         wrap.innerHTML = `
-          <div class="pop-card bg-white p-8 text-center space-y-4">
+          <div class="pop-card bg-white p-6 sm:p-8 text-center space-y-4">
             <div class="inline-block bg-[#FFE600] border-2 border-black px-3 py-1 text-xs font-display font-black">SECRET SPOILER BOARD</div>
-            <h2 class="text-xl font-black text-black">「${esc(play.title)}」終演後 匿名掲示板</h2>
+            <h2 class="text-lg sm:text-xl font-black text-black">「${esc(play.title)}」終演後 匿名掲示板</h2>
             <p class="text-xs font-medium text-zinc-600 leading-relaxed">
               ネタバレ防止のため、カーテンコールでお知らせした「合言葉」を入力した方のみ閲覧・投稿できます。
             </p>
@@ -1948,10 +2126,10 @@
       }
 
       wrap.innerHTML = `
-        <div class="pop-card bg-white p-6 space-y-5">
+        <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-4">
             <div>
-              <h2 class="text-lg font-black text-black"><span class="marker-yellow">💬 ${esc(play.title)} 感想戦ボード</span></h2>
+              <h2 class="text-base sm:text-lg font-black text-black"><span class="marker-yellow">💬 ${esc(play.title)} 感想戦ボード</span></h2>
               <p class="text-xs font-bold text-zinc-500 mt-1">完全匿名・ネタバレ解禁エリア（投稿者IDは公開されません）</p>
             </div>
             <button type="button" onclick="lockBoard('${esc(play.id)}')" class="text-[11px] bg-zinc-100 hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1 font-black">
@@ -2060,8 +2238,8 @@
       state.myTab = tab;
       ["tickets", "favorites", "vrc"].forEach(t => {
         document.getElementById("tab-" + t).className = (t === tab)
-          ? "px-4 py-2 text-xs font-black border-2 border-black bg-black text-white"
-          : "px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]";
+          ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-black text-white"
+          : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]";
       });
       renderMyPage();
     }
@@ -2132,7 +2310,7 @@
       const box = document.getElementById("mypage-content");
       if (!state.user) {
         box.innerHTML = `
-          <div class="pop-card bg-white p-10 text-center space-y-4">
+          <div class="pop-card bg-white p-8 sm:p-10 text-center space-y-4">
             <p class="text-sm text-black font-black">マイページを利用するにはログインが必要です。</p>
             <button type="button" onclick="openAuthModal('予約チケットやVRChat本人確認、主催者登録を管理できます。')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-6 py-2.5 text-sm font-black text-black shadow-[3px_3px_0px_#111] transition">
               ログイン / 新規登録
@@ -2159,17 +2337,17 @@
           }
 
           return `
-            <div class="pop-card bg-white p-6 space-y-4">
+            <div class="pop-card bg-white p-5 sm:p-6 space-y-4">
               <div class="flex flex-wrap justify-between items-start gap-2">
                 <div>
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
                     <span class="text-[11px] bg-black text-white px-2.5 py-0.5 font-mono font-black">${esc(t.ticket_code || "TKT")}</span>
                     <span class="text-[11px] bg-[#00E054] border border-black text-black px-2.5 py-0.5 font-black">${t.status === "PAID" ? "購入確定" : "予約確定"}</span>
                     <span class="text-[11px] ${entryMeta.badgeBg} border border-black px-2.5 py-0.5 font-black">${esc(entryMeta.label)}</span>
                     ${progressBadge}
                     ${t.checked_in ? `<span class="text-[11px] bg-[#66F2FF] border border-black text-black px-2.5 py-0.5 font-black">✓ 入場済み</span>` : ""}
                   </div>
-                  <h3 class="text-lg font-black text-black mt-2">${esc(p.title)}</h3>
+                  <h3 class="text-base sm:text-lg font-black text-black mt-2">${esc(p.title)}</h3>
                   <p class="text-xs font-bold text-zinc-600">開演: ${esc(formatDate(p.event_date))} ｜ 参加VRChat名: <span class="text-black underline">${esc(t.vrc_display_name)}</span></p>
                 </div>
                 ${t.status === "RESERVED" ? `
@@ -2192,13 +2370,13 @@
           return;
         }
         box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + favPlays.map(p => `
-          <div class="pop-card bg-white p-5 flex justify-between items-center gap-4">
+          <div class="pop-card bg-white p-4 sm:p-5 flex justify-between items-center gap-3">
             <div>
               <span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(p.genre)}</span>
-              <h4 class="font-black text-black mt-1.5">${esc(p.title)}</h4>
-              <p class="text-xs font-bold text-zinc-500 mt-0.5">${esc(formatDate(p.event_date))}</p>
+              <h4 class="font-black text-black mt-1.5 text-sm sm:text-base">${esc(p.title)}</h4>
+              <p class="text-xs font-bold text-zinc-500 mt-0.5">${esc(formatCardDate(p.event_date))}</p>
             </div>
-            <button type="button" onclick="openPlayModal('${esc(p.id)}')" class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black px-4 py-2 text-xs font-black text-black whitespace-nowrap transition">詳細を見る</button>
+            <button type="button" onclick="openPlayModal('${esc(p.id)}')" class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black px-3.5 py-2 text-xs font-black text-black whitespace-nowrap transition">詳細を見る</button>
           </div>
         `).join("") + `</div>`;
         return;
@@ -2208,7 +2386,7 @@
         const p = state.profile || {};
         box.innerHTML = `
           <div class="space-y-6">
-            <div class="pop-card bg-white p-6 space-y-5">
+            <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
                 <div>
                   <h3 class="text-base font-black text-black"><span class="marker-cyan">✅ VRChat 本人確認（Bioコード自動照合）</span></h3>
@@ -2266,13 +2444,13 @@
               </form>
 
               ${p.is_verified ? `
-                <div class="bg-[#00E054]/25 border-2 border-black p-3.5 text-xs font-black text-black">
+                <div class="bg-[#00E054]/25 border-2 border-black p-3.5 text-xs font-black text-black break-all">
                   ✓ 認証済みVRChat ID：<code>${esc(p.vrchat_user_id || "")}</code>
                 </div>
               ` : ""}
             </div>
 
-            <div class="pop-card bg-[#FFE600] p-6 space-y-3">
+            <div class="pop-card bg-[#FFE600] p-5 sm:p-6 space-y-3">
               <div class="flex flex-wrap justify-between items-start gap-3">
                 <div class="max-w-xl">
                   <h3 class="text-base font-black text-black">🎭 劇団・イベント主催者モード（無料）</h3>
@@ -2391,7 +2569,7 @@
     }
 
     // =========================================================================
-    // 主催者・運営管理画面ロジック（記事・メディア管理タブ追加）
+    // 主催者・運営管理画面ロジック
     // =========================================================================
     async function loadAdminBaseData() {
       if (!sb || !canAccessOrganizerPanel()) return;
@@ -2518,8 +2696,8 @@
         const adminOnly = (t === "verifications" || t === "articles");
         const hiddenCls = (adminOnly && !isAdminUser()) ? "hidden " : "";
         el.className = hiddenCls + ((t === tab)
-          ? "px-4 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black"
-          : "px-4 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100");
+          ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black"
+          : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100");
       });
       if (tab === "tickets") await loadAdminTickets();
       if (tab === "moderation") await loadAdminBoardPosts();
@@ -2620,7 +2798,6 @@
       }
     }
 
-    // 記事の保存・公開切替・削除（SITE ADMIN専用）
     async function saveAdminArticle(e) {
       e.preventDefault();
       if (!isAdminUser()) return;
@@ -2684,7 +2861,6 @@
       await refreshAll();
     }
 
-    // チケット管理関連アクション
     async function addManualTicket(e) {
       e.preventDefault();
       if (!state.adminSelectedPlayId) return;
@@ -2794,7 +2970,6 @@
         return;
       }
 
-      // 記事・メディア管理タブ（SITE ADMIN専用）
       if (state.adminTab === "articles" && isAdminUser()) {
         const editing = state.editingArticleId
           ? state.adminArticles.find(a => a.id === state.editingArticleId)
@@ -2804,7 +2979,7 @@
 
         box.innerHTML = `
           <div class="space-y-8">
-            <form onsubmit="saveAdminArticle(event)" class="pop-card bg-white p-6 space-y-5">
+            <form onsubmit="saveAdminArticle(event)" class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                 <h3 class="text-base font-black text-black">
                   <span class="marker-cyan">${editing ? "✏️ 記事を編集中：「" + esc(editing.title) + "」" : "📰 新しい記事を執筆する"}</span>
@@ -2851,7 +3026,6 @@
                 </div>
               </div>
 
-              <!-- アイキャッチ画像 -->
               <div class="bg-zinc-100 border-2 border-black p-4 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
@@ -2923,6 +3097,7 @@
                       <h4 class="text-sm font-black text-black">${esc(a.title)}</h4>
                     </div>
                     <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="openArticlePage('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#FFE600] text-black">表示確認</button>
                       ${a.is_published ? `
                         <button type="button" onclick="copyArticleShareLink('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#66F2FF] text-black">🔗 記事URL</button>
                       ` : ""}
@@ -2939,10 +3114,9 @@
         return;
       }
 
-      // 本人確認リクエスト承認タブ（SITE ADMIN専用）
       if (state.adminTab === "verifications" && isAdminUser()) {
         box.innerHTML = `
-          <div class="pop-card bg-white p-6 space-y-4">
+          <div class="pop-card bg-white p-5 sm:p-6 space-y-4">
             <div class="border-b-2 border-black pb-3">
               <h3 class="text-base font-black text-black"><span class="marker-yellow">✅ VRChat 本人確認リクエスト一覧（${state.adminVerifyRequests.length}件）</span></h3>
               <p class="text-xs font-medium text-zinc-600 mt-1">プロフィールURLを開いてBioに確認コードが含まれているか確認し、「承認」を押してください。</p>
@@ -2975,7 +3149,6 @@
         return;
       }
 
-      // 公演の追加・編集タブ
       if (state.adminTab === "plays") {
         const editing = state.editingPlayId
           ? state.adminPlays.find(p => p.id === state.editingPlayId)
@@ -2992,7 +3165,7 @@
 
         box.innerHTML = `
           <div class="space-y-8">
-            <form onsubmit="saveAdminPlay(event)" class="pop-card bg-white p-6 space-y-5">
+            <form onsubmit="saveAdminPlay(event)" class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                 <h3 class="text-base font-black text-black">
                   <span class="marker-yellow">${editing ? "✏️ 公演を編集中：「" + esc(editing.title) + "」" : "➕ 新しい公演を登録する"}</span>
@@ -3177,15 +3350,15 @@
                   const meta = getEntryMeta(p.entry_type);
                   const st = getBookingState(p);
                   return `
-                  <div class="pop-card bg-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div class="pop-card bg-white p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="space-y-1">
-                      <div class="flex flex-wrap items-center gap-2">
+                      <div class="flex flex-wrap items-center gap-1.5">
                         <span class="text-[11px] px-2 py-0.5 font-black border border-black ${p.is_published ? "bg-[#00E054] text-black" : "bg-zinc-200 text-zinc-700"}">
                           ${p.is_published ? "公開中" : "下書き・非公開"}
                         </span>
                         <span class="text-[11px] ${meta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(meta.label)}</span>
                         <span class="text-[11px] bg-zinc-900 text-white px-2 py-0.5 font-black">${esc(p.genre)}</span>
-                        <span class="text-xs font-bold text-zinc-600">${esc(formatDate(p.event_date))} 開演</span>
+                        <span class="text-xs font-bold text-zinc-600">${esc(formatCardDate(p.event_date))} 開演</span>
                       </div>
                       <h4 class="text-base font-black text-black">${esc(p.title)} <span class="text-xs font-bold text-zinc-500">/ ${esc(p.troupe)}</span></h4>
                       <p class="text-xs font-bold text-zinc-600">
@@ -3233,7 +3406,7 @@
       }
 
       const selectorHtml = `
-        <div class="bg-white border-2 border-black p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-white border-2 border-black p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <label class="text-xs font-black text-black">対象の公演を選択：</label>
           <select onchange="selectAdminPlay(this.value)" class="flex-1 max-w-xl bg-zinc-50 border-2 border-black px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none">
             ${state.adminPlays.map(p => `
@@ -3245,7 +3418,6 @@
         </div>
       `;
 
-      // チケット・メール管理タブ
       if (state.adminTab === "tickets") {
         const currentPlay = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
         const pType = currentPlay?.entry_type || "group_role";
@@ -3265,7 +3437,7 @@
                 この公演は「予約不要・自由参加」スタイルのため、チケット予約リスト・一斉メール機能はありません。
               </div>
             ` : `
-              <div class="pop-card bg-white p-6 space-y-5">
+              <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b-2 border-black pb-4">
                   <div>
                     <h3 class="text-base font-black text-black"><span class="marker-yellow">🎫 予約者リスト ＆ 当日受付</span></h3>
@@ -3366,7 +3538,7 @@
                 `}
               </div>
 
-              <div class="pop-card bg-white p-6 space-y-5">
+              <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
                 <div class="border-b-2 border-black pb-3">
                   <h3 class="text-base font-black text-black"><span class="marker-cyan">✉️ 予約者全員にメールを送る（対象：有効予約 ${activeTickets.length}名）</span></h3>
                   <p class="text-xs font-medium text-zinc-600 mt-1">
@@ -3418,14 +3590,13 @@
         return;
       }
 
-      // 掲示板モデレーションタブ
       if (state.adminTab === "moderation") {
         const secretWord = state.adminSecrets[state.adminSelectedPlayId] || "未設定";
         box.innerHTML = `
           <div class="space-y-5">
             ${selectorHtml}
 
-            <div class="pop-card bg-white p-6 space-y-4">
+            <div class="pop-card bg-white p-5 sm:p-6 space-y-4">
               <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                 <div>
                   <h3 class="text-base font-black text-black"><span class="marker-yellow">💬 掲示板書き込み管理（全 ${state.adminBoardPosts.length} 件）</span></h3>
@@ -3694,7 +3865,27 @@
       renderAdmin();
     }
 
-    // 初期起動（?play= と ?article= の両方に対応）
+    // ブラウザの「戻る / 進む」ボタン対応
+    window.addEventListener("popstate", () => {
+      const params = new URLSearchParams(window.location.search);
+      const articleId = params.get("article");
+      const playId = params.get("play");
+
+      if (articleId && state.articles.some(a => a.id === articleId)) {
+        if (state.currentModalPlayId) closePlayModal();
+        openArticlePage(articleId, { pushHistory: false, instantScroll: true });
+      } else {
+        const backTo = (state.currentView === "article") ? state.articleReturnView : "home";
+        switchView(backTo, { skipHistory: true, instantScroll: true });
+        if (playId && state.plays.some(p => p.id === playId)) {
+          openPlayModal(playId);
+        } else if (state.currentModalPlayId) {
+          closePlayModal();
+        }
+      }
+    });
+
+    // 初期起動
     async function init() {
       document.getElementById("footer-contact-link").href = safeExternalUrl(CONTACT_LINK);
       initHeroVideo();
@@ -3717,10 +3908,10 @@
       const params = new URLSearchParams(window.location.search);
       const initialPlayId = params.get("play");
       const initialArticleId = params.get("article");
-      if (initialPlayId && state.plays.some(p => p.id === initialPlayId)) {
+      if (initialArticleId && state.articles.some(a => a.id === initialArticleId)) {
+        openArticlePage(initialArticleId, { pushHistory: false, instantScroll: true });
+      } else if (initialPlayId && state.plays.some(p => p.id === initialPlayId)) {
         openPlayModal(initialPlayId);
-      } else if (initialArticleId && state.articles.some(a => a.id === initialArticleId)) {
-        openArticleModal(initialArticleId);
       }
 
       sb.auth.onAuthStateChange((_event, nextSession) => {
