@@ -9,6 +9,11 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-purple-600 selection:text-white">
 
+  <!-- 未設定警告バナー -->
+  <div id="config-banner" class="hidden bg-amber-950/90 border-b border-amber-700 text-amber-200 text-xs px-4 py-2.5 text-center">
+    ⚠️ まだ <code>SUPABASE_URL</code> と <code>SUPABASE_ANON_KEY</code> が設定されていません。GitHub上の <code>index.html</code> の該当2行に値を貼り付けてください。
+  </div>
+
   <!-- ヘッダー -->
   <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur border-b border-slate-800">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-3">
@@ -17,17 +22,20 @@
           🎭 VR THEATER PORTAL
         </span>
         <span class="hidden sm:inline-block ml-2 text-[11px] bg-purple-950 text-purple-300 border border-purple-800 px-2 py-0.5 rounded">
-          PHASE 1
+          PHASE 2
         </span>
       </button>
 
-      <nav class="flex items-center gap-2">
+      <nav class="flex flex-wrap items-center gap-2">
         <button type="button" onclick="switchView('home')" id="nav-home" class="px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-slate-800 text-white transition">
           公演を探す
         </button>
         <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-purple-600 hover:bg-purple-500 text-white transition flex items-center gap-1.5">
           <span>マイページ</span>
           <span id="nav-ticket-badge" class="bg-purple-900 text-purple-200 px-1.5 py-0.5 rounded text-[11px]">0</span>
+        </button>
+        <button type="button" onclick="switchView('admin')" id="nav-admin" class="hidden px-3 py-2 rounded-lg text-xs md:text-sm font-bold bg-amber-600 hover:bg-amber-500 text-slate-950 transition">
+          ⚙️ 主催者管理
         </button>
         <button type="button" onclick="openAuthModal()" id="nav-auth-btn" class="px-3 py-2 rounded-lg text-xs font-bold border border-slate-700 bg-slate-900 hover:bg-slate-800 text-slate-200 transition">
           ログイン / 登録
@@ -98,6 +106,25 @@
       <div id="mypage-content"></div>
     </section>
 
+    <!-- ================= 主催者管理画面（管理者専用） ================= -->
+    <section id="view-admin" class="hidden max-w-5xl mx-auto space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-2xl font-black text-amber-400">⚙️ 主催者管理ダッシュボード</h2>
+            <span class="text-[11px] bg-amber-950 border border-amber-700 text-amber-300 px-2 py-0.5 rounded font-bold">ADMIN</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">公演の登録・合言葉設定・予約者VRChat名コピー・掲示板モデレーションを行えます。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="switchAdminTab('plays')" id="admin-tab-plays" class="px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">公演の追加・編集</button>
+          <button type="button" onclick="switchAdminTab('tickets')" id="admin-tab-tickets" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">予約者＆ロール管理</button>
+          <button type="button" onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">掲示板モデレーション</button>
+        </div>
+      </div>
+      <div id="admin-content"></div>
+    </section>
+
   </main>
 
   <!-- ================= 公演詳細・予約＆レコメンド モーダル ================= -->
@@ -124,7 +151,7 @@
       <form onsubmit="submitAuth(event)" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">メールアドレス</label>
-          <input id="auth-email" type="email" required autocomplete="email" placeholder="you@example.com"
+          <input id="auth-email" type="email" required autocomplete="email" placeholder="you@gmail.com"
             class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purple-500" />
         </div>
         <div>
@@ -143,8 +170,7 @@
 
   <script>
     // =========================================================================
-    // ★ ここだけあなたの Supabase プロジェクトの値に書き換えてください ★
-    // ※ service_role / secret key は絶対にここへ貼らないでください！
+    // ★ Phase 1 で設定したあなたの SUPABASE_URL と SUPABASE_ANON_KEY を貼ってください ★
     // =========================================================================
     const SUPABASE_URL = "https://ynkydpawpqjqsfugafev.supabase.co";       // 例: "https://abcdefghijkl.supabase.co"
     const SUPABASE_ANON_KEY = "sb_publishable_4Vg5FEOEJ2AR8H_yira3rA_aM9RDTJT";  // 例: "sb_publishable_..." または anon public key
@@ -153,7 +179,6 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
       : null;
 
-    // 20種類のVR演劇ジャンル
     const GENRES = [
       "すべて",
       "謎解き・脱出", "イマーシブ", "ホラー・スリラー", "SF・サイバーパンク", "ファンタジー・異世界",
@@ -161,6 +186,8 @@
       "サスペンス・ミステリー", "恋愛・ロマンス", "アクション・バトル", "歴史・時代劇", "童話・神話",
       "ノンバーバル", "インタラクティブ", "アバンギャルド・実験作", "1対1", "その他・複合"
     ];
+
+    const PLAY_GENRES = GENRES.filter(g => g !== "すべて");
 
     const state = {
       user: null,
@@ -171,12 +198,21 @@
       selectedGenre: "すべて",
       favOnly: false,
       currentBoardPlayId: null,
-      boardSecrets: {},  // メモリ上のみ保持（HTMLやlocalStorageには保存しない）
+      boardSecrets: {},
       boardPosts: {},
       myTab: "tickets",
       authMode: "login",
       loadingPlays: false,
-      toastTimer: null
+      toastTimer: null,
+      // 主催者管理用ステート
+      adminTab: "plays",
+      adminPlays: [],
+      adminSecrets: {},
+      editingPlayId: null,
+      adminSelectedPlayId: "",
+      adminTickets: [],
+      adminBoardPosts: [],
+      adminLoading: false
     };
 
     const ERROR_MESSAGES = {
@@ -221,6 +257,24 @@
       });
     }
 
+    // ISO日時を日本時間（Asia/Tokyo）の datetime-local 形式（YYYY-MM-DDTHH:mm）に変換
+    function toJstDatetimeLocal(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      const parts = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Asia/Tokyo",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).formatToParts(d);
+      const get = (t) => parts.find(p => p.type === t)?.value || "";
+      return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+    }
+
     function showToast(msg, isError = false) {
       const el = document.getElementById("toast");
       el.textContent = msg;
@@ -231,22 +285,35 @@
       state.toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
     }
 
+    function isAdminUser() {
+      return Boolean(state.user && state.profile?.is_admin);
+    }
+
     function updateHeaderUI() {
-      const badge = document.getElementById("nav-ticket-badge");
-      badge.textContent = state.tickets.length;
+      document.getElementById("nav-ticket-badge").textContent = state.tickets.length;
 
       const authBtn = document.getElementById("nav-auth-btn");
       const logoutBtn = document.getElementById("logout-btn");
+      const adminBtn = document.getElementById("nav-admin");
       const emailEl = document.getElementById("mypage-user-email");
 
       if (state.user) {
         authBtn.classList.add("hidden");
         logoutBtn.classList.remove("hidden");
-        emailEl.textContent = "ログイン中: " + (state.user.email || "");
+        emailEl.textContent = "ログイン中: " + (state.user.email || "") + (isAdminUser() ? "（主催者・管理者）" : "");
       } else {
         authBtn.classList.remove("hidden");
         logoutBtn.classList.add("hidden");
         emailEl.textContent = "";
+      }
+
+      if (isAdminUser()) {
+        adminBtn.classList.remove("hidden");
+      } else {
+        adminBtn.classList.add("hidden");
+        if (!document.getElementById("view-admin").classList.contains("hidden")) {
+          switchView("home");
+        }
       }
     }
 
@@ -263,7 +330,7 @@
 
       const { data, error } = await sb
         .from("plays")
-        .select("id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description")
+        .select("id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, is_published")
         .eq("is_published", true)
         .order("event_date", { ascending: true });
 
@@ -271,7 +338,7 @@
 
       if (error) {
         errBox.classList.remove("hidden");
-        errBox.innerHTML = `公演データの読み込みに失敗しました：<strong>${esc(error.message)}</strong><br/>SQL Editorでスクリプトを実行済みか、URLとキーが正しいか確認してください。`;
+        errBox.innerHTML = `公演データの読み込みに失敗しました：<strong>${esc(error.message)}</strong>`;
         state.plays = [];
       } else {
         errBox.classList.add("hidden");
@@ -316,6 +383,10 @@
       renderPlays();
       if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
       if (!document.getElementById("view-board").classList.contains("hidden")) renderBoard();
+      if (!document.getElementById("view-admin").classList.contains("hidden") && isAdminUser()) {
+        await loadAdminBaseData();
+        renderAdmin();
+      }
     }
 
     // 認証モーダル
@@ -386,7 +457,7 @@
             if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
             showToast("アカウントを作成してログインしました！");
           } else {
-            msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。（テスト中はSupabaseの Authentication ＞ Email ＞ Confirm email をOFFにできます）";
+            msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。";
             msgEl.classList.remove("hidden");
           }
         }
@@ -405,6 +476,8 @@
       state.profile = null;
       state.favorites = [];
       state.tickets = [];
+      state.adminPlays = [];
+      state.adminSecrets = {};
       updateHeaderUI();
       renderPlays();
       if (!document.getElementById("view-mypage").classList.contains("hidden")) renderMyPage();
@@ -413,12 +486,20 @@
     }
 
     // 画面切り替え
-    function switchView(view) {
-      ["home", "board", "mypage"].forEach(v => {
+    async function switchView(view) {
+      if (view === "admin" && !isAdminUser()) {
+        showToast("管理者権限がありません。", true);
+        return;
+      }
+      ["home", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
       });
       if (view === "home") renderPlays();
       if (view === "mypage") renderMyPage();
+      if (view === "admin") {
+        await loadAdminBaseData();
+        renderAdmin();
+      }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -578,7 +659,7 @@
 
             ${alreadyBooked ? `
               <div class="bg-emerald-950/60 border border-emerald-800 text-emerald-200 p-3 rounded-lg text-xs font-bold">
-                ✓ この公演のチケットは予約済みです。マイページから入場案内をご確認いただけます。
+                ✓ この公演のチケットは予約済みです。マイページから入場案内・ロール付与状況をご確認いただけます。
               </div>
             ` : remain === 0 ? `
               <div class="bg-slate-900 border border-slate-700 text-slate-400 p-3 rounded-lg text-xs font-bold">
@@ -663,7 +744,7 @@
       await refreshAll();
     }
 
-    // 合言葉式・匿名掲示板（DB側で合言葉照合）
+    // 合言葉式・匿名掲示板
     function openBoard(playId) {
       state.currentBoardPlayId = playId;
       switchView("board");
@@ -693,8 +774,7 @@
             <div class="text-3xl">🔒</div>
             <h2 class="text-xl font-black text-white">「${esc(play.title)}」終演後 匿名掲示板</h2>
             <p class="text-xs text-slate-400 leading-relaxed">
-              ネタバレ防止のため、カーテンコールでお知らせした「合言葉」を入力した方のみ閲覧・投稿できます。<br/>
-              合言葉はSupabase側（<code>play_secrets</code>テーブル）で照合されるため、外部からは確認できません。
+              ネタバレ防止のため、カーテンコールでお知らせした「合言葉」を入力した方のみ閲覧・投稿できます。
             </p>
             <form onsubmit="unlockBoard(event, '${esc(play.id)}')" class="max-w-xs mx-auto space-y-3 pt-2">
               <input id="board-secret-input" type="text" required placeholder="合言葉を入力"
@@ -854,7 +934,14 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex flex-wrap justify-between items-start gap-2">
                 <div>
-                  <span class="text-[11px] bg-emerald-950 border border-emerald-800 text-emerald-300 px-2.5 py-0.5 rounded font-bold">${t.status === "PAID" ? "購入確定" : "予約確定"}</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] bg-emerald-950 border border-emerald-800 text-emerald-300 px-2.5 py-0.5 rounded font-bold">${t.status === "PAID" ? "購入確定" : "予約確定"}</span>
+                    <span class="text-[11px] px-2.5 py-0.5 rounded font-bold border ${
+                      t.role_assigned
+                        ? "bg-purple-950 border-purple-700 text-purple-200"
+                        : "bg-slate-800 border-slate-700 text-slate-300"
+                    }">${t.role_assigned ? "✓ Groupロール付与済み" : "Groupロール付与準備中"}</span>
+                  </div>
                   <h3 class="text-lg font-black text-white mt-2">${esc(p.title)}</h3>
                   <p class="text-xs text-slate-400">開演: ${esc(formatDate(p.event_date))} ｜ 登録VRChat名: <span class="text-slate-200 font-semibold">${esc(t.vrc_display_name)}</span></p>
                 </div>
@@ -867,7 +954,7 @@
               <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs space-y-2">
                 <p class="font-bold text-purple-300">【当日の入場方法（VRChat Group案内）】</p>
                 <p class="text-slate-300">1. 事前に劇団のVRChat Group「<span class="font-bold">${esc(p.group_name)}</span>」へ参加してください。</p>
-                <p class="text-slate-300">2. ロール「<span class="text-purple-300 font-semibold">${esc(p.role_name)}</span>」が付与されると、当日Groupインスタンスへ直接Joinできます。</p>
+                <p class="text-slate-300">2. 主催者よりロール「<span class="text-purple-300 font-semibold">${esc(p.role_name)}</span>」が付与されると、当日Groupインスタンスへ直接Joinできます。</p>
                 <div class="flex flex-wrap gap-2 pt-1">
                   <a href="${esc(safeUrl(p.group_url))}" target="_blank" rel="noopener noreferrer" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg font-bold">VRChat Groupを開く ↗</a>
                   <button type="button" onclick="openBoard('${esc(p.id)}')" class="bg-purple-950 hover:bg-purple-900 border border-purple-800 text-purple-200 px-3 py-1.5 rounded-lg font-bold">終演後掲示板へ</button>
@@ -903,7 +990,7 @@
             <div>
               <h3 class="text-base font-black text-white">VRChat アカウント連携情報（Bio認証の準備）</h3>
               <p class="text-xs text-slate-400 mt-1">
-                表示名とプロフィールURLを事前に保存できます。実際のBio自動照合（本人確認バッジ付与）は Phase 4 の Edge Functions で接続予定です。
+                表示名とプロフィールURLを事前に保存できます。実際のBio自動照合は Phase 4 の Edge Functions で接続予定です。
               </p>
             </div>
 
@@ -980,6 +1067,547 @@
       await loadUserData();
       renderMyPage();
       showToast("VRChat連携情報を保存しました！");
+    }
+
+    // =========================================================================
+    // Phase 2: 主催者管理画面ロジック（RLSの is_admin() でDB側も保護済み）
+    // =========================================================================
+    async function loadAdminBaseData() {
+      if (!sb || !isAdminUser()) return;
+      const [playsRes, secretsRes] = await Promise.all([
+        sb.from("plays")
+          .select("id, title, troupe, genre, event_date, capacity, reserved_count, price_label, group_name, group_url, role_name, description, is_published")
+          .order("event_date", { ascending: true }),
+        sb.from("play_secrets")
+          .select("play_id, secret_word")
+      ]);
+
+      state.adminPlays = playsRes.data || [];
+      const map = {};
+      (secretsRes.data || []).forEach(row => {
+        map[row.play_id] = row.secret_word;
+      });
+      state.adminSecrets = map;
+
+      if (!state.adminSelectedPlayId && state.adminPlays.length > 0) {
+        state.adminSelectedPlayId = state.adminPlays[0].id;
+      } else if (state.adminSelectedPlayId && !state.adminPlays.some(p => p.id === state.adminSelectedPlayId)) {
+        state.adminSelectedPlayId = state.adminPlays[0]?.id || "";
+      }
+
+      if (state.adminTab === "tickets") await loadAdminTickets();
+      if (state.adminTab === "moderation") await loadAdminBoardPosts();
+    }
+
+    async function loadAdminTickets() {
+      if (!sb || !isAdminUser() || !state.adminSelectedPlayId) {
+        state.adminTickets = [];
+        return;
+      }
+      state.adminLoading = true;
+      const { data, error } = await sb
+        .from("tickets")
+        .select("id, play_id, vrc_display_name, status, role_assigned, created_at")
+        .eq("play_id", state.adminSelectedPlayId)
+        .in("status", ["RESERVED", "PAID"])
+        .order("created_at", { ascending: true });
+      state.adminLoading = false;
+      if (error) {
+        showToast("予約一覧の取得に失敗しました：" + error.message, true);
+        state.adminTickets = [];
+        return;
+      }
+      state.adminTickets = data || [];
+    }
+
+    async function loadAdminBoardPosts() {
+      if (!sb || !isAdminUser() || !state.adminSelectedPlayId) {
+        state.adminBoardPosts = [];
+        return;
+      }
+      state.adminLoading = true;
+      const { data, error } = await sb
+        .from("board_posts")
+        .select("id, play_id, content, created_at")
+        .eq("play_id", state.adminSelectedPlayId)
+        .order("created_at", { ascending: false });
+      state.adminLoading = false;
+      if (error) {
+        showToast("掲示板投稿の取得に失敗しました：" + error.message, true);
+        state.adminBoardPosts = [];
+        return;
+      }
+      state.adminBoardPosts = data || [];
+    }
+
+    async function switchAdminTab(tab) {
+      state.adminTab = tab;
+      ["plays", "tickets", "moderation"].forEach(t => {
+        document.getElementById("admin-tab-" + t).className = (t === tab)
+          ? "px-4 py-2 rounded-lg text-xs font-bold bg-amber-500 text-slate-950"
+          : "px-4 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+      if (tab === "tickets") await loadAdminTickets();
+      if (tab === "moderation") await loadAdminBoardPosts();
+      renderAdmin();
+    }
+
+    async function selectAdminPlay(playId) {
+      state.adminSelectedPlayId = playId;
+      if (state.adminTab === "tickets") await loadAdminTickets();
+      if (state.adminTab === "moderation") await loadAdminBoardPosts();
+      renderAdmin();
+    }
+
+    function startEditPlay(playId = null) {
+      state.editingPlayId = playId;
+      renderAdmin();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderAdmin() {
+      const box = document.getElementById("admin-content");
+      if (!isAdminUser()) {
+        box.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">管理者アカウントでログインしてください。</div>`;
+        return;
+      }
+
+      // 1. 公演の追加・編集タブ
+      if (state.adminTab === "plays") {
+        const editing = state.editingPlayId
+          ? state.adminPlays.find(p => p.id === state.editingPlayId)
+          : null;
+        const secretVal = editing ? (state.adminSecrets[editing.id] || "") : "";
+        const dateVal = editing ? toJstDatetimeLocal(editing.event_date) : "2027-04-01T21:00";
+        const minCap = editing ? Math.max(1, editing.reserved_count) : 1;
+
+        box.innerHTML = `
+          <div class="space-y-8">
+            <!-- 公演登録・編集フォーム -->
+            <form onsubmit="saveAdminPlay(event)" class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+                <h3 class="text-base font-black text-white">
+                  ${editing ? "✏️ 公演を編集中：「" + esc(editing.title) + "」" : "➕ 新しい公演を登録する"}
+                </h3>
+                ${editing ? `
+                  <button type="button" onclick="startEditPlay(null)" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg">
+                    新規登録モードに戻す
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">公演タイトル（必須）</label>
+                  <input id="adm-title" type="text" required value="${esc(editing?.title || "")}" placeholder="例: 星の記憶と硝子の夜"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">劇団・主催者名（必須）</label>
+                  <input id="adm-troupe" type="text" required value="${esc(editing?.troupe || "")}" placeholder="例: 劇団アストラル"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">ジャンル（20種）</label>
+                  <select id="adm-genre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    ${PLAY_GENRES.map(g => `<option value="${esc(g)}" ${editing?.genre === g ? "selected" : ""}>${esc(g)}</option>`).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">開演日時（日本時間 JST・必須）</label>
+                  <input id="adm-date" type="datetime-local" required value="${esc(dateVal)}"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">定員（現在予約 ${editing ? editing.reserved_count : 0} 名以上）</label>
+                  <input id="adm-capacity" type="number" required min="${minCap}" max="500" value="${esc(editing?.capacity ?? 15)}"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">料金表示ラベル</label>
+                  <input id="adm-price" type="text" required value="${esc(editing?.price_label || "無料")}" placeholder="例: 無料 / 1,500円"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">VRChat Group名</label>
+                  <input id="adm-group-name" type="text" required value="${esc(editing?.group_name || "")}" placeholder="例: Astral Theater Group"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">VRChat Group URL</label>
+                  <input id="adm-group-url" type="url" required value="${esc(editing?.group_url || "https://vrchat.com/home/groups")}" placeholder="https://vrchat.com/home/group/grp_..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">当日付与するGroupロール名</label>
+                  <input id="adm-role-name" type="text" required value="${esc(editing?.role_name || "")}" placeholder="例: 4/1公演チケット所持者"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-amber-300 mb-1">🔒 終演後掲示板の合言葉（隔離テーブルに保存）</label>
+                  <input id="adm-secret" type="text" required value="${esc(secretVal)}" placeholder="例: STAR2027"
+                    class="w-full bg-slate-950 border border-amber-700/80 rounded-xl px-3.5 py-2 text-sm uppercase text-white focus:outline-none focus:border-amber-400" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">あらすじ・案内文</label>
+                <textarea id="adm-desc" rows="3" required placeholder="公演の紹介文や注意事項を入力..."
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500">${esc(editing?.description || "")}</textarea>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-200 cursor-pointer">
+                  <input id="adm-published" type="checkbox" ${(editing ? editing.is_published : true) ? "checked" : ""} class="rounded accent-amber-500 w-4 h-4" />
+                  <span>トップページに公開する（チェックを外すと下書き・非公開）</span>
+                </label>
+
+                <button id="adm-save-btn" type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-6 py-2.5 rounded-xl text-sm font-black transition">
+                  ${editing ? "変更を保存する" : "この内容で公演を追加する"}
+                </button>
+              </div>
+            </form>
+
+            <!-- 登録済み公演一覧 -->
+            <div class="space-y-3">
+              <h3 class="text-sm font-black text-slate-300">登録済みの全公演（非公開・下書き含む：${state.adminPlays.length}件）</h3>
+              ${state.adminPlays.length === 0 ? `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">まだ公演がありません。</div>` :
+                state.adminPlays.map(p => `
+                  <div class="bg-slate-900 border ${p.is_published ? "border-slate-800" : "border-amber-800/70"} rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[11px] px-2 py-0.5 rounded font-bold ${p.is_published ? "bg-emerald-950 border border-emerald-800 text-emerald-300" : "bg-amber-950 border border-amber-800 text-amber-300"}">
+                          ${p.is_published ? "公開中" : "下書き・非公開"}
+                        </span>
+                        <span class="text-[11px] bg-purple-950 border border-purple-800 text-purple-300 px-2 py-0.5 rounded font-bold">${esc(p.genre)}</span>
+                        <span class="text-xs text-slate-400">${esc(formatDate(p.event_date))} 開演</span>
+                      </div>
+                      <h4 class="text-base font-black text-white">${esc(p.title)} <span class="text-xs font-normal text-slate-400">/ ${esc(p.troupe)}</span></h4>
+                      <p class="text-xs text-slate-400">
+                        予約状況: <span class="text-slate-200 font-bold">${p.reserved_count} / ${p.capacity} 名</span>
+                        ｜ 合言葉: <code class="bg-slate-950 border border-slate-800 text-amber-300 px-2 py-0.5 rounded">${esc(state.adminSecrets[p.id] || "未設定")}</code>
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="openAdminTicketsFor('${esc(p.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-purple-950 hover:bg-purple-900 border border-purple-800 text-purple-200">
+                        予約者一覧 (${p.reserved_count})
+                      </button>
+                      <button type="button" onclick="startEditPlay('${esc(p.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">
+                        編集
+                      </button>
+                      <button type="button" onclick="togglePublishPlay('${esc(p.id)}', ${!p.is_published})" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 text-slate-300 hover:bg-slate-800">
+                        ${p.is_published ? "非公開にする" : "公開する"}
+                      </button>
+                      <button type="button" onclick="deleteAdminPlay('${esc(p.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold border border-red-900/70 text-red-400 hover:bg-red-950/50">
+                        削除
+                      </button>
+                    </div>
+                  </div>
+                `).join("")
+              }
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 公演セレクタ共通パーツ
+      const selectorHtml = `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label class="text-xs font-bold text-slate-300">対象の公演を選択：</label>
+          <select onchange="selectAdminPlay(this.value)" class="flex-1 max-w-xl bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            ${state.adminPlays.map(p => `
+              <option value="${esc(p.id)}" ${p.id === state.adminSelectedPlayId ? "selected" : ""}>
+                ${esc(p.title)}（${esc(formatDate(p.event_date))} / 予約 ${p.reserved_count}/${p.capacity}）
+              </option>
+            `).join("")}
+          </select>
+        </div>
+      `;
+
+      // 2. 予約者＆VRChatロール管理タブ
+      if (state.adminTab === "tickets") {
+        const currentPlay = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
+        const unassignedCount = state.adminTickets.filter(t => !t.role_assigned).length;
+
+        box.innerHTML = `
+          <div class="space-y-5">
+            ${selectorHtml}
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                <div>
+                  <h3 class="text-base font-black text-white">🎫 予約者リスト＆VRChat名コピー</h3>
+                  <p class="text-xs text-slate-400 mt-1">
+                    対象ロール：<span class="text-purple-300 font-bold">${esc(currentPlay?.role_name || "-")}</span>
+                    （有効予約 ${state.adminTickets.length} 名 / 未付与 ${unassignedCount} 名）
+                  </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="copyVrcNames(true)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-black">
+                    未付与のVRChat名をコピー (${unassignedCount})
+                  </button>
+                  <button type="button" onclick="copyVrcNames(false)" class="bg-slate-800 hover:bg-slate-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold">
+                    全員分をコピー (${state.adminTickets.length})
+                  </button>
+                  <button type="button" onclick="downloadTicketsCsv()" class="border border-slate-700 hover:bg-slate-800 text-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold">
+                    CSV出力
+                  </button>
+                </div>
+              </div>
+
+              ${state.adminLoading ? `<p class="text-xs text-slate-400 py-8 text-center">読み込み中...</p>` :
+                state.adminTickets.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">この公演の有効な予約者はまだいません。</p>` : `
+                <div class="space-y-2.5">
+                  ${state.adminTickets.map((t, idx) => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div class="space-y-0.5">
+                        <div class="flex items-center gap-2">
+                          <span class="text-xs text-slate-500 font-mono">#${idx + 1}</span>
+                          <span class="text-sm font-black text-white select-all">${esc(t.vrc_display_name)}</span>
+                          <button type="button" onclick="copySingleText('${esc(t.vrc_display_name)}')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded">コピー</button>
+                        </div>
+                        <p class="text-[11px] text-slate-500">予約日時: ${esc(formatDate(t.created_at))} ｜ ステータス: ${esc(t.status)}</p>
+                      </div>
+                      <button type="button" onclick="toggleRoleAssigned('${esc(t.id)}', ${!t.role_assigned})"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition ${
+                          t.role_assigned
+                            ? "bg-emerald-950 border border-emerald-700 text-emerald-300 hover:bg-emerald-900"
+                            : "bg-slate-800 border border-slate-700 text-slate-300 hover:border-amber-500"
+                        }">
+                        ${t.role_assigned ? "✓ Groupロール付与済み（クリックで戻す）" : "ロール付与済みにする"}
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 3. 掲示板モデレーションタブ
+      if (state.adminTab === "moderation") {
+        const secretWord = state.adminSecrets[state.adminSelectedPlayId] || "未設定";
+        box.innerHTML = `
+          <div class="space-y-5">
+            ${selectorHtml}
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-3">
+                <div>
+                  <h3 class="text-base font-black text-white">💬 掲示板書き込み管理（全 ${state.adminBoardPosts.length} 件）</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">現在の合言葉：<code class="text-amber-300 font-bold">${esc(secretWord)}</code>（不適切な投稿を即座に削除できます）</p>
+                </div>
+              </div>
+
+              ${state.adminLoading ? `<p class="text-xs text-slate-400 py-8 text-center">読み込み中...</p>` :
+                state.adminBoardPosts.length === 0 ? `<p class="text-xs text-slate-500 py-8 text-center">この公演の掲示板にはまだ投稿がありません。</p>` : `
+                <div class="space-y-3">
+                  ${state.adminBoardPosts.map(post => `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex justify-between items-start gap-4">
+                      <div class="space-y-1">
+                        <p class="text-[11px] text-slate-500">${esc(formatDate(post.created_at))}</p>
+                        <p class="text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">${esc(post.content)}</p>
+                      </div>
+                      <button type="button" onclick="deleteBoardPostAdmin('${esc(post.id)}')"
+                        class="text-xs text-red-400 hover:text-red-300 border border-red-900/70 px-3 py-1.5 rounded-lg whitespace-nowrap">
+                        削除する
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    async function openAdminTicketsFor(playId) {
+      state.adminSelectedPlayId = playId;
+      await switchAdminTab("tickets");
+    }
+
+    async function saveAdminPlay(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+
+      const title = document.getElementById("adm-title").value.trim();
+      const troupe = document.getElementById("adm-troupe").value.trim();
+      const genre = document.getElementById("adm-genre").value;
+      const rawDate = document.getElementById("adm-date").value; // YYYY-MM-DDTHH:mm
+      const capacity = parseInt(document.getElementById("adm-capacity").value, 10);
+      const price_label = document.getElementById("adm-price").value.trim();
+      const group_name = document.getElementById("adm-group-name").value.trim();
+      const group_url = document.getElementById("adm-group-url").value.trim();
+      const role_name = document.getElementById("adm-role-name").value.trim();
+      const secret_word = document.getElementById("adm-secret").value.trim().toUpperCase();
+      const description = document.getElementById("adm-desc").value.trim();
+      const is_published = document.getElementById("adm-published").checked;
+
+      if (!rawDate || Number.isNaN(capacity) || capacity < 1 || !secret_word) {
+        showToast("入力内容を確認してください。", true);
+        return;
+      }
+
+      const editing = state.editingPlayId
+        ? state.adminPlays.find(p => p.id === state.editingPlayId)
+        : null;
+
+      if (editing && capacity < editing.reserved_count) {
+        showToast(`すでに ${editing.reserved_count} 名の予約があるため、定員は ${editing.reserved_count} 名以上に設定してください。`, true);
+        return;
+      }
+
+      const event_date = `${rawDate}:00+09:00`;
+      const btn = document.getElementById("adm-save-btn");
+      btn.disabled = true;
+
+      const payload = {
+        title, troupe, genre, event_date, capacity,
+        price_label, group_name, group_url, role_name, description, is_published
+      };
+
+      let targetPlayId = state.editingPlayId;
+
+      if (editing) {
+        const { error } = await sb.from("plays").update(payload).eq("id", editing.id);
+        if (error) {
+          btn.disabled = false;
+          showToast("公演の更新に失敗しました：" + error.message, true);
+          return;
+        }
+      } else {
+        const { data, error } = await sb.from("plays").insert(payload).select("id").single();
+        if (error || !data) {
+          btn.disabled = false;
+          showToast("公演の追加に失敗しました：" + (error?.message || ""), true);
+          return;
+        }
+        targetPlayId = data.id;
+      }
+
+      const { error: secErr } = await sb
+        .from("play_secrets")
+        .upsert({ play_id: targetPlayId, secret_word }, { onConflict: "play_id" });
+
+      btn.disabled = false;
+
+      if (secErr) {
+        showToast("公演は保存されましたが合言葉の保存に失敗しました：" + secErr.message, true);
+      } else {
+        showToast(editing ? "公演と合言葉を更新しました！" : "新しい公演を追加しました！");
+      }
+
+      state.editingPlayId = null;
+      await refreshAll();
+    }
+
+    async function togglePublishPlay(playId, nextPublished) {
+      const { error } = await sb.from("plays").update({ is_published: nextPublished }).eq("id", playId);
+      if (error) {
+        showToast("公開状態の切り替えに失敗しました：" + error.message, true);
+        return;
+      }
+      showToast(nextPublished ? "公演を公開しました。" : "公演を非公開（下書き）にしました。");
+      await refreshAll();
+    }
+
+    async function deleteAdminPlay(playId) {
+      const p = state.adminPlays.find(pl => pl.id === playId);
+      if (!p) return;
+      if (!confirm(`公演「${p.title}」を完全に削除しますか？（関連する予約チケットと掲示板投稿もすべて削除されます）`)) return;
+
+      const { error } = await sb.from("plays").delete().eq("id", playId);
+      if (error) {
+        showToast("削除に失敗しました：" + error.message, true);
+        return;
+      }
+      if (state.editingPlayId === playId) state.editingPlayId = null;
+      showToast("公演を削除しました。");
+      await refreshAll();
+    }
+
+    async function toggleRoleAssigned(ticketId, nextVal) {
+      const { error } = await sb.from("tickets").update({ role_assigned: nextVal }).eq("id", ticketId);
+      if (error) {
+        showToast("更新に失敗しました：" + error.message, true);
+        return;
+      }
+      await loadAdminTickets();
+      await loadUserData();
+      renderAdmin();
+      showToast(nextVal ? "ロール付与済みに更新しました。" : "未付与に戻しました。");
+    }
+
+    async function copySingleText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(`「${text}」をコピーしました。`);
+      } catch (_) {
+        showToast("コピーに失敗しました。", true);
+      }
+    }
+
+    async function copyVrcNames(onlyUnassigned) {
+      const targets = onlyUnassigned
+        ? state.adminTickets.filter(t => !t.role_assigned)
+        : state.adminTickets;
+
+      if (targets.length === 0) {
+        showToast("コピー対象の予約者がいません。", true);
+        return;
+      }
+
+      const listText = targets.map(t => t.vrc_display_name).join("\n");
+      try {
+        await navigator.clipboard.writeText(listText);
+        showToast(`${targets.length} 名分のVRChat表示名を改行区切りでコピーしました！`);
+      } catch (_) {
+        showToast("クリップボードへのコピーに失敗しました。", true);
+      }
+    }
+
+    function downloadTicketsCsv() {
+      if (state.adminTickets.length === 0) {
+        showToast("出力する予約データがありません。", true);
+        return;
+      }
+      const play = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
+      const header = ["番号", "VRChat表示名", "ステータス", "ロール付与済み", "予約日時"];
+      const rows = state.adminTickets.map((t, i) => [
+        i + 1,
+        `"${String(t.vrc_display_name).replace(/"/g, '""')}"`,
+        t.status,
+        t.role_assigned ? "付与済み" : "未付与",
+        `"${formatDate(t.created_at)}"`
+      ]);
+      const csv = "\uFEFF" + [header.join(","), ...rows.map(r => r.join(","))].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tickets_${(play?.title || "play").replace(/[\\/:*?"<>|]/g, "_")}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function deleteBoardPostAdmin(postId) {
+      if (!confirm("この掲示板投稿を削除してよろしいですか？")) return;
+      const { error } = await sb.from("board_posts").delete().eq("id", postId);
+      if (error) {
+        showToast("投稿の削除に失敗しました：" + error.message, true);
+        return;
+      }
+      showToast("投稿を削除しました。");
+      await loadAdminBoardPosts();
+      renderAdmin();
     }
 
     // 初期起動
