@@ -149,7 +149,7 @@
       <!-- 2. 動画の上にかける暗幕（フライヤーを浮き立たせる） -->
       <div class="absolute inset-0 z-[2] bg-zinc-950/50 pointer-events-none"></div>
 
-      <!-- 3. 登録済み公演フライヤー（クリック可能） -->
+      <!-- 3. 公演フライヤー ＋ 記事・動画サムネイル（縦長自動調整・クリック遷移対応） -->
       <div id="hero-flyer-backdrop" class="hidden absolute inset-0 z-[5] overflow-hidden opacity-90">
         <div class="w-full h-full -rotate-2 scale-105 flex items-center">
           <div id="hero-flyer-track" class="hero-flyer-flow flex items-center gap-5 h-full w-max"></div>
@@ -1269,49 +1269,184 @@
       }
     }
 
+    function adaptHeroCardImage(img) {
+      if (!img || !img.naturalWidth || !img.naturalHeight) return;
+      const card = img.closest(".hero-flyer-card");
+      if (!card) return;
+
+      // 横長・正方形に近い画像（16:9 動画サムネ・note OGP・横長フライヤー等）を検知して3:4縦長ポスターへ自動組版
+      const isLandscape = img.naturalWidth > img.naturalHeight * 0.95;
+      if (!isLandscape) return;
+
+      card.querySelector(".hero-card-ambient")?.classList.remove("hidden");
+      card.querySelector(".hero-card-ambient-grad")?.classList.remove("hidden");
+      card.querySelector(".hero-card-spacer")?.classList.remove("hidden");
+      card.querySelector(".hero-card-poster-caption")?.classList.remove("hidden");
+      card.querySelector(".hero-card-hover-caption")?.classList.add("hidden");
+
+      const imgBox = card.querySelector(".hero-card-img-box");
+      if (!imgBox) return;
+
+      imgBox.className = "hero-card-img-box w-full flex-1 min-h-0 px-2 flex items-center justify-center overflow-hidden";
+      if (img.dataset.ytThumb === "1") {
+        // YouTube標準hqdefault(4:3上下黒帯付き)は16:9枠のobject-coverで上下黒帯だけを自動カット
+        img.className = "hero-card-main-img w-full aspect-video object-cover block border-2 border-black shadow-[0_6px_18px_rgba(0,0,0,0.8)] bg-black";
+      } else {
+        img.className = "hero-card-main-img max-w-full max-h-full w-auto h-auto object-contain block border-2 border-black shadow-[0_6px_18px_rgba(0,0,0,0.8)] bg-black";
+      }
+    }
+
+    function handleHeroCardImageError(img) {
+      const card = img?.closest(".hero-flyer-card");
+      if (card) card.remove();
+      const track = document.getElementById("hero-flyer-track");
+      const wrap = document.getElementById("hero-flyer-backdrop");
+      if (track && wrap && track.children.length === 0) {
+        wrap.classList.add("hidden");
+      }
+    }
+
     function renderHeroFlyerBackdrop() {
       const wrap = document.getElementById("hero-flyer-backdrop");
       const track = document.getElementById("hero-flyer-track");
       if (!wrap || !track) return;
 
-      const posters = (state.plays || [])
-        .map(p => ({ id: p.id, title: p.title, url: safeImageUrl(p.poster_url) }))
-        .filter(p => p.url);
+      // 1. 公演フライヤー
+      const playItems = (state.plays || [])
+        .map(p => ({
+          kind: "play",
+          id: p.id,
+          title: p.title,
+          url: safeImageUrl(p.poster_url),
+          badge: "PLAY",
+          badgeCls: "bg-[#FFE600] text-black",
+          subLabel: p.troupe || p.genre || "SHOW",
+          subCls: "text-[#FFE600]",
+          isYtThumb: false
+        }))
+        .filter(item => item.url)
+        .slice(0, 16);
 
-      if (posters.length === 0) {
+      // 2. 動画アーカイブ＆記事サムネイル
+      const videoItems = [];
+      const articleItems = [];
+      (state.articles || []).forEach(a => {
+        const ytId = extractYouTubeId(a.video_url);
+        const cleanCover = safeImageUrl(a.cover_url);
+        const url = cleanCover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
+        if (!url) return;
+
+        const isVideo = a.category === "VIDEO" || Boolean(a.video_url);
+        const catMeta = getArticleCategoryMeta(a.category);
+        if (isVideo) {
+          if (videoItems.length < 8) {
+            videoItems.push({
+              kind: "video",
+              id: a.id,
+              title: a.title,
+              url,
+              badge: "VIDEO",
+              badgeCls: "bg-[#FF2E00] text-white",
+              subLabel: a.author_name || "VIDEO ARCHIVE",
+              subCls: "text-[#FFE600]",
+              isYtThumb: !cleanCover && Boolean(ytId)
+            });
+          }
+        } else if (articleItems.length < 8) {
+          const srcPrefix = (a.source_service && a.source_service !== "portal") ? `${a.source_service} // ` : "";
+          articleItems.push({
+            kind: "article",
+            id: a.id,
+            title: a.title,
+            url,
+            badge: "MAGAZINE",
+            badgeCls: "bg-[#66F2FF] text-black",
+            subLabel: `${srcPrefix}${catMeta.label || "記事"}`,
+            subCls: "text-[#66F2FF]",
+            isYtThumb: false
+          });
+        }
+      });
+
+      const pool = [...playItems, ...videoItems, ...articleItems];
+      if (pool.length === 0) {
         wrap.classList.add("hidden");
         return;
       }
 
-      // ページを開くたびにランダム順にシャッフル
-      for (let i = posters.length - 1; i > 0; i--) {
+      // 公演・記事・動画が偏らず混ざるようにランダムシャッフル
+      for (let i = pool.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [posters[i], posters[j]] = [posters[j], posters[i]];
+        [pool[i], pool[j]] = [pool[j], pool[i]];
       }
 
-      // 公演数が少なくても途切れないよう最低8枚分に拡張して2周繋げる
+      // 枚数が少なくても途切れないよう最低8枚分に拡張して2周繋げる
       const base = [];
-      while (base.length < Math.max(8, posters.length)) {
-        base.push(...posters);
+      while (base.length < Math.max(8, pool.length)) {
+        base.push(...pool);
       }
       const loopItems = [...base, ...base];
 
-      track.innerHTML = loopItems.map(item => `
-        <button type="button" onclick="openPlayModal('${esc(item.id)}')" title="${esc(item.title)} の詳細・予約を開く"
-          class="group relative w-40 sm:w-52 md:w-60 aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none">
-          <img src="${esc(item.url)}" alt="${esc(item.title)}" loading="lazy" decoding="async" class="w-full h-full object-cover block" />
-          <span class="opacity-0 group-hover:opacity-100 absolute inset-x-0 bottom-0 bg-black/85 text-[#FFE600] text-[11px] font-black px-2 py-1.5 text-left line-clamp-2 transition-opacity">
+      // 枚数が増えても流れる速度が一定になるようアニメーション秒数を自動調整
+      track.style.animationDuration = `${Math.round(Math.max(46, base.length * 5.5))}s`;
+
+      track.innerHTML = loopItems.map(item => {
+        const clickExpr = item.kind === "play"
+          ? `openPlayModal('${esc(item.id)}')`
+          : `openArticlePage('${esc(item.id)}')`;
+        const titleHint = item.kind === "play"
+          ? `${item.title} の公演詳細・予約を開く`
+          : item.kind === "video"
+          ? `${item.title} の動画アーカイブを開く`
+          : `${item.title} の記事を読む`;
+
+        return `
+        <button type="button" onclick="${clickExpr}" title="${esc(titleHint)}"
+          class="hero-flyer-card group relative w-40 sm:w-52 md:w-60 aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none text-left">
+          <img src="${esc(item.url)}" alt="" aria-hidden="true" decoding="async"
+            class="hero-card-ambient hidden absolute inset-0 w-full h-full object-cover blur-md scale-125 opacity-60 brightness-75 pointer-events-none" />
+          <div class="hero-card-ambient-grad hidden absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/90 pointer-events-none"></div>
+
+          <span class="absolute top-2 left-2 z-20 ${item.badgeCls} border border-black text-[9px] sm:text-[10px] font-display font-black px-1.5 py-0.5 leading-none tracking-wider shadow-[2px_2px_0px_#111] pointer-events-none">
+            ${esc(item.badge)}
+          </span>
+
+          <div class="hero-card-stage absolute inset-0 z-10 flex flex-col justify-between">
+            <div class="hero-card-spacer hidden h-7 sm:h-8 shrink-0"></div>
+            <div class="hero-card-img-box w-full h-full overflow-hidden flex items-center justify-center">
+              <img src="${esc(item.url)}" alt="${esc(item.title)}" decoding="async"
+                data-yt-thumb="${item.isYtThumb ? "1" : "0"}"
+                onload="adaptHeroCardImage(this)"
+                onerror="handleHeroCardImageError(this)"
+                class="hero-card-main-img w-full h-full object-cover block" />
+            </div>
+            <div class="hero-card-poster-caption hidden shrink-0 px-2.5 sm:px-3 pt-1.5 pb-2.5 sm:pb-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent space-y-0.5">
+              <span class="block text-[9px] sm:text-[10px] font-black ${item.subCls} line-clamp-1 leading-tight">
+                ${esc(item.subLabel)}
+              </span>
+              <span class="block text-[11px] sm:text-xs font-black text-white group-hover:text-[#FFE600] leading-snug line-clamp-2 sm:line-clamp-3 transition-colors">
+                ${esc(item.title)}
+              </span>
+            </div>
+          </div>
+
+          <span class="hero-card-hover-caption opacity-0 group-hover:opacity-100 absolute inset-x-0 bottom-0 z-20 bg-black/85 text-[#FFE600] text-[11px] font-black px-2.5 py-1.5 text-left line-clamp-2 transition-opacity pointer-events-none">
             ${esc(item.title)} →
           </span>
-        </button>
-      `).join("");
+        </button>`;
+      }).join("");
+
+      // キャッシュ済み画像でも即座に縦長ポスター判定が反映されるよう念のため同期チェック
+      track.querySelectorAll(".hero-card-main-img").forEach(img => {
+        if (img.complete && img.naturalWidth) adaptHeroCardImage(img);
+      });
 
       wrap.classList.remove("hidden");
     }
 
     function updateHeroSpotlight() {
-      if (!state.plays || state.plays.length === 0) return;
       renderHeroFlyerBackdrop();
+      if (!state.plays || state.plays.length === 0) return;
 
       const top = document.getElementById("marquee-top");
       if (top) {
@@ -1715,9 +1850,11 @@
           external_event_url: p.external_event_url || ""
         }));
         if (!opts.skipContacts) await loadVisiblePlayContacts();
-        updateHeroSpotlight();
       }
-      if (!opts.skipRender) renderPlays();
+      if (!opts.skipRender) {
+        updateHeroSpotlight();
+        renderPlays();
+      }
     }
 
     async function loadArticles(opts = {}) {
@@ -1746,6 +1883,7 @@
         }));
       }
       if (!opts.skipRender) {
+        renderHeroFlyerBackdrop();
         renderHomeArticles();
         if (state.currentView === "magazine") renderMagazineView();
         if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
@@ -1833,6 +1971,7 @@
       ]);
       await loadVisiblePlayContacts();
       updateHeaderUI();
+      updateHeroSpotlight();
       renderRecommendedPlays();
       renderPlays();
       renderHomeArticles();
@@ -2882,6 +3021,8 @@
       document.getElementById("home-search-bar")?.classList.add("hidden");
       document.getElementById("subpage-brand-bar")?.classList.remove("hidden");
       syncTopMenuActiveState();
+      const heroVideo = document.getElementById("hero-video");
+      if (heroVideo && !heroVideo.classList.contains("hidden")) heroVideo.pause?.();
 
       renderArticlePage();
       window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
@@ -6786,6 +6927,7 @@
       ]);
       await loadVisiblePlayContacts();
       updateHeaderUI();
+      updateHeroSpotlight();
       renderRecommendedPlays();
       renderPlays();
       renderHomeArticles();
