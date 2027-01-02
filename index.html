@@ -947,14 +947,12 @@
       }
     }
 
-    function updateHeroSpotlight() {
-      if (!state.plays || state.plays.length === 0) return;
-function renderHeroFlyerBackdrop() {
+    function renderHeroFlyerBackdrop() {
       const wrap = document.getElementById("hero-flyer-backdrop");
       const track = document.getElementById("hero-flyer-track");
       if (!wrap || !track) return;
 
-      const posters = state.plays
+      const posters = (state.plays || [])
         .map(p => ({ id: p.id, title: p.title, url: safeImageUrl(p.poster_url) }))
         .filter(p => p.url);
 
@@ -978,8 +976,8 @@ function renderHeroFlyerBackdrop() {
 
       track.innerHTML = loopItems.map(item => `
         <button type="button" onclick="openPlayModal('${esc(item.id)}')" title="${esc(item.title)} の詳細・予約を開く"
-          class="group relative h-[72%] aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none">
-          <img src="${esc(item.url)}" alt="${esc(item.title)}" loading="lazy" class="w-full h-full object-cover" />
+          class="group relative w-40 sm:w-52 md:w-60 aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none">
+          <img src="${esc(item.url)}" alt="${esc(item.title)}" class="w-full h-full object-cover block" />
           <span class="opacity-0 group-hover:opacity-100 absolute inset-x-0 bottom-0 bg-black/85 text-[#FFE600] text-[11px] font-black px-2 py-1.5 text-left line-clamp-2 transition-opacity">
             ${esc(item.title)} →
           </span>
@@ -989,27 +987,10 @@ function renderHeroFlyerBackdrop() {
       wrap.classList.remove("hidden");
     }
 
-      // ページを開くたびにランダム順にシャッフル
-      for (let i = posters.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [posters[i], posters[j]] = [posters[j], posters[i]];
-      }
+    function updateHeroSpotlight() {
+      if (!state.plays || state.plays.length === 0) return;
+      renderHeroFlyerBackdrop();
 
-      // 公演数が少なくても途切れないよう最低8枚分に拡張して2周繋げる
-      const base = [];
-      while (base.length < Math.max(8, posters.length)) {
-        base.push(...posters);
-      }
-      const loopItems = [...base, ...base];
-
-      track.innerHTML = loopItems.map(item => `
-        <div class="h-[78%] aspect-[3/4] shrink-0 border-2 border-white/25 bg-zinc-900 shadow-2xl overflow-hidden">
-          <img src="${esc(item.url)}" alt="" loading="lazy" class="w-full h-full object-cover" />
-        </div>
-      `).join("");
-
-      wrap.classList.remove("hidden");
-    }
       const top = document.getElementById("marquee-top");
       if (top) {
         const items = state.plays.slice(0, 8).map(p =>
@@ -1043,7 +1024,7 @@ function renderHeroFlyerBackdrop() {
           </div>
         `;
       }
-
+    }
     function openVideoArchiveList() {
       state.selectedArticleCategory = "VIDEO";
       switchView("magazine");
