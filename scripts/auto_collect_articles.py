@@ -802,9 +802,9 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
         # STEP 1: 元ページから本文・OGPを深く取得
         page = fetch_page_details(item["url"])
         yt_id = extract_youtube_id(item["url"])
-        today_tag = datetime.datetime.now(JST).strftime("%Y%m%d")
         if yt_id:
-            cover_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg?v={today_tag}"
+            og_img = page.get("image", "")
+            cover_url = og_img if (og_img.startswith("https://") and "?v=" not in og_img) else f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
         else:
             cover_url = page.get("image", "") or item["thumbnail"]
         summary = item["summary"] or page.get("description", "")
@@ -1001,7 +1001,6 @@ def refresh_existing_thumbnails(cfg: dict, sb: SupabaseAdmin | None, existing_ro
             rss_thumb_by_url[u] = it["thumbnail"]
 
     max_check = int(cfg.get("thumbnail_refresh_limit", 30))
-    today_tag = datetime.datetime.now(JST).strftime("%Y%m%d")
     updated = 0
     checked_ext = 0
 
@@ -1020,7 +1019,15 @@ def refresh_existing_thumbnails(cfg: dict, sb: SupabaseAdmin | None, existing_ro
 
         next_cover = ""
         if yt_id:
-            next_cover = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg?v={today_tag}"
+            watch_url = f"https://www.youtube.com/watch?v={yt_id}"
+            if checked_ext < max_check or "?v=" in cur_cover:
+                checked_ext += 1
+                yt_page = fetch_page_details(watch_url)
+                og_img = yt_page.get("image", "")
+                if og_img.startswith("https://") and "?v=" not in og_img:
+                    next_cover = og_img
+            if not next_cover:
+                next_cover = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg"
         elif ext_url and ext_url.startswith("http"):
             norm_ext = ext_url.split("#")[0].rstrip("/")
             if checked_ext < max_check or norm_ext in rss_thumb_by_url:
