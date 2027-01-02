@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-VR THEATER PORTAL - 自動記事収集・AI下書き生成パイプライン
-- 個別記事モード (individual): noteタグRSS / YouTubeチャンネルRSS / 外部RSSから新着を取得し1件=1記事で下書き作成
-- 週次まとめモード (roundup): 直近7日間の話題 + Gemini Web検索で「今週のVR演劇トピックまとめ」を1本に束ねて下書き作成
-- 両方モード (both): 個別記事とまとめ記事を連続実行
+VR THEATER PORTAL - 自動記事収集・取材裏取り・教科書調AI下書き生成パイプライン (v3)
+- 1次情報の本文抽出（note / ブログ / YouTube）
+- Gemini Google検索グラウンディングによる背景取材・裏取りリサーチ
+- 丁寧で読み応えのある教科書・解説記事スタイル（1,600〜2,600文字目安）で下書きを自動生成
+- 個別記事モード (individual) / 週次まとめモード (roundup) / 両方モード (both)
 ※ 外部パッケージ不要（Python 3標準ライブラリのみ）
 """
 
@@ -15,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,7 +24,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 JST = datetime.timezone(datetime.timedelta(hours=9))
-USER_AGENT = "VRTheaterPortalBot/1.0 (+https://metatheatervr.github.io/)"
+USER_AGENT = "VRTheaterPortalBot/1.1 (+https://metatheatervr.github.io/)"
 VALID_CATEGORIES = {"VIDEO", "FEATURE", "INTERVIEW", "REPORT", "NEWS", "GUIDE"}
 
 EMOJI_RE = re.compile(
@@ -42,29 +44,52 @@ def strip_emojis(text: str) -> str:
     return EMOJI_RE.sub("", str(text or "")).strip()
 
 
+def normalize_portal_markdown(text: str) -> str:
+    """当サイトの formatArticleBodyHtml で崩れる記法（###見出し・Markdownリンク）を整える"""
+    s = strip_emojis(text)
+    # ### や #### を ## に揃える
+    s = re.sub(r"(?m)^#{3,6}\s+", "## ", s)
+    # [テキスト](https://...) を テキスト（https://...） に変換
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1（\2）", s)
+    # 箇条書きの * を - に統一
+    s = re.sub(r"(?m)^\*\s+", "- ", s)
+    # 過度な空行を整理
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()
+
+
 def clean_html_text(raw: str) -> str:
     if not raw:
         return ""
     s = re.sub(r"<script\b[^>]*>.*?</script>", " ", raw, flags=re.S | re.I)
     s = re.sub(r"<style\b[^>]*>.*?</style>", " ", s, flags=re.S | re.I)
+    s = re.sub(r"<noscript\b[^>]*>.*?</noscript>", " ", s, flags=re.S | re.I)
+    s = re.sub(r"<(?:header|footer|nav|aside)\b[^>]*>.*?</(?:header|footer|nav|aside)>", " ", s, flags=re.S | re.I)
     s = re.sub(r"<br\s*/?>", "\n", s, flags=re.I)
-    s = re.sub(r"</p\s*>", "\n", s, flags=re.I)
+    s = re.sub(r"</(?:p|div|li|h[1-6]|section|article|blockquote)\s*>", "\n", s, flags=re.I)
     s = re.sub(r"<[^>]+>", " ", s)
     s = html.unescape(s)
     s = re.sub(r"[ \t]+", " ", s)
+    s = re.sub(r" *\n *", "\n", s)
     s = re.sub(r"\n{3,}", "\n\n", s)
     return s.strip()
 
 
 def http_get_text(url: str, timeout: int = 20) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Language": "ja,en;q=0.8"})
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept-Language": "ja,en;q=0.8",
+        },
+    )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         raw = resp.read()
         charset = resp.headers.get_content_charset() or "utf-8"
         return raw.decode(charset, errors="replace")
 
 
-def http_json(url: str, method: str = "GET", headers: dict | None = None, payload: dict | None = None, timeout: int = 45):
+def http_json(url: str, method: str = "GET", headers: dict | None = None, payload: dict | None = None, timeout: int = 90):
     hdrs = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if headers:
         hdrs.update(headers)
@@ -96,7 +121,7 @@ def parse_dt(raw: str) -> datetime.datetime:
     try:
         dt = datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=JST)
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
         return dt.astimezone(JST)
     except Exception:
         return datetime.datetime.now(JST)
@@ -130,12 +155,12 @@ def is_youtube_url(url: str) -> bool:
         return False
 
 
-def fetch_ogp(url: str) -> dict:
-    """ページのOGP画像・説明文を軽量取得（失敗時は空dict）"""
+def fetch_page_details(url: str) -> dict:
+    """元ページから OGP画像・説明文・本文テキスト（最大4,000文字）を取得して取材素材にする"""
     if not url or "news.google.com" in url:
         return {}
     try:
-        text = http_get_text(url, timeout=12)[:120000]
+        raw_html = http_get_text(url, timeout=15)[:350000]
     except Exception:
         return {}
 
@@ -145,7 +170,7 @@ def fetch_ogp(url: str) -> dict:
             rf'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']{re.escape(prop_or_name)}["\']',
         ]
         for pat in patterns:
-            m = re.search(pat, text, flags=re.I)
+            m = re.search(pat, raw_html, flags=re.I)
             if m:
                 return html.unescape(m.group(1)).strip()
         return ""
@@ -154,7 +179,41 @@ def fetch_ogp(url: str) -> dict:
     if image and not image.startswith("https://"):
         image = ""
     desc = find_meta("og:description") or find_meta("description")
-    return {"image": image, "description": desc}
+
+    # 1. JSON-LD に articleBody があれば最優先で抽出
+    body_text = ""
+    for ld_match in re.finditer(r'<script[^>]+type=["\']application/ld\+json["\'][^>]*>(.*?)</script>', raw_html, flags=re.S | re.I):
+        try:
+            ld_data = json.loads(ld_match.group(1).strip())
+            nodes = ld_data if isinstance(ld_data, list) else [ld_data]
+            for node in nodes:
+                if isinstance(node, dict) and isinstance(node.get("articleBody"), str) and len(node["articleBody"]) > len(body_text):
+                    body_text = clean_html_text(node["articleBody"])
+        except Exception:
+            pass
+
+    # 2. <article> または <main> 領域から本文抽出
+    if len(body_text) < 300:
+        for tag_pat in (r"<article\b[^>]*>(.*?)</article>", r"<main\b[^>]*>(.*?)</main>"):
+            m = re.search(tag_pat, raw_html, flags=re.S | re.I)
+            if m:
+                candidate = clean_html_text(m.group(1))
+                if len(candidate) > len(body_text):
+                    body_text = candidate
+
+    # 3. それでも短ければ <body> 全体からノイズ除去して抽出
+    if len(body_text) < 250:
+        m = re.search(r"<body\b[^>]*>(.*?)</body>", raw_html, flags=re.S | re.I)
+        if m:
+            candidate = clean_html_text(m.group(1))
+            if len(candidate) > len(body_text):
+                body_text = candidate
+
+    return {
+        "image": image,
+        "description": desc,
+        "full_text": body_text[:4000],
+    }
 
 
 def parse_feed(xml_text: str, source_service: str, is_video_feed: bool = False) -> list[dict]:
@@ -202,7 +261,7 @@ def parse_feed(xml_text: str, source_service: str, is_video_feed: bool = False) 
                     "title": title,
                     "url": link,
                     "published_at": parse_dt(published),
-                    "summary": summary[:1200],
+                    "summary": summary[:1500],
                     "author": author,
                     "thumbnail": thumb if thumb.startswith("https://") else "",
                     "source_service": source_service,
@@ -241,7 +300,7 @@ def parse_feed(xml_text: str, source_service: str, is_video_feed: bool = False) 
                 "title": title,
                 "url": link,
                 "published_at": parse_dt(pub_date),
-                "summary": desc[:1200],
+                "summary": desc[:1500],
                 "author": author,
                 "thumbnail": thumb if thumb.startswith("https://") else "",
                 "source_service": detect_source_service(link, source_service),
@@ -355,107 +414,209 @@ class SupabaseAdmin:
 
 
 # =========================================================================
-# Gemini API ヘルパー
+# Gemini API ヘルパー（裏取り取材 ＋ 長文教科書調記事生成）
 # =========================================================================
+def parse_json_loose(raw_text: str) -> dict:
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip(), flags=re.S).strip()
+    try:
+        return json.loads(s)
+    except json.JSONDecodeError:
+        m = re.search(r"\{.*\}", s, flags=re.S)
+        if m:
+            return json.loads(m.group(0), strict=False)
+        raise
+
+
+def extract_grounding_sources(res: dict) -> list[dict]:
+    """Gemini の Google検索グラウンディング結果から参照ソース一覧を抽出"""
+    sources = []
+    seen = set()
+    cand = (res.get("candidates") or [{}])[0]
+    meta = cand.get("groundingMetadata") or {}
+    for chunk in meta.get("groundingChunks") or []:
+        web = chunk.get("web") or {}
+        title = strip_emojis(web.get("title") or "")
+        uri = (web.get("uri") or "").strip()
+        if not title and not uri:
+            continue
+        key = uri or title
+        if key in seen:
+            continue
+        seen.add(key)
+        sources.append({"title": title, "uri": uri})
+    return sources[:8]
+
+
 def call_gemini_json(api_key: str, model: str, system_instruction: str, user_prompt: str) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key)}"
     body = {
         "system_instruction": {"parts": [{"text": system_instruction}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.35,
+            "temperature": 0.3,
+            "maxOutputTokens": 8192,
             "responseMimeType": "application/json",
         },
     }
-    _, res = http_json(url, method="POST", payload=body, timeout=60)
-    parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    _, res = http_json(url, method="POST", payload=body, timeout=90)
+    parts = (res.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
     raw_text = "".join(p.get("text", "") for p in parts).strip()
-    raw_text = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text, flags=re.S).strip()
-    return json.loads(raw_text)
+    return parse_json_loose(raw_text)
+
+
+def research_topic_with_gemini(api_key: str, model: str, item: dict, source_text: str) -> tuple[str, list[dict]]:
+    """個別記事の執筆前に Google検索グラウンディングで裏取り・背景取材を行う"""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key)}"
+    today_str = datetime.datetime.now(JST).strftime("%Y年%m月%d日")
+    prompt = (
+        f"あなたはVR演劇専門メディアの取材・ファクトチェック担当記者です。今日の日付は {today_str} です。\n"
+        f"以下の一次情報をもとに、読者へ丁寧で正確な解説記事を書くための「取材・裏取りメモ」を作成してください。\n\n"
+        f"【一次情報】\n"
+        f"- 媒体: {item['source_service']}\n"
+        f"- 発信者: {item['author'] or '不明'}\n"
+        f"- タイトル: {item['title']}\n"
+        f"- URL: {item['url']}\n"
+        f"- 公開日: {item['published_at'].strftime('%Y-%m-%d')}\n"
+        f"- 抽出テキスト（抜粋）:\n{(source_text or item['summary'] or '')[:1800]}\n\n"
+        f"【Google検索で確認・裏取りしてほしい事項】\n"
+        f"1. 登場する劇団・団体・クリエイター・発信者のプロフィールや、これまでの主な活動実績（VRChat / cluster等の活動拠点を含む）。\n"
+        f"2. 言及されている公演・イベント・企画の公式情報（開催日程、会場プラットフォーム、参加方式、公式サイトや関連告知の有無）。\n"
+        f"3. 記事を理解する上で初心者に丁寧に解説すべきVR演劇特有の用語・技術・文化的背景（例：イマーシブ演劇、パーティクルライブ、アバター演技、ワールド演出、Groupインスタンス等、話題に関係するもの）。\n\n"
+        f"【厳守ルール】\n"
+        f"- 検索で裏取りできた事実と、確認できなかった事項を明確に分けてメモすること。\n"
+        f"- 確認できない日時・料金・キャスト名・裏話は絶対に推測しないこと。\n"
+        f"- 絵文字は使わず、日本語で800〜1,200文字程度の取材メモにまとめること。"
+    )
+    body = {
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "tools": [{"google_search": {}}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 4096,
+        },
+    }
+    try:
+        _, res = http_json(url, method="POST", payload=body, timeout=90)
+        parts = (res.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+        memo = strip_emojis("".join(p.get("text", "") for p in parts))
+        sources = extract_grounding_sources(res)
+        print(f"[INFO] Research memo gathered ({len(memo)} chars, {len(sources)} sources) for: {item['title'][:40]}")
+        return memo, sources
+    except Exception as e:
+        print(f"[WARN] Background research skipped for {item['url']}: {e}")
+        return "", []
 
 
 def call_gemini_web_search(api_key: str, model: str, queries: list[str]) -> str:
-    """Gemini の Google検索グラウンディングで直近1週間のVR演劇の話題を補完収集"""
+    """週次まとめ用に Google検索グラウンディングで直近1週間のVR演劇の話題を深掘り取材"""
     if not queries:
         return ""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={urllib.parse.quote(api_key)}"
     today_str = datetime.datetime.now(JST).strftime("%Y年%m月%d日")
     prompt = (
-        f"今日の日付は {today_str} です。\n"
-        f"以下のキーワードに関連する、直近1週間以内のVR演劇・VRChat演劇・cluster演劇の公演告知・イベント・話題をGoogle検索で調べ、"
-        f"確認できた事実のみを箇条書きで最大5件まとめてください。\n"
-        f"検索テーマ: {', '.join(queries)}\n"
-        f"注意: 推測や創作は絶対に行わず、確認できた公開情報とURLのみ記載してください。絵文字は使わないでください。"
+        f"あなたはVR演劇専門メディアの取材記者です。今日の日付は {today_str} です。\n"
+        f"以下の検索テーマに関連する、直近1週間以内のVR演劇・VRChat演劇・cluster演劇の公演告知・上演レポート・関連イベント・新技術や話題をGoogle検索で取材してください。\n"
+        f"検索テーマ: {', '.join(queries)}\n\n"
+        f"確認できた事実のみを最大5件選び、各件について以下の形式で詳しくメモしてください。\n"
+        f"- 話題・公演名\n"
+        f"- 劇団・主催者・発信者\n"
+        f"- 確認できた公式情報（プラットフォーム、日程・概要・特徴など事実のみ）\n"
+        f"- 参照URL（確認できたもののみ）\n"
+        f"注意: 推測や創作は絶対に行わず、絵文字も使わないでください。"
     )
     body = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
         "tools": [{"google_search": {}}],
-        "generationConfig": {"temperature": 0.2},
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 4096,
+        },
     }
     try:
-        _, res = http_json(url, method="POST", payload=body, timeout=60)
-        parts = res.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        _, res = http_json(url, method="POST", payload=body, timeout=90)
+        parts = (res.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
         return strip_emojis("".join(p.get("text", "") for p in parts))
     except Exception as e:
         print(f"[WARN] Gemini web search skipped: {e}")
         return ""
 
 
-SYSTEM_PROMPT_INDIVIDUAL = """あなたはVR演劇カルチャーポータル「VR THEATER PORTAL」の編集者です。
-提供された公開情報（タイトル・要約・URL）をもとに、観劇者が元記事や配信を見たくなる「紹介・キュレーション記事」を日本語で作成してください。
+SYSTEM_PROMPT_INDIVIDUAL = """あなたはVR演劇の専門解説メディア「VR THEATER PORTAL」の編集者兼ライターです。
+提供される「一次情報（元記事・動画の抽出テキスト）」および「事前の取材・裏取りメモ」をもとに、
+読者がVR演劇への理解を深められる、**丁寧で読み応えのある教科書・専門解説記事スタイル**の記事を日本語で執筆してください。
 
-厳守ルール:
-1. 元テキストに書かれていない日時・料金・キャスト名・ストーリー詳細は絶対に推測・創作しないこと。
-2. 元記事の全文コピーや盗用を避け、要点を紹介して元記事／公式動画へ送客する構成にすること。
-3. 絵文字・記号装飾（★・♥・▶等）は一切使わないこと。
-4. 本文の記法は当サイト対応の書式のみ使用すること:
-   - 見出し: ## 見出し名
-   - 箇条書き: - 項目
-   - 強調: **重要な語句**
-   - 引用: > 引用文
-5. VR演劇（VRChat / cluster / メタバース演劇・イマーシブ・朗読劇・舞台演出等）と無関係な記事だった場合は relevant を false にすること。
+文体と品質の基準（最重要）:
+1. **教科書のように丁寧で論理的な文体**:
+   - 一言の感想やSNS風の軽い紹介で終わらせず、落ち着いた「です・ます」調で筋道立てて丁寧に解説すること。
+   - 読者が「そもそもこの話題は何なのか」「どのような背景・工夫があるのか」「VR演劇全体の中でどんな意味を持つのか」まで納得できる深さで肉付けすること。
+2. **十分な文量と構成（本文 1,600〜2,600文字程度を目安）**:
+   - 必ず以下の章立て（`## 見出し`）をベースに、各セクションを複数段落や整理された箇条書きで充実させること。
+     - `## はじめに（本記事の概要）`: 取り上げる記事・配信の主題と、注目すべきポイントを丁寧に導入する。
+     - `## 基礎情報と背景`: 発信者・劇団・関連企画について、一次情報と取材メモから裏取りできた事実を整理して紹介する。
+     - `## 内容の詳しい解説と見どころ`: 元記事・動画で語られている要点、表現・演出・制作上の工夫、観劇者にとっての注目点を複数段落で掘り下げる。
+     - `## VR演劇の視点からの補足解説`: 初めてVR演劇に触れる読者にも分かるよう、話題に関連するVR演劇特有の仕組み・用語・鑑賞文化（例：プラットフォームの特性、アバター演技、ワールド演出、観劇スタイル等）を教科書のように噛み砕いて解説する。
+     - `## まとめと一次情報のご案内`: 記事全体の要点を静かに振り返り、元の記事・動画で全文・本編を確認するよう丁寧に案内する。
+3. **ファクトチェックと著作権の厳守**:
+   - 一次情報および取材メモに記載されていない日時・料金・キャスト名・裏話は絶対に推測・捏造しないこと（未確認の項目には無理に触れない）。
+   - 元記事の文章をそのままコピーせず、自分の言葉で構造化・解説し、元の発信者への敬意と送客を徹底すること。
+4. **サイト表示仕様の厳守**:
+   - 絵文字・記号装飾（★・♥・▶・✨等）は一切使用しないこと。
+   - 使用可能な記法は次の4種のみ:
+     - 見出し: `## 見出し名`（※ `###` は使用禁止）
+     - 箇条書き: `- 項目`
+     - 強調: `**重要な語句**`
+     - ポイント囲み（定義や要約の強調に活用可）: `> テキスト`
+   - Markdownリンク記法 `[文字](URL)` は使用禁止（URLを書く場合はそのまま記載する）。
+5. VR演劇（VRChat / cluster / メタバース演劇・イマーシブ・朗読劇・バーチャル舞台演出等）と明らかに無関係な内容だった場合は `relevant` を `false` にすること。
 
 必ず以下のJSON形式のみを出力してください:
 {
   "relevant": true,
   "category": "REPORT | VIDEO | NEWS | INTERVIEW | FEATURE | GUIDE のいずれか1つ",
-  "title": "ポータル掲載用の簡潔で魅力的なタイトル（55文字以内・絵文字なし）",
-  "excerpt": "一覧カード用のリード文（90〜130文字・絵文字なし）",
-  "body": "記事本文（## 見出し、- 箇条書き、段落を使って300〜600文字程度。末尾に元記事・配信の確認案内を含める）"
+  "title": "丁寧で分かりやすい解説記事タイトル（55文字以内・絵文字なし）",
+  "excerpt": "記事の主題と学びが伝わるリード文（110〜150文字・絵文字なし）",
+  "body": "1,600〜2,600文字程度の丁寧な教科書調の解説本文（指定の ## 見出し構成を使用）"
 }"""
 
 
-SYSTEM_PROMPT_ROUNDUP = """あなたはVR演劇カルチャーポータル「VR THEATER PORTAL」の編集長です。
-直近1週間に収集されたVR演劇（VRChat / cluster / メタバース演劇）のトピック一覧をもとに、
-観劇者が今週の動きを3分で把握できる「週次まとめ記事」を日本語で作成してください。
+SYSTEM_PROMPT_ROUNDUP = """あなたはVR演劇の専門解説メディア「VR THEATER PORTAL」の編集長です。
+直近1週間に収集・取材したVR演劇（VRChat / cluster / メタバース演劇）のトピック一覧とWeb取材メモをもとに、
+単なるニュースの羅列ではなく、**背景や見どころまで丁寧に読み解く「週刊VR演劇レビュー（教科書調まとめ記事）」**を日本語で執筆してください。
 
-厳守ルール:
-1. 提供された情報にない日時・料金・キャスト・URLを絶対に捏造しないこと。
-2. 各トピックごとに必ず「見どころ」と出典URLを明記し、元の発信者・劇団へ送客すること。
-3. 絵文字・記号装飾（★・♥・▶等）は一切使わないこと。
-4. 本文は当サイト対応の書式（## 見出し / - 箇条書き / **太字**）のみで整えること。
+文体と品質の基準（最重要）:
+1. **丁寧で落ち着いた解説調（「です・ます」調）**:
+   - 読者が今週のVR演劇シーンの流れを体系的に理解できるよう、1トピックごとに背景・要点・注目理由を丁寧に肉付けすること。
+2. **十分な文量と構成（本文 2,000〜3,200文字程度を目安）**:
+   - `## 今週のVR演劇シーン概況`: 直近1週間の全体的な動きや共通する傾向を丁寧に整理する。
+   - 各注目トピックごとに独立した `## ` 見出しを立て（3〜5本程度厳選）、それぞれ「概要と背景」「押さえておきたいポイント（箇条書き）」「VR演劇としての注目点・補足解説」「参照元URL」を複数段落で丁寧に解説する。
+   - `## 今週のまとめと観劇のヒント`: 読者に向けて今週の振り返りと、今後の観劇や情報収集に役立つ視点を教科書のように整理して結ぶ。
+3. **事実確認の厳守**:
+   - 提供された素材にない日時・料金・キャスト名・URLは絶対に捏造しないこと。確認できたURLのみ出典として明記すること。
+4. **サイト表示仕様の厳守**:
+   - 絵文字・記号装飾は一切使用しないこと。
+   - 記法は `## 見出し`（`###`禁止）、`- 箇条書き`、`**太字**`、`> 引用/ポイント` のみ使用し、Markdownリンク記法 `[文字](URL)` は使わないこと。
 
 必ず以下のJSON形式のみを出力してください:
 {
-  "title": "今週のVR演劇トピックまとめ（YYYY/MM/DD号）形式のタイトル（55文字以内）",
+  "title": "今週のVR演劇トピック解説まとめ（YYYY/MM/DD号）形式のタイトル（55文字以内）",
   "category": "NEWS",
-  "excerpt": "今週の注目ポイントをまとめたリード文（100〜140文字）",
-  "body": "まとめ記事本文（導入 + トピック別の ## 見出し + 出典URL + 今週の編集後記）"
+  "excerpt": "今週の主要トピックと全体傾向を丁寧にまとめたリード文（110〜150文字）",
+  "body": "2,000〜3,200文字程度の丁寧な週次解説記事本文"
 }"""
 
 FOOTNOTE_TEXT = (
-    "\n\n## 掲載情報について\n"
-    "この記事は公開情報をもとに自動収集・紹介しています。"
-    "掲載内容の修正・削除、またはフライヤー画像・チケット予約枠・キャスト情報の追加登録は、"
-    "当サイトの主催者管理画面またはお問い合わせ窓口からいつでもご連絡いただけます。"
+    "\n\n## 掲載情報および修正のご連絡について\n"
+    "本記事は公開されている一次情報および関連資料をもとに、VR演劇シーンの記録と紹介を目的として作成しています。"
+    "記載内容の修正・追記・削除のご要望、または公式フライヤー画像・チケット予約枠・キャストクレジットのご登録につきましては、"
+    "当サイトの主催者管理画面またはお問い合わせ窓口よりいつでもご連絡いただけます。"
 )
 
 
-def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin, api_key: str, model: str, candidates: list[dict], existing_urls: set[str], author_id: str | None, dry_run: bool) -> list[dict]:
+def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], existing_urls: set[str], author_id: str | None, dry_run: bool) -> list[dict]:
     created = []
     limit = int(cfg.get("max_individual_per_run", 3))
     auto_pub = bool(cfg.get("auto_publish", False))
-    default_author = cfg.get("author_name_individual", "VR THEATER 編集部（自動収集）")
+    default_author = cfg.get("author_name_individual", "VR THEATER PORTAL")
 
     for item in candidates:
         if len(created) >= limit:
@@ -464,20 +625,42 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin, api_key: str, model
         if norm_url in existing_urls:
             continue
 
-        ogp = fetch_ogp(item["url"])
-        cover_url = item["thumbnail"] or ogp.get("image", "")
-        summary = item["summary"] or ogp.get("description", "")
+        # STEP 1: 元ページから本文・OGPを深く取得
+        page = fetch_page_details(item["url"])
+        cover_url = item["thumbnail"] or page.get("image", "")
+        summary = item["summary"] or page.get("description", "")
+        full_text = page.get("full_text", "")
+        source_body = full_text if len(full_text) > len(summary) else summary
+
+        # STEP 2: Gemini + Google検索で裏取り・背景取材を実施
+        research_memo, grounding_sources = research_topic_with_gemini(api_key, model, item, source_body)
+        time.sleep(1)
+
+        sources_text = ""
+        if grounding_sources:
+            sources_text = "\n".join(
+                f"- {s['title']} ({s['uri']})" if s["uri"] else f"- {s['title']}"
+                for s in grounding_sources
+            )
 
         user_prompt = (
-            f"媒体: {item['source_service']}\n"
-            f"動画コンテンツか: {'はい' if item['is_video'] else 'いいえ'}\n"
-            f"発信者名: {item['author'] or '不明'}\n"
-            f"公開日時: {item['published_at'].strftime('%Y-%m-%d %H:%M JST')}\n"
-            f"元タイトル: {item['title']}\n"
-            f"元URL: {item['url']}\n"
-            f"概要テキスト:\n{summary[:1000] or '（概要テキストなし。タイトルと媒体名から事実の範囲内でのみ紹介してください）'}"
+            f"【一次情報の基本データ】\n"
+            f"- 媒体: {item['source_service']}\n"
+            f"- 動画コンテンツか: {'はい' if item['is_video'] else 'いいえ'}\n"
+            f"- 発信者名: {item['author'] or '不明'}\n"
+            f"- 公開日時: {item['published_at'].strftime('%Y-%m-%d %H:%M JST')}\n"
+            f"- 元タイトル: {item['title']}\n"
+            f"- 元URL: {item['url']}\n\n"
+            f"【一次情報から抽出した本文・概要テキスト】\n"
+            f"{(source_body or '（本文抽出不可。タイトルと取材メモから確認できた事実の範囲内でのみ解説してください）')[:3800]}\n\n"
+            f"【事前の取材・裏取りメモ（Google検索による補足確認）】\n"
+            f"{research_memo or '（追加のWeb裏取り情報は取得できませんでした。一次情報に書かれている事実と、VR演劇の一般的な基礎知識の補足のみを用いて丁寧に執筆してください）'}\n\n"
+            f"【裏取り時に参照した外部ページ名】\n"
+            f"{sources_text or '（なし）'}\n\n"
+            f"上記をもとに、1,600〜2,600文字程度の丁寧で読み応えのある教科書調の解説記事を作成してください。"
         )
 
+        # STEP 3: 教科書調の長文解説記事を生成
         try:
             ai = call_gemini_json(api_key, model, SYSTEM_PROMPT_INDIVIDUAL, user_prompt)
         except Exception as e:
@@ -495,13 +678,13 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin, api_key: str, model
             cat = "NEWS"
 
         title = strip_emojis(ai.get("title") or item["title"])[:100]
-        excerpt = strip_emojis(ai.get("excerpt") or summary[:120])[:240]
-        body = strip_emojis(ai.get("body") or "") + FOOTNOTE_TEXT
+        excerpt = strip_emojis(ai.get("excerpt") or summary[:140])[:240]
+        body = normalize_portal_markdown(ai.get("body") or "") + FOOTNOTE_TEXT
 
         payload = {
             "title": title,
             "category": cat,
-            "author_name": strip_emojis(item["author"] or default_author)[:60],
+            "author_name": strip_emojis(default_author)[:60],
             "cover_url": cover_url if cover_url.startswith("https://") else "",
             "video_url": item["url"] if item["is_video"] else "",
             "external_url": None if item["is_video"] else item["url"],
@@ -517,31 +700,38 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin, api_key: str, model
             payload["author_id"] = author_id
 
         if dry_run:
-            print(f"[DRY-RUN] Individual draft: [{cat}] {title} ({item['url']})")
+            print(f"[DRY-RUN] Individual draft ({len(body)} chars): [{cat}] {title} ({item['url']})")
             created.append(payload)
         else:
             row = sb.insert_article(payload)
             existing_urls.add(norm_url)
-            print(f"[OK] Saved individual draft: [{cat}] {title} -> id={row.get('id')}")
+            print(f"[OK] Saved individual draft ({len(body)} chars): [{cat}] {title} -> id={row.get('id')}")
             created.append(row or payload)
 
     return created
 
 
-def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin, api_key: str, model: str, candidates: list[dict], author_id: str | None, dry_run: bool) -> dict | None:
+def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], author_id: str | None, dry_run: bool) -> dict | None:
     now_jst = datetime.datetime.now(JST)
     date_label = now_jst.strftime("%Y/%m/%d")
     auto_pub = bool(cfg.get("auto_publish", False))
-    default_author = cfg.get("author_name_roundup", "VR THEATER 編集部")
+    default_author = cfg.get("author_name_roundup", "VR THEATER PORTAL")
 
-    # RSS候補（最大12件）＋ Web検索グラウンディング補完
+    # 上位候補は本文抜粋も軽く補完して情報密度を上げる
     rss_lines = []
-    for idx, it in enumerate(candidates[:12], 1):
+    for idx, it in enumerate(candidates[:10], 1):
+        snippet = it["summary"] or ""
+        if idx <= 5 and len(snippet) < 350:
+            page = fetch_page_details(it["url"])
+            snippet = (page.get("full_text") or page.get("description") or snippet)[:450]
+        else:
+            snippet = snippet[:320]
         rss_lines.append(
             f"{idx}. [{it['source_service']}] {it['title']}\n"
+            f"   発信者: {it['author'] or '不明'}\n"
             f"   URL: {it['url']}\n"
             f"   日時: {it['published_at'].strftime('%Y-%m-%d')}\n"
-            f"   概要: {(it['summary'] or '')[:220]}"
+            f"   内容抜粋: {snippet}"
         )
 
     web_notes = call_gemini_web_search(api_key, model, cfg.get("web_search_queries_for_roundup", []))
@@ -551,29 +741,29 @@ def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin, api_key: str, model: st
         return None
 
     user_prompt = (
-        f"発行日: {date_label}（今週のVR演劇トピックまとめ）\n\n"
-        f"【RSSで収集した直近トピック】\n"
+        f"発行日: {date_label}（週刊VR演劇トピック解説まとめ）\n\n"
+        f"【RSS・本文抽出で収集した直近トピック】\n"
         f"{chr(10).join(rss_lines) if rss_lines else '（RSS新着なし）'}\n\n"
-        f"【Web検索で補完した最新トピック】\n"
+        f"【Google検索で追加取材した最新トピック】\n"
         f"{web_notes or '（なし）'}\n\n"
-        f"上記からVR演劇（VRChat / cluster / メタバース演劇）に関連する注目トピックを厳選して1本のまとめ記事を作成してください。"
+        f"上記からVR演劇（VRChat / cluster / メタバース演劇）に関連する注目トピックを厳選し、"
+        f"背景や見どころまで丁寧に解説した2,000〜3,200文字程度の教科書調まとめ記事を1本作成してください。"
     )
 
     ai = call_gemini_json(api_key, model, SYSTEM_PROMPT_ROUNDUP, user_prompt)
-    title = strip_emojis(ai.get("title") or f"今週のVR演劇トピックまとめ（{date_label}号）")[:100]
-    excerpt = strip_emojis(ai.get("excerpt") or "直近1週間のVR演劇・メタバース演劇の注目トピックをまとめました。")[:240]
-    body = strip_emojis(ai.get("body") or "") + FOOTNOTE_TEXT
+    title = strip_emojis(ai.get("title") or f"今週のVR演劇トピック解説まとめ（{date_label}号）")[:100]
+    excerpt = strip_emojis(ai.get("excerpt") or "直近1週間のVR演劇・メタバース演劇の主要トピックと背景を丁寧に解説しました。")[:240]
+    body = normalize_portal_markdown(ai.get("body") or "") + FOOTNOTE_TEXT
     cat = str(ai.get("category", "NEWS")).upper().strip()
     if cat not in VALID_CATEGORIES:
         cat = "NEWS"
 
-    # 代表サムネイルがあれば採用
     cover_url = next((c["thumbnail"] for c in candidates if c.get("thumbnail")), "")
 
     payload = {
         "title": title,
         "category": cat,
-        "author_name": default_author,
+        "author_name": strip_emojis(default_author)[:60],
         "cover_url": cover_url if cover_url.startswith("https://") else "",
         "video_url": "",
         "external_url": None,
@@ -589,11 +779,11 @@ def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin, api_key: str, model: st
         payload["author_id"] = author_id
 
     if dry_run:
-        print(f"[DRY-RUN] Roundup draft: [{cat}] {title}")
+        print(f"[DRY-RUN] Roundup draft ({len(body)} chars): [{cat}] {title}")
         return payload
 
     row = sb.insert_article(payload)
-    print(f"[OK] Saved roundup draft: [{cat}] {title} -> id={row.get('id')}")
+    print(f"[OK] Saved roundup draft ({len(body)} chars): [{cat}] {title} -> id={row.get('id')}")
     return row or payload
 
 
@@ -602,7 +792,8 @@ def notify_discord(webhook_url: str, created_items: list[dict], portal_url: str)
         return
     lines = [f"VR THEATER PORTAL に新しい記事下書きが {len(created_items)} 件追加されました。"]
     for item in created_items:
-        lines.append(f"- [{item.get('category', 'NEWS')}] {item.get('title', '')}")
+        body_len = len(item.get("body") or "")
+        lines.append(f"- [{item.get('category', 'NEWS')}] {item.get('title', '')}（約{body_len}文字）")
     lines.append(f"管理画面で確認・公開: {portal_url}")
     try:
         http_json(webhook_url, method="POST", payload={"content": "\n".join(lines)}, timeout=15)
@@ -612,7 +803,7 @@ def notify_discord(webhook_url: str, created_items: list[dict], portal_url: str)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="VR THEATER PORTAL Auto Article Collector")
+    parser = argparse.ArgumentParser(description="VR THEATER PORTAL Auto Article Collector (Textbook Deep Edition)")
     parser.add_argument("--mode", choices=["individual", "roundup", "both"], default="individual")
     parser.add_argument("--config", default=str(Path(__file__).with_name("sources.json")))
     parser.add_argument("--dry-run", action="store_true")
