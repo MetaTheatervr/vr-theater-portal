@@ -287,6 +287,31 @@ def is_youtube_url(url: str) -> bool:
         return False
 
 
+def extract_youtube_id(url: str) -> str:
+    if not url:
+        return ""
+    m_thumb = re.search(r"(?:ytimg\.com|img\.youtube\.com)/vi(?:_webp)?/([a-zA-Z0-9_-]{11})/", url, flags=re.I)
+    if m_thumb:
+        return m_thumb.group(1)
+    try:
+        u = urllib.parse.urlparse(url)
+        host = u.netloc.lower().replace("www.", "").replace("m.", "")
+        vid = ""
+        if host == "youtu.be":
+            vid = u.path.strip("/").split("/")[0]
+        elif host in ("youtube.com", "youtube-nocookie.com"):
+            if u.path == "/watch":
+                qs = urllib.parse.parse_qs(u.query)
+                vid = (qs.get("v") or [""])[0]
+            else:
+                m = re.match(r"^/(?:live|embed|shorts|v)/([a-zA-Z0-9_-]{11})", u.path)
+                if m:
+                    vid = m.group(1)
+        return vid if re.match(r"^[a-zA-Z0-9_-]{11}$", vid) else ""
+    except Exception:
+        return "" 
+
+
 def fetch_page_details(url: str) -> dict:
     """元ページから OGP画像・説明文・本文テキスト（最大4,000文字）を取得して取材素材にする"""
     if not url or "news.google.com" in url:
@@ -516,12 +541,13 @@ class SupabaseAdmin:
             "Authorization": f"Bearer {service_key}",
         }
 
-    def get_existing_articles_meta(self) -> tuple[set[str], list[str]]:
-        endpoint = f"{self.base}/rest/v1/articles?select=external_url,video_url,title&order=published_at.desc&limit=500"
+    def get_existing_articles_meta(self) -> tuple[set[str], list[str], list[dict]]:
+        endpoint = f"{self.base}/rest/v1/articles?select=id,external_url,video_url,cover_url,title&order=published_at.desc&limit=500"
         _, rows = http_json(endpoint, headers=self.headers)
         urls: set[str] = set()
         titles: list[str] = []
-        for r in rows or []:
+        row_list: list[dict] = list(rows or [])
+        for r in row_list:
             for k in ("external_url", "video_url"):
                 val = (r.get(k) or "").strip().split("#")[0].rstrip("/")
                 if val:
@@ -529,7 +555,13 @@ class SupabaseAdmin:
             t = (r.get("title") or "").strip()
             if t:
                 titles.append(t)
-        return urls, titles
+        return urls, titles, row_list
+
+    def update_article_cover(self, article_id: str, new_cover_url: str) -> None:
+        endpoint = f"{self.base}/rest/v1/articles?id=eq.{urllib.parse.quote(article_id)}"
+        hdrs = dict(self.headers)
+        hdrs["Prefer"] = "return=minimal"
+        http_json(endpoint, method="PATCH", headers=hdrs, payload={"cover_url": new_cover_url})
 
     def get_default_author_id(self) -> str | None:
         env_id = os.environ.get("ARTICLE_AUTHOR_ID", "").strip()
@@ -769,7 +801,12 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
 
         # STEP 1: 元ページから本文・OGPを深く取得
         page = fetch_page_details(item["url"])
-        cover_url = item["thumbnail"] or page.get("image", "")
+        yt_id = extract_youtube_id(item["url"])
+        today_tag = datetime.datetime.now(JST).strftime("%Y%m%d")
+        if yt_id:
+            cover_url = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg?v={today_tag}"
+        else:
+            cover_url = page.get("image", "") or item["thumbnail"]
         summary = item["summary"] or page.get("description", "")
         full_text = page.get("full_text", "")
         source_body = full_text if len(full_text) > len(summary) else summary
@@ -952,9 +989,64 @@ def notify_discord(webhook_url: str, created_items: list[dict], portal_url: str)
         print(f"[WARN] Discord notification failed: {e}")
 
 
+def refresh_existing_thumbnails(cfg: dict, sb: SupabaseAdmin | None, existing_rows: list[dict], candidates: list[dict], dry_run: bool) -> int:
+    """すでに記事化されているアーカイブ・外部連携記事のサムネイルが更新されていた場合に自動追従してDBを更新する"""
+    if not existing_rows:
+        return 0
+
+    rss_thumb_by_url: dict[str, str] = {}
+    for it in candidates:
+        u = (it.get("url") or "").split("#")[0].rstrip("/")
+        if u and it.get("thumbnail"):
+            rss_thumb_by_url[u] = it["thumbnail"]
+
+    max_check = int(cfg.get("thumbnail_refresh_limit", 30))
+    today_tag = datetime.datetime.now(JST).strftime("%Y%m%d")
+    updated = 0
+    checked_ext = 0
+
+    for row in existing_rows:
+        art_id = row.get("id")
+        if not art_id:
+            continue
+        cur_cover = (row.get("cover_url") or "").strip()
+        # Supabase Storageに直接アップロードした独自画像は上書きしない
+        if "/storage/v1/object/public/" in cur_cover:
+            continue
+
+        video_url = (row.get("video_url") or "").strip()
+        ext_url = (row.get("external_url") or "").strip()
+        yt_id = extract_youtube_id(video_url) or extract_youtube_id(cur_cover)
+
+        next_cover = ""
+        if yt_id:
+            next_cover = f"https://i.ytimg.com/vi/{yt_id}/hqdefault.jpg?v={today_tag}"
+        elif ext_url and ext_url.startswith("http"):
+            norm_ext = ext_url.split("#")[0].rstrip("/")
+            if checked_ext < max_check or norm_ext in rss_thumb_by_url:
+                checked_ext += 1
+                page = fetch_page_details(ext_url)
+                next_cover = page.get("image") or rss_thumb_by_url.get(norm_ext, "")
+
+        if next_cover and next_cover.startswith("https://") and next_cover != cur_cover:
+            if dry_run:
+                print(f"[DRY-RUN] Refresh thumbnail: {row.get('title', '')[:35]} -> {next_cover}")
+                updated += 1
+            elif sb:
+                try:
+                    sb.update_article_cover(art_id, next_cover)
+                    print(f"[OK] Updated thumbnail: {row.get('title', '')[:35]} -> {next_cover}")
+                    updated += 1
+                except Exception as e:
+                    print(f"[WARN] Failed to update thumbnail for {art_id}: {e}")
+
+    print(f"[INFO] Existing article thumbnails refreshed: {updated}")
+    return updated
+
+
 def main():
     parser = argparse.ArgumentParser(description="VR THEATER PORTAL Auto Article Collector (Textbook Deep Edition)")
-    parser.add_argument("--mode", choices=["individual", "roundup", "both"], default="individual")
+    parser.add_argument("--mode", choices=["individual", "roundup", "both", "refresh-thumbs"], default="individual")
     parser.add_argument("--config", default=str(Path(__file__).with_name("sources.json")))
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -970,7 +1062,7 @@ def main():
     discord_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
     portal_url = os.environ.get("PORTAL_URL", "https://metatheatervr.github.io/").strip()
 
-    if not gemini_key:
+    if args.mode != "refresh-thumbs" and not gemini_key:
         print("[ERROR] GEMINI_API_KEY is not set.", file=sys.stderr)
         sys.exit(1)
     if not args.dry_run and (not sb_url or not sb_key):
@@ -978,7 +1070,7 @@ def main():
         sys.exit(1)
 
     sb = SupabaseAdmin(sb_url, sb_key) if (sb_url and sb_key) else None
-    existing_urls, existing_titles = sb.get_existing_articles_meta() if sb else (set(), [])
+    existing_urls, existing_titles, existing_rows = sb.get_existing_articles_meta() if sb else (set(), [], [])
     author_id = sb.get_default_author_id() if sb else None
 
     lookback = max(
@@ -986,6 +1078,12 @@ def main():
         int(cfg.get("lookback_days_roundup", 7)),
     )
     candidates = collect_candidates(cfg, lookback)
+
+    # 既存記事のサムネイル更新チェックを自動実行
+    refresh_existing_thumbnails(cfg, sb, existing_rows, candidates, args.dry_run)
+    if args.mode == "refresh-thumbs":
+        print("[DONE] Mode=refresh-thumbs completed.")
+        return
 
     created_all = []
     if args.mode in ("individual", "both"):
