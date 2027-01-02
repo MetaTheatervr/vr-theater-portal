@@ -3074,8 +3074,10 @@
       const is_featured = isAdminUser()
         ? Boolean(document.getElementById("art-featured")?.checked)
         : Boolean(editing?.is_featured);
-      const is_published = document.getElementById("art-published").checked;
-
+    const is_published = document.getElementById("art-published").checked;
+      // ▼ この2行を追加
+      const rawPublishedAt = document.getElementById("art-published-at")?.value || "";
+      const published_at = rawPublishedAt ? `${rawPublishedAt}:00+09:00` : (editing?.published_at || new Date().toISOString());
       if (cover_url && !/^https:\/\//i.test(cover_url)) {
         showToast("アイキャッチ画像URLは https:// から始まるURLを指定してください。", true);
         return;
@@ -3090,7 +3092,7 @@
       btn.disabled = true;
 
       const payload = {
-        title, category, author_name, cover_url, video_url, related_play_id, excerpt, body, is_featured, is_published
+        title, category, author_name, cover_url, video_url, related_play_id, excerpt, body, is_featured, is_published, published_at
       };
 
       let err = null;
@@ -3253,6 +3255,8 @@
         const coverVal = editing?.cover_url || "";
         const coverPreview = safeImageUrl(coverVal);
         const videoVal = editing?.video_url || "";
+        // ▼ この1行を追加
+        const pubDateVal = editing?.published_at ? toJstDatetimeLocal(editing.published_at) : toJstDatetimeLocal(new Date().toISOString());
         const defaultAuthorName = isAdminUser()
           ? "VR THEATER 編集部"
           : (state.profile?.vrchat_display_name || "ゲストライター");
@@ -3325,9 +3329,9 @@
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-black text-black mb-1">タイトル（必須）</label>
-                  <input id="art-title" type="text" required value="${esc(editing?.title || "")}" placeholder="例: VR演劇の今がわかるラジオ 第45回｜ゲスト：唐 辛子さん、冷凍みかんさん"
+              <div class="md:col-span-2">
+                  <label class="block text-xs font-black text-black mb-1">📅 公開日時・放送日時（日本時間 JST・一覧の並び順に反映）</label>
+                  <input id="art-published-at" type="datetime-local" value="${esc(pubDateVal)}"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
                 </div>
 
