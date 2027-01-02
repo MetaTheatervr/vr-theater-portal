@@ -623,7 +623,7 @@ def main():
         cfg = json.load(f)
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    gemini_model = os.environ.get("gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+    gemini_model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     sb_url = os.environ.get("SUPABASE_URL", "").strip()
     sb_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
     discord_url = os.environ.get("DISCORD_WEBHOOK_URL", "").strip()
