@@ -159,28 +159,20 @@
       <!-- 4. 下部テキストの視認性だけを保つグラデーション -->
       <div class="absolute inset-0 z-[8] bg-gradient-to-t from-zinc-950/95 via-zinc-950/20 to-transparent pointer-events-none"></div>
 
-      <!-- 左上：一般社団法人メタシアター ロゴ（法人サイト https://metatheatervr.org/ へ遷移） -->
-      <a
-        id="corporate-logo-link-hero"
-        href="https://metatheatervr.org/"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="一般社団法人メタシアター 公式サイトを開く"
-        class="absolute top-3.5 left-3.5 sm:top-5 sm:left-6 z-20 inline-flex items-center gap-2.5 bg-white/95 hover:bg-[#FFE600] text-black border-2 border-black px-3 sm:px-3.5 py-1.5 shadow-[3px_3px_0px_#FFE600] transition"
+      <!-- 左上：VR THEATER ポータルロゴ（トップへ戻る） -->
+      <button
+        type="button"
+        onclick="switchView('home')"
+        title="VR THEATER トップへ"
+        class="absolute top-3.5 left-3.5 sm:top-5 sm:left-6 z-20 inline-flex items-center gap-2 bg-zinc-950/90 hover:bg-black text-white border-2 border-white/80 hover:border-[#FFE600] px-3 sm:px-3.5 py-1.5 shadow-[3px_3px_0px_#FFE600] backdrop-blur transition group"
       >
-        <img
-          id="corporate-logo-hero"
-          src="./logo.png"
-          alt="一般社団法人メタシアター"
-          onload="this.classList.remove('hidden'); document.getElementById('corporate-logo-hero-fallback')?.classList.add('hidden');"
-          onerror="this.classList.add('hidden'); document.getElementById('corporate-logo-hero-fallback')?.classList.remove('hidden');"
-          class="hidden h-6 sm:h-8 w-auto object-contain"
-        />
-        <span id="corporate-logo-hero-fallback" class="inline-flex items-center gap-2">
-          <span class="font-display italic font-black text-xs sm:text-base tracking-tight text-black">METATHEATER</span>
-          <span class="text-[9px] sm:text-[10px] font-black bg-black text-[#FFE600] px-1.5 py-0.5 whitespace-nowrap">法人サイト ↗</span>
+        <span class="font-display italic font-black text-sm sm:text-lg tracking-tight text-white group-hover:text-[#FFE600] transition">
+          VR THEATER
         </span>
-      </a>
+        <span class="text-[9px] sm:text-[10px] font-display font-black bg-[#FFE600] text-black px-1.5 py-0.5 uppercase tracking-wider whitespace-nowrap">
+          CULTURE &amp; TICKET
+        </span>
+      </button>
 
       <!-- 右上：主催・運営管理（権限保有時のみ表示） / ログイン / 動画一時停止 -->
       <div class="absolute top-3.5 right-3.5 sm:top-5 sm:right-6 z-20 flex items-center gap-1.5 sm:gap-2">
@@ -266,32 +258,14 @@
   <div id="discover-anchor" class="sticky top-0 z-40">
     <div id="subpage-brand-bar" class="hidden bg-zinc-950 text-white border-b-2 border-black px-3 sm:px-4 py-2">
       <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 sm:gap-3">
-          <a
-            id="corporate-logo-link-sub"
-            href="https://metatheatervr.org/"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="一般社団法人メタシアター 公式サイトを開く"
-            class="inline-flex items-center gap-2 bg-white hover:bg-[#FFE600] text-black border border-black px-2.5 py-1 transition"
-          >
-            <img
-              id="corporate-logo-sub"
-              src="./logo.png"
-              alt="一般社団法人メタシアター"
-              onload="this.classList.remove('hidden'); document.getElementById('corporate-logo-sub-fallback')?.classList.add('hidden');"
-              onerror="this.classList.add('hidden'); document.getElementById('corporate-logo-sub-fallback')?.classList.remove('hidden');"
-              class="hidden h-5 w-auto object-contain"
-            />
-            <span id="corporate-logo-sub-fallback" class="inline-flex items-center gap-1.5">
-              <span class="font-display italic font-black text-xs tracking-tight text-black">METATHEATER</span>
-              <span class="text-[9px] font-black bg-black text-[#FFE600] px-1 py-0.2">法人サイト ↗</span>
-            </span>
-          </a>
-          <button type="button" onclick="switchView('home')" class="text-[11px] sm:text-xs font-display italic font-black text-zinc-300 hover:text-[#FFE600] transition">
-            VR THEATER PORTAL
-          </button>
-        </div>
+        <button type="button" onclick="switchView('home')" class="text-left inline-flex items-center gap-2 group">
+          <span class="font-display italic font-black text-base sm:text-xl tracking-tight text-white group-hover:text-[#FFE600] transition">
+            VR THEATER
+          </span>
+          <span class="text-[9px] sm:text-[10px] font-display font-black bg-[#FFE600] text-black px-1.5 sm:px-2 py-0.5 uppercase tracking-wider">
+            CULTURE &amp; TICKET
+          </span>
+        </button>
 
         <div class="flex items-center gap-1.5 sm:gap-2">
           <button
@@ -452,9 +426,15 @@
           </h2>
           <p class="text-xs font-bold text-zinc-600 mt-1.5">『VR演劇の今がわかるラジオ』などの配信アーカイブ（Video）、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
         </div>
-        <button type="button" onclick="switchView('home')" class="self-start sm:self-auto text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-4 py-2 transition">
-          ← PLAYS / 公演へ
-        </button>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button type="button" id="mag-admin-shortcut-btn" onclick="state.adminTab = 'articles'; switchView('admin');"
+            class="hidden text-xs font-black bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-3.5 py-2 transition">
+            AI下書き確認・記事管理を開く →
+          </button>
+          <button type="button" onclick="switchView('home')" class="text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-4 py-2 transition">
+            ← PLAYS/公演 へ
+          </button>
+        </div>
       </div>
 
       <div class="flex flex-col sm:flex-row gap-3">
@@ -535,19 +515,13 @@
   <!-- ================= エレクトリックブルー・フッター ================= -->
   <footer class="bg-[#001AFF] text-white border-t-2 border-black mt-14 sm:mt-16">
     <div class="max-w-6xl mx-auto px-4 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-      <div class="space-y-2.5">
+      <div class="space-y-2">
         <p class="font-display italic font-black text-3xl tracking-tight text-white">VR THEATER</p>
         <p class="text-xs text-blue-100 font-medium leading-relaxed">
           VRChat・clusterの演劇・ライブカルチャーと観客をつなぐチケット＆カルチャーメディアポータル。
         </p>
-        <div class="pt-1">
-          <a id="footer-corporate-link" href="https://metatheatervr.org/" target="_blank" rel="noopener noreferrer"
-            class="inline-flex items-center gap-2 bg-white text-black hover:bg-[#FFE600] border-2 border-black px-3 py-1.5 text-xs font-black transition">
-            <span>一般社団法人メタシアター 法人サイト ↗</span>
-          </a>
-        </div>
         <p class="text-[11px] text-blue-200/80 pt-1">
-          ※当サイトはVRChat Inc. およびクラスター株式会社とは一切関係ありません。
+          ※当サイトはコミュニティ運営の非公式ファンポータルであり、VRChat Inc. およびクラスター株式会社とは一切関係ありません。
         </p>
       </div>
 
@@ -650,11 +624,7 @@
     // 2. ファーストビュー背景動画（GitHubに hero.mp4 を置くか、https://...mp4 のURLを指定）
     const HERO_VIDEO_URL = "./hero.mp4";
 
-    // 3. 一般社団法人メタシアター 法人サイトURL ＆ ロゴ画像（GitHubに logo.png を置くと自動表示）
-    const CORPORATE_SITE_URL = "https://metatheatervr.org/";
-    const CORPORATE_LOGO_URL = "./logo.png";
-
-    // 4. 運営連絡先・違反通報窓口
+    // 3. 運営連絡先・違反通報窓口
     const CONTACT_LINK = "https://x.com/";
 
     const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
@@ -762,6 +732,7 @@
       editingPlayId: null,
       editingArticleId: null,
       editingCreatorId: null,
+      adminArticleFilter: "ALL",
       adminFormCredits: [],
       adminPendingCreatorId: null,
       adminCreatorSearch: "",
@@ -1806,6 +1777,8 @@
           switchView("home");
         }
       }
+      const magAdminBtn = document.getElementById("mag-admin-shortcut-btn");
+      if (magAdminBtn) magAdminBtn.classList.toggle("hidden", !canManageArticles());
       syncTopMenuActiveState();
     }
 
@@ -4404,10 +4377,14 @@
           return q;
         };
         articlesPromise = runArtQuery(
-          "id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at, external_url, source_service"
+          "id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at, created_at, external_url, source_service"
         ).then(async (res) => {
           if (res.error) {
-            return runArtQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at");
+            const retry = await runArtQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at, external_url, source_service");
+            if (retry.error) {
+              return runArtQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at");
+            }
+            return retry;
           }
           return res;
         });
@@ -5241,6 +5218,18 @@
       }
     }
 
+    async function reloadAdminArticles() {
+      await loadAdminBaseData();
+      renderAdmin();
+      const draftCnt = state.adminArticles.filter(a => !a.is_published).length;
+      showToast(`記事一覧を更新しました（未公開の下書き ${draftCnt}件 / 全 ${state.adminArticles.length}件）。`);
+    }
+
+    function setAdminArticleFilter(filterKey) {
+      state.adminArticleFilter = filterKey;
+      renderAdmin();
+    }
+
     // 記事・Videoアーカイブの入稿・更新・公開切替・削除（運営者 ＆ 指定ライター共通）
     async function saveAdminArticle(e) {
       e.preventDefault();
@@ -5521,8 +5510,72 @@
           </div>
         ` : "";
 
+        const draftArticles = [...state.adminArticles]
+          .filter(a => !a.is_published)
+          .sort((a, b) => new Date(b.created_at || b.published_at || 0).getTime() - new Date(a.created_at || a.published_at || 0).getTime());
+        const publishedCount = state.adminArticles.length - draftArticles.length;
+        const curArtFilter = state.adminArticleFilter || "ALL";
+        const filteredAdminArticles = state.adminArticles.filter(a => {
+          if (curArtFilter === "DRAFT") return !a.is_published;
+          if (curArtFilter === "PUBLISHED") return Boolean(a.is_published);
+          return true;
+        });
+
+        const aiDraftBoxHtml = `
+          <div class="pop-card bg-[#66F2FF]/25 p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-black pb-3">
+              <div>
+                <p class="font-display font-black text-[10px] tracking-widest uppercase text-[#001AFF]">AI AUTO CURATION // GITHUB ACTIONS PIPELINE</p>
+                <h3 class="text-base sm:text-lg font-black text-black mt-0.5">
+                  <span class="marker-cyan">AI自動収集・未公開の下書きボックス（${draftArticles.length}件）</span>
+                </h3>
+                <p class="text-xs font-medium text-zinc-700 mt-1">
+                  毎日 08:00（個別解説記事）と日曜 09:00（週次まとめ記事）に GitHub Actions が自動収集・執筆した下書きがここに届きます。内容を確認して「公開する」を押すと MAGAZINE/記事 に掲載されます。
+                </p>
+              </div>
+              <button type="button" onclick="reloadAdminArticles()"
+                class="self-start sm:self-auto bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2.5 border-2 border-black whitespace-nowrap transition">
+                下書きを再読み込み
+              </button>
+            </div>
+
+            ${draftArticles.length === 0 ? `
+              <div class="bg-white/90 border-2 border-black p-4 text-xs font-bold text-zinc-600 leading-relaxed">
+                現在、公開待ちの下書き記事はありません（公開中：${publishedCount}件）。GitHub の「Actions」タブから「Auto Collect VR Theater Articles」を実行すると、新しいAI解説記事の下書きがここに追加されます。
+              </div>
+            ` : `
+              <div class="space-y-2.5">
+                ${draftArticles.map(a => {
+                  const cat = getArticleCategoryMeta(a.category);
+                  const hasYt = Boolean(extractYouTubeId(a.video_url));
+                  return `
+                    <div class="bg-white border-2 border-black p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="text-[10px] bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">公開待ち下書き</span>
+                          <span class="text-[10px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
+                          ${a.external_url ? `<span class="text-[10px] bg-[#66F2FF] text-black border border-black px-2 py-0.5 font-black">${esc(a.source_service || "外部連携")}</span>` : ""}
+                          ${hasYt ? `<span class="text-[10px] bg-zinc-900 text-[#FFE600] px-2 py-0.5 font-black">YouTube連動</span>` : ""}
+                          <span class="text-[11px] font-bold text-zinc-500">元日付: ${esc(formatShortDate(a.published_at))} ｜ 著者: ${esc(a.author_name)}</span>
+                        </div>
+                        <h4 class="text-sm font-black text-black leading-snug">${esc(a.title)}</h4>
+                      </div>
+                      <div class="flex flex-wrap gap-1.5 shrink-0">
+                        <button type="button" onclick="openArticlePage('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-[#FFE600] text-black">プレビュー</button>
+                        <button type="button" onclick="startEditArticle('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-zinc-100 text-black">編集</button>
+                        <button type="button" onclick="togglePublishArticle('${esc(a.id)}', true)" class="px-3.5 py-1.5 text-xs font-black border-2 border-black bg-[#00E054] hover:brightness-95 text-black">公開する</button>
+                        <button type="button" onclick="deleteAdminArticle('${esc(a.id)}')" class="px-2.5 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-red-100 text-[#FF2E00]">削除</button>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            `}
+          </div>
+        `;
+
         box.innerHTML = `
           <div class="space-y-8">
+            ${aiDraftBoxHtml}
             ${writerManagerHtml}
 
             <form onsubmit="saveAdminArticle(event)" class="pop-card bg-white p-5 sm:p-6 space-y-5">
@@ -5672,11 +5725,27 @@
             </form>
 
             <div class="space-y-3">
-              <h3 class="text-sm font-black text-black">
-                ${isAdminUser() ? "登録済みの記事・Video一覧" : "あなたが投稿した記事・Video一覧"}（${state.adminArticles.length}件）
-              </h3>
-              ${state.adminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ投稿がありません。上のフォームから作成できます。</div>` :
-                state.adminArticles.map(a => {
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-sm font-black text-black">
+                  ${isAdminUser() ? "登録済みの記事・Video一覧" : "あなたが投稿した記事・Video一覧"}（表示 ${filteredAdminArticles.length} / 全 ${state.adminArticles.length}件）
+                </h3>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setAdminArticleFilter('ALL')"
+                    class="px-3 py-1 text-[11px] font-black border-2 border-black ${curArtFilter === 'ALL' ? 'bg-black text-[#FFE600]' : 'bg-white text-black hover:bg-[#FFE600]'}">
+                    すべて (${state.adminArticles.length})
+                  </button>
+                  <button type="button" onclick="setAdminArticleFilter('DRAFT')"
+                    class="px-3 py-1 text-[11px] font-black border-2 border-black ${curArtFilter === 'DRAFT' ? 'bg-black text-[#FFE600]' : 'bg-white text-black hover:bg-[#FFE600]'}">
+                    下書きのみ (${draftArticles.length})
+                  </button>
+                  <button type="button" onclick="setAdminArticleFilter('PUBLISHED')"
+                    class="px-3 py-1 text-[11px] font-black border-2 border-black ${curArtFilter === 'PUBLISHED' ? 'bg-black text-[#FFE600]' : 'bg-white text-black hover:bg-[#FFE600]'}">
+                    公開中 (${publishedCount})
+                  </button>
+                </div>
+              </div>
+              ${filteredAdminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">条件に一致する記事がありません。</div>` :
+                filteredAdminArticles.map(a => {
                   const cat = getArticleCategoryMeta(a.category);
                   const hasYt = Boolean(extractYouTubeId(a.video_url));
                   return `
@@ -6892,17 +6961,6 @@
     // 初期起動
     async function init() {
       document.getElementById("footer-contact-link").href = safeExternalUrl(CONTACT_LINK);
-      const corpUrl = safeExternalUrl(CORPORATE_SITE_URL);
-      ["corporate-logo-link-hero", "corporate-logo-link-sub", "footer-corporate-link"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.href = corpUrl;
-      });
-      if (CORPORATE_LOGO_URL) {
-        ["corporate-logo-hero", "corporate-logo-sub"].forEach(id => {
-          const img = document.getElementById(id);
-          if (img) img.src = CORPORATE_LOGO_URL;
-        });
-      }
       const calImg = document.getElementById("monthly-calendar-img");
       if (calImg) {
         calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
