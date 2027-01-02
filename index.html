@@ -97,6 +97,13 @@
     .stage-glow {
       animation: stagePulse 9s ease-in-out infinite;
     }
+    @keyframes heroFlyerFlow {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .hero-flyer-flow {
+      animation: heroFlyerFlow 48s linear infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#FFE600] selection:text-black">
@@ -166,7 +173,12 @@
         playsinline
         class="hidden absolute inset-0 w-full h-full object-cover opacity-70"
       ></video>
-
+<!-- 登録済み公演フライヤーのランダム背景ストリーム -->
+      <div id="hero-flyer-backdrop" aria-hidden="true" class="hidden absolute inset-0 pointer-events-none overflow-hidden opacity-35">
+        <div class="w-full h-full -rotate-2 scale-110 flex items-center">
+          <div id="hero-flyer-track" class="hero-flyer-flow flex items-center gap-4 h-full w-max"></div>
+        </div>
+      </div>
       <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-zinc-950/30 pointer-events-none"></div>
 
       <button
@@ -295,11 +307,11 @@
           </a>
         </div>
 
-        <div class="pop-card bg-white p-2 sm:p-3">
-          <button type="button" onclick="openCalendarZoom()" class="block w-full group relative overflow-hidden border-2 border-black bg-zinc-950">
+        <div class="pop-card bg-white p-3 sm:p-5 flex justify-center" style="background-image: radial-gradient(#d4d4d8 1px, transparent 1px); background-size: 16px 16px;">
+          <button type="button" onclick="openCalendarZoom()" class="inline-block max-w-full group relative overflow-hidden border-2 border-black bg-white shadow-[4px_4px_0px_#111]">
             <img id="monthly-calendar-img" src="./calendar.png" alt="今月のVR演劇カレンダー（Wonder Note）"
               onerror="document.getElementById('monthly-calendar-section').classList.add('hidden')"
-              class="w-full h-auto max-h-[560px] object-contain mx-auto group-hover:scale-[1.01] transition duration-300" />
+              class="block max-w-full max-h-[580px] w-auto h-auto object-contain group-hover:scale-[1.01] transition duration-300" />
             <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[11px] font-black px-3 py-1">
               🔍 タップして拡大表示
             </span>
@@ -926,7 +938,41 @@
 
     function updateHeroSpotlight() {
       if (!state.plays || state.plays.length === 0) return;
+function renderHeroFlyerBackdrop() {
+      const wrap = document.getElementById("hero-flyer-backdrop");
+      const track = document.getElementById("hero-flyer-track");
+      if (!wrap || !track) return;
 
+      const posters = state.plays
+        .map(p => ({ title: p.title, url: safeImageUrl(p.poster_url) }))
+        .filter(p => p.url);
+
+      if (posters.length === 0) {
+        wrap.classList.add("hidden");
+        return;
+      }
+
+      // ページを開くたびにランダム順にシャッフル
+      for (let i = posters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [posters[i], posters[j]] = [posters[j], posters[i]];
+      }
+
+      // 公演数が少なくても途切れないよう最低8枚分に拡張して2周繋げる
+      const base = [];
+      while (base.length < Math.max(8, posters.length)) {
+        base.push(...posters);
+      }
+      const loopItems = [...base, ...base];
+
+      track.innerHTML = loopItems.map(item => `
+        <div class="h-[78%] aspect-[3/4] shrink-0 border-2 border-white/25 bg-zinc-900 shadow-2xl overflow-hidden">
+          <img src="${esc(item.url)}" alt="" loading="lazy" class="w-full h-full object-cover" />
+        </div>
+      `).join("");
+
+      wrap.classList.remove("hidden");
+    }
       const top = document.getElementById("marquee-top");
       if (top) {
         const items = state.plays.slice(0, 8).map(p =>
@@ -1496,8 +1542,11 @@
       });
       document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
 
-      if (view !== "article") {
+   if (view !== "article") {
         state.currentArticleId = null;
+        // ▼ この2行を追加（記事・動画プレイヤーをDOMから完全破棄して音声を即停止）
+        const artBox = document.getElementById("article-page-container");
+        if (artBox) artBox.innerHTML = "";
         if (!state.currentModalPlayId) {
           document.title = DEFAULT_TITLE;
           if (!opts.skipHistory && prevView === "article") {
