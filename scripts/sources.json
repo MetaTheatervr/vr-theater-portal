@@ -3,11 +3,10 @@
   "lookback_days_individual": 7,
   "lookback_days_roundup": 7,
   "auto_publish": false,
-  "author_name_individual": "VR THEATER 編集部（自動収集）",
-  "author_name_roundup": "VR THEATER 編集部",
+  "author_name_individual": "VR THEATER PORTAL",
+  "author_name_roundup": "VR THEATER PORTAL",
   "note_hashtags": [
     "VR演劇",
-    "VRChat演劇",
     "メタバース演劇"
   ],
   "youtube_channel_ids": [],
