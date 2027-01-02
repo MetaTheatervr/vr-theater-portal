@@ -335,6 +335,20 @@
           </button>
         </div>
       </div>
+      <!-- パーソナライズ・関係者レコメンドセクション -->
+      <div id="home-recommended-section" class="hidden space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p id="home-recommended-sub" class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">PERSONALIZED PICKS // BASED ON YOUR ACTIVITY</p>
+            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
+              <span class="marker-cyan">RECOMMENDED FOR YOU // あなたへのおすすめ</span>
+            </h2>
+          </div>
+          <span class="text-[11px] sm:text-xs font-bold text-zinc-500">フォロー・予約公演の関係者・気になる履歴から自動提案</span>
+        </div>
+        <div id="home-recommended-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5"></div>
+      </div>
+
       <div class="space-y-4 sm:space-y-5">
         <div class="space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -407,6 +421,11 @@
       <div id="article-page-container"></div>
     </section>
 
+    <!-- ================= 人物プロフィールページ（独立フルページ遷移） ================= -->
+    <section id="view-creator" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
+      <div id="creator-page-container"></div>
+    </section>
+
     <!-- ================= 合言葉式・匿名掲示板画面 ================= -->
     <section id="view-board" class="hidden max-w-2xl mx-auto space-y-6">
       <button type="button" onclick="switchView('home')" class="inline-flex items-center gap-1 text-xs font-black bg-white border-2 border-black px-3.5 py-1.5 hover:bg-[#FFE600] transition">
@@ -425,6 +444,7 @@
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="switchMyTab('tickets')" id="tab-tickets" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-black text-white">予約済みチケット</button>
           <button type="button" onclick="switchMyTab('favorites')" id="tab-favorites" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">気になる公演</button>
+          <button type="button" onclick="switchMyTab('follows')" id="tab-follows" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">フォロー中の人物</button>
           <button type="button" onclick="switchMyTab('vrc')" id="tab-vrc" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">VRChat本人確認 / 主催者登録</button>
           <button type="button" onclick="signOut()" id="logout-btn" class="hidden px-3 py-2 text-xs font-black border-2 border-black bg-zinc-200 text-black hover:bg-red-200">ログアウト</button>
         </div>
@@ -447,6 +467,7 @@
           <button type="button" onclick="switchAdminTab('tickets')" id="admin-tab-tickets" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">チケット・メール管理</button>
           <button type="button" onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">掲示板モデレーション</button>
           <button type="button" onclick="switchAdminTab('articles')" id="admin-tab-articles" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">記事・Video管理</button>
+          <button type="button" onclick="switchAdminTab('creators')" id="admin-tab-creators" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">人物・クレジット管理</button>
           <button type="button" onclick="switchAdminTab('verifications')" id="admin-tab-verifications" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">本人確認リクエスト</button>
         </div>
       </div>
@@ -627,14 +648,27 @@
       }
     };
 
+    const CREDIT_ROLES = {
+      cast: { label: "出演", badge: "bg-black text-[#FFE600]" },
+      director: { label: "演出", badge: "bg-[#FF3EA5] text-white" },
+      writer: { label: "脚本", badge: "bg-[#001AFF] text-white" },
+      music: { label: "音楽", badge: "bg-[#00E054] text-black" },
+      world: { label: "ワールド制作", badge: "bg-[#66F2FF] text-black" },
+      staff: { label: "スタッフ", badge: "bg-zinc-200 text-black" },
+      other: { label: "その他", badge: "bg-white text-black" }
+    };
+
     const state = {
       user: null,
       profile: null,
       plays: [],
       articles: [],
+      creators: [],
+      playCredits: [],
       playContacts: {},
       favorites: [],
       tickets: [],
+      followedCreators: [],
       currentView: "home",
       selectedGenre: "すべて",
       selectedArticleCategory: "ALL",
@@ -643,6 +677,9 @@
       currentModalPlayId: null,
       currentArticleId: null,
       articleReturnView: "magazine",
+      currentCreatorId: null,
+      creatorReturnView: "home",
+      justBookedPlayId: null,
       boardSecrets: {},
       boardPosts: {},
       myTab: "tickets",
@@ -658,6 +695,10 @@
       adminVerifyRequests: [],
       editingPlayId: null,
       editingArticleId: null,
+      editingCreatorId: null,
+      adminFormCredits: [],
+      adminPendingCreatorId: null,
+      adminCreatorSearch: "",
       adminSelectedPlayId: "",
       adminTickets: [],
       adminShowCancelled: false,
@@ -670,6 +711,7 @@
     const ERROR_MESSAGES = {
       NOT_AUTHENTICATED: "ログインが必要です。",
       FORBIDDEN: "この操作を行う権限がありません。",
+      INVALID_REQUEST: "入力内容を確認してください。",
       INVALID_EMAIL: "メールアドレスを入力してください。",
       USER_NOT_FOUND: "そのメールアドレスで登録されたアカウントが見つかりません。先にサイトで新規登録してもらってください。",
       PROFILE_NOT_FOUND: "対象ユーザーのプロフィールが見つかりません。",
@@ -1078,11 +1120,20 @@
       return url.toString();
     }
 
+    function getCreatorShareUrl(creatorId) {
+      const url = new URL(window.location.href);
+      url.search = "";
+      url.hash = "";
+      url.searchParams.set("creator", creatorId);
+      return url.toString();
+    }
+
     function syncUrlParam(key, value, usePush = false) {
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("play");
         url.searchParams.delete("article");
+        url.searchParams.delete("creator");
         if (key && value) url.searchParams.set(key, value);
         if (usePush) {
           window.history.pushState({ key, value, view: state.currentView }, "", url.toString());
@@ -1130,6 +1181,25 @@
       const shareUrl = getArticleShareUrl(articleId);
       const cat = getArticleCategoryMeta(art.category).label;
       const text = `[${cat}] ${art.title} | VR THEATER PORTAL\n#VR演劇 #VRChat`;
+      window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer");
+    }
+
+    async function copyCreatorShareLink(creatorId, event) {
+      if (event) event.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(getCreatorShareUrl(creatorId));
+        showToast("この人物ページのURLをコピーしました。");
+      } catch (_) {
+        showToast("URLのコピーに失敗しました。", true);
+      }
+    }
+
+    function shareCreatorOnX(creatorId, event) {
+      if (event) event.stopPropagation();
+      const c = state.creators.find(cr => cr.id === creatorId);
+      if (!c) return;
+      const shareUrl = getCreatorShareUrl(creatorId);
+      const text = `${c.display_name} さんの参加公演・プロフィール | VR THEATER PORTAL\n#VR演劇`;
       window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer");
     }
 
@@ -1205,6 +1275,7 @@
         tickets: canManagePlays(),
         moderation: canManagePlays(),
         articles: canManageArticles(),
+        creators: isAdminUser(),
         verifications: isAdminUser()
       };
 
@@ -1263,8 +1334,8 @@
         if (isAdminUser()) {
           adminBtn.textContent = "運営・主催管理";
           heading.innerHTML = `<span class="marker-yellow">PORTAL ADMIN STUDIO</span>`;
-          badge.textContent = "SITE ADMIN（全公演・記事/Video・ライター指定・本人確認）";
-          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE/Video管理・指定ライターの追加を行えます。";
+          badge.textContent = "SITE ADMIN（全公演・記事/Video・人物DB・本人確認）";
+          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE/Video管理・人物マスタ統合・本人確認を行えます。";
         } else if (isOrganizerUser() && isWriterUser()) {
           adminBtn.textContent = "主催・記事管理";
           heading.innerHTML = `<span class="marker-yellow">CREATOR &amp; WRITER STUDIO</span>`;
@@ -1367,6 +1438,36 @@
       }
     }
 
+    async function loadCreatorsAndCredits() {
+      if (!sb) {
+        state.creators = [];
+        state.playCredits = [];
+        return;
+      }
+      const [cRes, crRes] = await Promise.all([
+        sb.from("creators")
+          .select("id, display_name, aliases, x_handle, vrchat_user_id, cluster_id, bio, avatar_url, user_id, created_by, created_at")
+          .order("display_name", { ascending: true }),
+        sb.from("play_credits")
+          .select("id, play_id, creator_id, role_category, role_label, sort_order")
+          .order("sort_order", { ascending: true })
+      ]);
+      if (!cRes.error) {
+        state.creators = (cRes.data || []).map(c => ({
+          ...c,
+          aliases: Array.isArray(c.aliases) ? c.aliases : [],
+          x_handle: c.x_handle || "",
+          vrchat_user_id: c.vrchat_user_id || "",
+          cluster_id: c.cluster_id || "",
+          bio: c.bio || "",
+          avatar_url: c.avatar_url || ""
+        }));
+      }
+      if (!crRes.error) {
+        state.playCredits = crRes.data || [];
+      }
+    }
+
     async function loadVisiblePlayContacts() {
       if (!sb) return;
       const { data } = await sb
@@ -1382,11 +1483,12 @@
         state.profile = null;
         state.favorites = [];
         state.tickets = [];
+        state.followedCreators = [];
         updateHeaderUI();
         return;
       }
 
-      const [profRes, favRes, tktRes] = await Promise.all([
+      const [profRes, favRes, tktRes, folRes] = await Promise.all([
         sb.from("profiles")
           .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, verify_requested, verified_at, is_admin, is_writer, is_organizer, is_organizer_banned")
           .eq("id", state.user.id)
@@ -1396,12 +1498,14 @@
           .select("id, play_id, ticket_code, vrc_display_name, status, role_assigned, checked_in, created_at")
           .eq("user_id", state.user.id)
           .in("status", ["RESERVED", "PAID"])
-          .order("created_at", { ascending: false })
+          .order("created_at", { ascending: false }),
+        sb.from("creator_follows").select("creator_id").eq("user_id", state.user.id)
       ]);
 
       state.profile = profRes.data || null;
       state.favorites = (favRes.data || []).map(r => r.play_id);
       state.tickets = tktRes.data || [];
+      state.followedCreators = !folRes.error ? (folRes.data || []).map(r => r.creator_id) : [];
       if (!opts.skipContacts) await loadVisiblePlayContacts();
       updateHeaderUI();
     }
@@ -1410,14 +1514,17 @@
       await Promise.all([
         loadPlays({ skipContacts: true, skipRender: true }),
         loadArticles({ skipRender: true }),
+        loadCreatorsAndCredits(),
         loadUserData({ skipContacts: true })
       ]);
       await loadVisiblePlayContacts();
       updateHeaderUI();
+      renderRecommendedPlays();
       renderPlays();
       renderHomeArticles();
       if (state.currentView === "magazine") renderMagazineView();
       if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
+      if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
       if (state.currentView === "mypage") renderMyPage();
       if (state.currentView === "board") renderBoard();
       if (state.currentView === "admin" && canAccessOrganizerPanel()) {
@@ -1566,7 +1673,9 @@
           state.user = data.user;
           await loadUserData();
           closeAuthModal();
+          renderRecommendedPlays();
           renderPlays();
+          if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
           if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
           if (state.currentView === "mypage") renderMyPage();
           if (state.currentView === "board") renderBoard();
@@ -1578,7 +1687,9 @@
             state.user = data.user;
             await loadUserData();
             closeAuthModal();
+            renderRecommendedPlays();
             renderPlays();
+            if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
             if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
             if (state.currentView === "mypage") renderMyPage();
             showToast("アカウントを作成してログインしました！");
@@ -1602,13 +1713,16 @@
       state.profile = null;
       state.favorites = [];
       state.tickets = [];
+      state.followedCreators = [];
       state.adminPlays = [];
       state.adminArticles = [];
       state.adminWriters = [];
       state.adminSecrets = {};
       state.adminContacts = {};
       updateHeaderUI();
+      renderRecommendedPlays();
       renderPlays();
+      if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
       if (state.currentView === "mypage") renderMyPage();
       if (state.currentView === "board") renderBoard();
       showToast("ログアウトしました。");
@@ -1624,8 +1738,8 @@
       const prevView = state.currentView;
       state.currentView = view;
 
-      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+        document.getElementById("view-" + v)?.classList.toggle("hidden", v !== view);
       });
       document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
       const heroVideo = document.getElementById("hero-video");
@@ -1634,24 +1748,27 @@
         else heroVideo.pause?.();
       }
 
-   if (view !== "article") {
+      if (view !== "article") {
         state.currentArticleId = null;
-        // ▼ この2行を追加（記事・動画プレイヤーをDOMから完全破棄して音声を即停止）
         const artBox = document.getElementById("article-page-container");
         if (artBox) artBox.innerHTML = "";
-        if (!state.currentModalPlayId) {
-          document.title = DEFAULT_TITLE;
-          if (!opts.skipHistory && prevView === "article") {
-            syncUrlParam(null, null, true);
-          } else if (!opts.skipHistory) {
-            syncUrlParam(null, null, false);
-          }
+      }
+      if (view !== "creator") {
+        state.currentCreatorId = null;
+      }
+      if (view !== "article" && view !== "creator" && !state.currentModalPlayId) {
+        document.title = DEFAULT_TITLE;
+        if (!opts.skipHistory && (prevView === "article" || prevView === "creator")) {
+          syncUrlParam(null, null, true);
+        } else if (!opts.skipHistory) {
+          syncUrlParam(null, null, false);
         }
       }
 
-      if (view === "home") { renderPlays(); renderHomeArticles(); }
+      if (view === "home") { renderRecommendedPlays(); renderPlays(); renderHomeArticles(); }
       if (view === "magazine") { renderArticleCategories(); renderMagazineView(); }
       if (view === "article") { renderArticlePage(); }
+      if (view === "creator") { renderCreatorPage(); }
       if (view === "mypage") renderMyPage();
       if (view === "admin") {
         syncAdminTabButtonClasses();
@@ -1714,9 +1831,515 @@
         state.favorites.push(playId);
         showToast("気になる公演に追加しました。");
       }
+      renderRecommendedPlays();
       renderPlays();
       if (state.currentView === "mypage") renderMyPage();
     }
+
+    // =========================================================================
+    // 人物マスタ・フォロー・人物ページ・関係者レコメンドエンジン
+    // =========================================================================
+    function getCreditRoleMeta(roleCat) {
+      return CREDIT_ROLES[roleCat] || CREDIT_ROLES.other;
+    }
+
+    function normalizeXHandle(raw) {
+      const s = String(raw || "").trim().replace(/^https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)\//i, "").replace(/^@+/, "").split(/[/?#]/)[0];
+      return s.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 30);
+    }
+
+    function normalizeSearchKey(str) {
+      return String(str || "").toLowerCase().replace(/[\s　・._\-]/g, "");
+    }
+
+    function getCreatorById(creatorId) {
+      return state.creators.find(c => c.id === creatorId) || null;
+    }
+
+    function getPlayCreditsDetailed(playId) {
+      return state.playCredits
+        .filter(cr => cr.play_id === playId)
+        .map(cr => ({ ...cr, creator: getCreatorById(cr.creator_id) }))
+        .filter(cr => cr.creator);
+    }
+
+    function getRecentViewedGenres() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem("vtp_recent_genres") || "[]");
+        return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function recordViewedGenre(genre) {
+      if (!genre) return;
+      try {
+        const list = getRecentViewedGenres().filter(g => g !== genre);
+        list.unshift(genre);
+        localStorage.setItem("vtp_recent_genres", JSON.stringify(list.slice(0, 6)));
+      } catch (_) {}
+    }
+
+    function getRecommendedPlays(opts = {}) {
+      const { excludePlayId = null, limit = 4, focusPlayId = null, minScore = 20 } = opts;
+      const nowMs = Date.now() - 2 * 3600 * 1000;
+      const bookedPlayIds = new Set(state.tickets.map(t => t.play_id));
+      const favPlayIds = new Set(state.favorites);
+      const followedSet = new Set(state.followedCreators);
+
+      const bookedCreatorSource = new Map();
+      const bookedTroupes = new Set();
+      const favTroupes = new Set();
+      const favCreatorIds = new Set();
+      const preferredGenres = new Map();
+      const preferredPlatforms = new Map();
+
+      state.tickets.forEach(t => {
+        const pl = state.plays.find(p => p.id === t.play_id) || state.adminPlays.find(p => p.id === t.play_id);
+        if (!pl) return;
+        if (pl.troupe) bookedTroupes.add(pl.troupe);
+        if (pl.genre) preferredGenres.set(pl.genre, (preferredGenres.get(pl.genre) || 0) + 2);
+        const pf = pl.platform || "vrchat";
+        preferredPlatforms.set(pf, (preferredPlatforms.get(pf) || 0) + 2);
+        getPlayCreditsDetailed(pl.id).forEach(cr => {
+          if (!bookedCreatorSource.has(cr.creator_id)) {
+            bookedCreatorSource.set(cr.creator_id, {
+              playTitle: pl.title,
+              creatorName: cr.creator.display_name
+            });
+          }
+        });
+      });
+
+      state.favorites.forEach(pid => {
+        const pl = state.plays.find(p => p.id === pid);
+        if (!pl) return;
+        if (pl.troupe) favTroupes.add(pl.troupe);
+        if (pl.genre) preferredGenres.set(pl.genre, (preferredGenres.get(pl.genre) || 0) + 1);
+        const pf = pl.platform || "vrchat";
+        preferredPlatforms.set(pf, (preferredPlatforms.get(pf) || 0) + 1);
+        getPlayCreditsDetailed(pl.id).forEach(cr => favCreatorIds.add(cr.creator_id));
+      });
+
+      getRecentViewedGenres().forEach((g, idx) => {
+        preferredGenres.set(g, (preferredGenres.get(g) || 0) + (idx < 2 ? 1.2 : 0.6));
+      });
+
+      let focusPlay = null;
+      const focusCreatorIds = new Map();
+      if (focusPlayId) {
+        focusPlay = state.plays.find(p => p.id === focusPlayId) || state.adminPlays.find(p => p.id === focusPlayId);
+        getPlayCreditsDetailed(focusPlayId).forEach(cr => {
+          focusCreatorIds.set(cr.creator_id, cr.creator.display_name);
+        });
+      }
+
+      const scored = [];
+      for (const play of state.plays) {
+        if (play.id === excludePlayId) continue;
+        if (bookedPlayIds.has(play.id)) continue;
+        const eventMs = new Date(play.event_date).getTime();
+        if (!Number.isNaN(eventMs) && eventMs < nowMs) continue;
+
+        const credits = getPlayCreditsDetailed(play.id);
+        let score = 0;
+        let topReason = "";
+        let topReasonWeight = -1;
+
+        const setReason = (weight, text) => {
+          if (weight > topReasonWeight) {
+            topReasonWeight = weight;
+            topReason = text;
+          }
+        };
+
+        if (focusPlay) {
+          for (const cr of credits) {
+            if (focusCreatorIds.has(cr.creator_id)) {
+              score += 100;
+              setReason(100, `「${focusPlay.title}」の ${cr.creator.display_name} さんが参加`);
+              break;
+            }
+          }
+          if (focusPlay.troupe && play.troupe === focusPlay.troupe) {
+            score += 40;
+            setReason(40, `同じ劇団（${play.troupe}）の別公演`);
+          }
+          if (focusPlay.genre && play.genre === focusPlay.genre) {
+            score += 22;
+            setReason(22, `同じジャンル（${play.genre}）のおすすめ`);
+          }
+        }
+
+        for (const cr of credits) {
+          if (followedSet.has(cr.creator_id)) {
+            score += 80;
+            setReason(80, `フォロー中の ${cr.creator.display_name} さんが参加`);
+            break;
+          }
+        }
+
+        for (const cr of credits) {
+          if (bookedCreatorSource.has(cr.creator_id)) {
+            const src = bookedCreatorSource.get(cr.creator_id);
+            score += 60;
+            setReason(60, `「${src.playTitle}」の ${src.creatorName} さんが参加`);
+            break;
+          }
+        }
+
+        if (play.troupe && bookedTroupes.has(play.troupe)) {
+          score += 45;
+          setReason(45, `予約したことのある ${play.troupe} の公演`);
+        }
+
+        let matchedFavCreator = null;
+        for (const cr of credits) {
+          if (favCreatorIds.has(cr.creator_id)) {
+            matchedFavCreator = cr.creator.display_name;
+            break;
+          }
+        }
+        if (matchedFavCreator) {
+          score += 32;
+          setReason(32, `気になる公演の関係者 ${matchedFavCreator} さんが参加`);
+        } else if (play.troupe && favTroupes.has(play.troupe) && !favPlayIds.has(play.id)) {
+          score += 30;
+          setReason(30, `気になる登録した劇団（${play.troupe}）の公演`);
+        }
+
+        if (play.genre && preferredGenres.has(play.genre)) {
+          score += 20;
+          setReason(20, `よくチェックしている「${play.genre}」作品`);
+        }
+
+        const pf = play.platform || "vrchat";
+        if (preferredPlatforms.has(pf)) {
+          score += 10;
+        }
+
+        if (!Number.isNaN(eventMs) && eventMs - Date.now() <= 14 * 24 * 3600 * 1000) {
+          score += 5;
+        }
+
+        if (score >= minScore && topReason) {
+          scored.push({ play, score, reason: topReason });
+        }
+      }
+
+      scored.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return new Date(a.play.event_date).getTime() - new Date(b.play.event_date).getTime();
+      });
+
+      return scored.slice(0, limit);
+    }
+
+    function renderRecommendedPlays() {
+      const section = document.getElementById("home-recommended-section");
+      const grid = document.getElementById("home-recommended-grid");
+      if (!section || !grid) return;
+
+      const recs = getRecommendedPlays({ limit: 4, minScore: 20 });
+      if (recs.length === 0) {
+        section.classList.add("hidden");
+        grid.innerHTML = "";
+        return;
+      }
+
+      section.classList.remove("hidden");
+      grid.innerHTML = recs.map(({ play: p, reason }) => {
+        const poster = safeImageUrl(p.poster_url);
+        const accent = genreBgColor(p.genre);
+        const st = getBookingState(p);
+        return `
+          <article onclick="openPlayModal('${esc(p.id)}')"
+            class="pop-card bg-white flex flex-col justify-between overflow-hidden cursor-pointer group">
+            <div class="bg-black text-[#FFE600] px-2.5 py-1.5 text-[10px] sm:text-[11px] font-black leading-snug border-b-2 border-black line-clamp-2">
+              ${esc(reason)}
+            </div>
+            <div class="p-3 flex gap-3 items-start flex-1">
+              <div style="background-color: ${poster ? "#111111" : accent};"
+                class="w-16 sm:w-20 aspect-[3/4] shrink-0 border-2 border-black overflow-hidden flex items-center justify-center">
+                ${poster ? `
+                  <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy" decoding="async" class="w-full h-full object-cover" />
+                ` : `
+                  <span class="text-[9px] font-display font-black text-black px-1 text-center leading-tight line-clamp-3">${esc(p.genre)}</span>
+                `}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex flex-wrap items-center gap-1">
+                  ${renderPlatformBadge(p.platform)}
+                  <span class="text-[9px] bg-zinc-900 text-white px-1.5 py-0.5 font-black leading-none">${esc(p.genre)}</span>
+                </div>
+                <h3 class="text-xs sm:text-sm font-black text-black leading-snug line-clamp-2">
+                  <span class="group-hover:bg-[#FFE600] transition">${esc(p.title)}</span>
+                </h3>
+                <p class="text-[10px] font-bold text-[#001AFF] line-clamp-1">${esc(p.troupe)}</p>
+                <p class="text-[10px] font-black text-zinc-600 pt-0.5">${esc(formatCardDate(p.event_date))}</p>
+                <p class="text-[10px] font-black ${st.cls}">${esc(st.label)}</p>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function toggleFollowCreator(creatorId, event) {
+      if (event) event.stopPropagation();
+      if (!state.user) {
+        openAuthModal("人物をフォローして新作公演のおすすめを受け取るにはログインしてください。");
+        return;
+      }
+      const exists = state.followedCreators.includes(creatorId);
+      if (exists) {
+        const { error } = await sb.from("creator_follows")
+          .delete()
+          .eq("user_id", state.user.id)
+          .eq("creator_id", creatorId);
+        if (error) { showToast("フォロー解除に失敗しました：" + error.message, true); return; }
+        state.followedCreators = state.followedCreators.filter(id => id !== creatorId);
+        showToast("フォローを解除しました。");
+      } else {
+        const { error } = await sb.from("creator_follows")
+          .insert({ user_id: state.user.id, creator_id: creatorId });
+        if (error) { showToast("フォロー登録に失敗しました：" + error.message, true); return; }
+        state.followedCreators.push(creatorId);
+        showToast("フォローしました。参加公演がおすすめに表示されます。");
+      }
+      renderRecommendedPlays();
+      if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
+      if (state.currentView === "mypage") renderMyPage();
+      if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
+    }
+
+    function openCreatorPage(creatorId, opts = { pushHistory: true }) {
+      const creator = getCreatorById(creatorId);
+      if (!creator) {
+        showToast("指定された人物データが見つかりませんでした。", true);
+        switchView("home");
+        return;
+      }
+
+      if (state.currentModalPlayId) {
+        state.currentModalPlayId = null;
+        document.getElementById("play-modal")?.classList.add("hidden");
+        syncBodyScrollLock();
+      }
+
+      if (state.currentView !== "creator") {
+        state.creatorReturnView = ["home", "magazine", "mypage", "admin"].includes(state.currentView)
+          ? state.currentView
+          : "home";
+      }
+
+      state.currentCreatorId = creatorId;
+      state.currentView = "creator";
+      document.title = `${creator.display_name} | VR THEATER PORTAL`;
+
+      if (opts.pushHistory !== false) {
+        syncUrlParam("creator", creatorId, true);
+      }
+
+      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+        document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "creator");
+      });
+      document.getElementById("hero-section").classList.add("hidden");
+      const heroVideo = document.getElementById("hero-video");
+      if (heroVideo && !heroVideo.classList.contains("hidden")) heroVideo.pause?.();
+
+      renderCreatorPage();
+      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
+    }
+
+    function renderCreatorPage() {
+      const container = document.getElementById("creator-page-container");
+      if (!container) return;
+
+      const creator = getCreatorById(state.currentCreatorId);
+      if (!creator) {
+        container.innerHTML = `
+          <div class="pop-card bg-white p-10 text-center space-y-4">
+            <p class="text-sm font-black text-zinc-600">人物データを読み込めませんでした。</p>
+            <button type="button" onclick="switchView('home')" class="bg-[#FFE600] border-2 border-black px-5 py-2 text-xs font-black text-black">
+              ← PLAYS / 公演へ戻る
+            </button>
+          </div>`;
+        return;
+      }
+
+      const isFollowing = state.followedCreators.includes(creator.id);
+      const avatar = safeImageUrl(creator.avatar_url);
+      const xHandle = normalizeXHandle(creator.x_handle);
+      const returnLabel = state.creatorReturnView === "mypage"
+        ? "← MY PAGE へ戻る"
+        : state.creatorReturnView === "admin"
+        ? "← 管理画面へ戻る"
+        : "← PLAYS / 公演へ戻る";
+
+      const playMap = new Map();
+      const allPlays = [...state.plays];
+      state.adminPlays.forEach(ap => {
+        if (!allPlays.some(p => p.id === ap.id)) allPlays.push(ap);
+      });
+
+      state.playCredits
+        .filter(cr => cr.creator_id === creator.id)
+        .forEach(cr => {
+          const play = allPlays.find(p => p.id === cr.play_id);
+          if (!play || (!play.is_published && !isAdminUser())) return;
+          if (!playMap.has(play.id)) {
+            playMap.set(play.id, { play, roles: [] });
+          }
+          playMap.get(play.id).roles.push({
+            category: cr.role_category,
+            label: cr.role_label
+          });
+        });
+
+      const nowMs = Date.now() - 2 * 3600 * 1000;
+      const entries = Array.from(playMap.values());
+      const upcoming = entries
+        .filter(e => new Date(e.play.event_date).getTime() >= nowMs)
+        .sort((a, b) => new Date(a.play.event_date).getTime() - new Date(b.play.event_date).getTime());
+      const past = entries
+        .filter(e => new Date(e.play.event_date).getTime() < nowMs)
+        .sort((a, b) => new Date(b.play.event_date).getTime() - new Date(a.play.event_date).getTime());
+
+      const renderEntryCard = ({ play, roles }) => {
+        const poster = safeImageUrl(play.poster_url);
+        const st = getBookingState(play);
+        return `
+          <div onclick="openPlayModal('${esc(play.id)}')" class="pop-card bg-white p-4 flex gap-4 items-start cursor-pointer group">
+            ${poster ? `
+              <img src="${esc(poster)}" alt="${esc(play.title)}" loading="lazy" decoding="async"
+                class="w-16 sm:w-20 aspect-[3/4] object-cover border-2 border-black shrink-0 bg-zinc-950" />
+            ` : `
+              <div class="w-16 sm:w-20 aspect-[3/4] border-2 border-black shrink-0 bg-[#FFE600] flex items-center justify-center p-1 text-center text-[10px] font-black text-black">
+                ${esc(play.genre)}
+              </div>
+            `}
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${renderPlatformBadge(play.platform)}
+                <span class="text-[10px] bg-zinc-900 text-white px-1.5 py-0.5 font-black">${esc(play.genre)}</span>
+                ${roles.map(r => {
+                  const rm = getCreditRoleMeta(r.category);
+                  return `<span class="text-[10px] ${rm.badge} border border-black px-1.5 py-0.5 font-black">${esc(rm.label)}${r.label ? `：${esc(r.label)}` : ""}</span>`;
+                }).join("")}
+              </div>
+              <h3 class="text-sm sm:text-base font-black text-black leading-snug">
+                <span class="group-hover:bg-[#FFE600] transition">${esc(play.title)}</span>
+              </h3>
+              <p class="text-xs font-bold text-[#001AFF]">${esc(play.troupe)}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-black">
+                <span class="text-zinc-600">${esc(formatDate(play.event_date))} 開演</span>
+                <span class="${st.cls}">${esc(st.label)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      container.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="switchView('${esc(state.creatorReturnView)}')"
+            class="inline-flex items-center gap-1 text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2 transition">
+            ${esc(returnLabel)}
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copyCreatorShareLink('${esc(creator.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1.5 text-xs font-black transition">
+              URLコピー
+            </button>
+            <button type="button" onclick="shareCreatorOnX('${esc(creator.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-3 py-1.5 text-xs font-black transition">
+              X でシェア ↗
+            </button>
+          </div>
+        </div>
+
+        <div class="pop-card bg-white p-5 sm:p-8 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div class="flex items-start gap-4">
+              ${avatar ? `
+                <img src="${esc(avatar)}" alt="${esc(creator.display_name)}" decoding="async"
+                  class="w-16 h-16 sm:w-20 sm:h-20 object-cover border-2 border-black shrink-0 bg-zinc-100" />
+              ` : `
+                <div class="w-16 h-16 sm:w-20 sm:h-20 border-2 border-black shrink-0 bg-[#FFE600] flex items-center justify-center font-display font-black text-2xl text-black select-none">
+                  ${esc(creator.display_name.slice(0, 1).toUpperCase())}
+                </div>
+              `}
+              <div class="space-y-1.5">
+                <p class="font-display font-black text-[10px] tracking-widest uppercase text-[#001AFF]">CREATOR / CAST PROFILE</p>
+                <h1 class="text-2xl sm:text-3xl font-black text-black leading-tight">
+                  <span class="marker-yellow">${esc(creator.display_name)}</span>
+                </h1>
+                ${creator.aliases.length > 0 ? `
+                  <p class="text-xs font-bold text-zinc-500">別名義・旧名義：${esc(creator.aliases.join(" / "))}</p>
+                ` : ""}
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                  ${xHandle ? `
+                    <a href="https://x.com/${esc(xHandle)}" target="_blank" rel="noopener noreferrer"
+                      class="text-[11px] bg-black hover:bg-[#001AFF] text-white px-2.5 py-1 font-black transition">
+                      X: @${esc(xHandle)} ↗
+                    </a>
+                  ` : ""}
+                  ${creator.vrchat_user_id ? `
+                    <a href="https://vrchat.com/home/user/${esc(creator.vrchat_user_id)}" target="_blank" rel="noopener noreferrer"
+                      class="text-[11px] bg-[#001AFF] hover:brightness-110 text-white border border-black px-2.5 py-1 font-black transition">
+                      VRChatプロフィール ↗
+                    </a>
+                  ` : ""}
+                  ${creator.cluster_id ? `
+                    <span class="text-[11px] bg-[#FF3EA5] text-white border border-black px-2.5 py-1 font-black">
+                      cluster: ${esc(creator.cluster_id)}
+                    </span>
+                  ` : ""}
+                </div>
+              </div>
+            </div>
+
+            <button type="button" onclick="toggleFollowCreator('${esc(creator.id)}')"
+              class="px-5 py-2.5 text-xs sm:text-sm font-black border-2 border-black whitespace-nowrap shadow-[3px_3px_0px_#111] transition ${
+                isFollowing ? "bg-[#FF3EA5] text-black hover:bg-pink-300" : "bg-[#FFE600] text-black hover:bg-black hover:text-[#FFE600]"
+              }">
+              ${isFollowing ? "フォロー中（解除する）" : "この人物をフォローする"}
+            </button>
+          </div>
+
+          ${creator.bio ? `
+            <p class="text-sm font-medium text-zinc-800 leading-relaxed whitespace-pre-wrap border-t-2 border-dashed border-zinc-300 pt-4">${esc(creator.bio)}</p>
+          ` : ""}
+        </div>
+
+        <div class="space-y-4">
+          <h2 class="font-display font-black text-lg sm:text-xl text-black">
+            <span class="marker-cyan">UPCOMING // 今後の参加予定公演（${upcoming.length}件）</span>
+          </h2>
+          ${upcoming.length === 0 ? `
+            <div class="bg-white border-2 border-black p-6 text-xs font-bold text-zinc-500">
+              現在公開されている今後の参加予定公演はありません。フォローしておくと新作が登録された際にトップ画面でおすすめ表示されます。
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${upcoming.map(renderEntryCard).join("")}
+            </div>
+          `}
+        </div>
+
+        ${past.length > 0 ? `
+          <div class="space-y-4">
+            <h2 class="font-display font-black text-lg sm:text-xl text-black">
+              <span class="marker-yellow">ARCHIVE // 過去の参加作品（${past.length}件）</span>
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${past.map(renderEntryCard).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
     // =========================================================================
     // 公演一覧描画：縦長フライヤーカード（VRChat / cluster・団体別返信先対応）
     // =========================================================================
@@ -1773,11 +2396,17 @@
       const filtered = state.plays.filter(p => {
         const matchGenre = state.selectedGenre === "すべて" || p.genre === state.selectedGenre;
         const matchFav = !state.favOnly || state.favorites.includes(p.id);
+        const matchCredit = q && getPlayCreditsDetailed(p.id).some(cr =>
+          cr.creator.display_name.toLowerCase().includes(q)
+          || cr.creator.aliases.some(al => al.toLowerCase().includes(q))
+          || (cr.role_label || "").toLowerCase().includes(q)
+        );
         const matchQuery = !q
           || p.title.toLowerCase().includes(q)
           || p.troupe.toLowerCase().includes(q)
           || p.description.toLowerCase().includes(q)
-          || (p.platform || "vrchat").toLowerCase().includes(q);
+          || (p.platform || "vrchat").toLowerCase().includes(q)
+          || matchCredit;
         return matchGenre && matchFav && matchQuery;
       });
 
@@ -1813,7 +2442,7 @@
                 class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
             ` : `
               <div class="p-3 sm:p-4 h-full w-full flex flex-col justify-between text-left select-none">
-                <div class="pr-16">
+                <div class="pr-8">
                   <span class="inline-block bg-black text-[#FFE600] font-display font-black text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 leading-tight max-w-full truncate">
                     ${esc(p.genre)}
                   </span>
@@ -1829,9 +2458,9 @@
               </div>
             `}
 
-            <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる公演"
-              class="absolute top-2 right-2 z-20 px-2 py-0.5 border-2 border-black text-[10px] font-black whitespace-nowrap transition ${isFav ? "bg-[#FF3EA5] text-black" : "bg-white/95 hover:bg-[#FFE600] text-black"}">
-              ${isFav ? "気になる済" : "気になる"}
+            <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる公演" aria-label="気になる公演"
+              class="absolute top-2 right-2 z-20 w-7 h-7 bg-white/95 hover:bg-[#FFE600] border-2 border-black flex items-center justify-center text-xs font-black transition ${isFav ? "text-[#FF2E00]" : "text-black"}">
+              ${isFav ? "♥&#xFE0E;" : "♡"}
             </button>
 
             ${alreadyBooked ? `
@@ -1926,8 +2555,8 @@
         syncUrlParam("article", articleId, true);
       }
 
-      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== "article");
+      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+        document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "article");
       });
       document.getElementById("hero-section").classList.add("hidden");
 
@@ -2400,8 +3029,11 @@
         await loadVisiblePlayContacts();
       }
 
+      recordViewedGenre(play.genre);
       const alreadyBooked = state.tickets.some(t => t.play_id === play.id);
-      const recs = state.plays.filter(p => p.genre === play.genre && p.id !== play.id).slice(0, 2);
+      const credits = getPlayCreditsDetailed(play.id);
+      const justBooked = state.justBookedPlayId === play.id;
+      const recs = getRecommendedPlays({ excludePlayId: play.id, focusPlayId: play.id, limit: 4, minScore: 20 });
       const relatedArticles = state.articles.filter(a => a.related_play_id === play.id);
       const poster = safeImageUrl(play.poster_url);
       const entryMeta = getPublicEntryMeta(play.entry_type, play.platform);
@@ -2444,6 +3076,34 @@
 
           <p class="text-sm text-zinc-800 font-medium leading-relaxed whitespace-pre-wrap">${esc(play.description)}</p>
 
+          ${credits.length > 0 ? `
+            <div class="bg-zinc-50 border-2 border-black p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-black/20 pb-2">
+                <h3 class="text-xs font-display font-black uppercase tracking-wider text-black">CAST &amp; STAFF // 出演・スタッフ</h3>
+                <span class="text-[11px] font-bold text-zinc-500">名前をクリックすると他の参加公演・プロフィールを開けます</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${credits.map(cr => {
+                  const rm = getCreditRoleMeta(cr.role_category);
+                  const isFol = state.followedCreators.includes(cr.creator_id);
+                  return `
+                    <div class="inline-flex items-stretch border-2 border-black bg-white">
+                      <button type="button" onclick="openCreatorPage('${esc(cr.creator_id)}')"
+                        class="px-2.5 py-1.5 text-left hover:bg-[#FFE600] transition flex items-center gap-1.5">
+                        <span class="text-[10px] ${rm.badge} border border-black px-1.5 py-0.5 font-black leading-none">${esc(rm.label)}</span>
+                        <span class="text-xs font-black text-black">${esc(cr.creator.display_name)}</span>
+                        ${cr.role_label ? `<span class="text-[10px] font-bold text-zinc-600">(${esc(cr.role_label)})</span>` : ""}
+                      </button>
+                      <button type="button" onclick="toggleFollowCreator('${esc(cr.creator_id)}', event)" title="この人物をフォロー"
+                        class="px-2 text-[10px] font-black border-l-2 border-black transition ${isFol ? "bg-[#FF3EA5] text-black" : "bg-zinc-100 hover:bg-black hover:text-white text-black"}">
+                        ${isFol ? "フォロー中" : "+フォロー"}
+                      </button>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+          ` : ""}
+
           ${buildEntryGuideHtml(play, alreadyBooked)}
 
           ${relatedArticles.length > 0 ? `
@@ -2459,15 +3119,20 @@
             </div>
           ` : ""}
 
-          <div class="border-t-2 border-black pt-4">
-            <h4 class="text-xs font-black text-black mb-3">RELATED SHOWS //（同じ「${esc(play.genre)}」のおすすめ）</h4>
-            ${recs.length === 0 ? `<p class="text-xs font-bold text-zinc-500">同じジャンルの他公演は現在準備中です。</p>` : `
+          <div class="border-t-2 border-black pt-4 ${justBooked ? "bg-[#FFE600]/25 border-2 p-4" : ""}">
+            <h4 class="text-xs font-black text-black mb-3">
+              ${justBooked
+                ? "NEXT SHOW // ご予約ありがとうございます。関係者・関連作品のおすすめ公演"
+                : "RELATED SHOWS // この公演の関係者・関連作品のおすすめ"}
+            </h4>
+            ${recs.length === 0 ? `<p class="text-xs font-bold text-zinc-500">関連する今後の他公演は現在準備中です。</p>` : `
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${recs.map(r => `
-                  <button type="button" onclick="openPlayModal('${esc(r.id)}')" class="text-left bg-white hover:bg-[#FFE600] border-2 border-black p-3 transition">
-                    <p class="text-[11px] text-[#001AFF] font-black">${esc(r.troupe)}</p>
-                    <p class="text-sm font-black text-black mt-0.5 line-clamp-1">${esc(r.title)}</p>
-                    <p class="text-[11px] font-bold text-zinc-600 mt-1">${esc(formatCardDate(r.event_date))}</p>
+                ${recs.map(({ play: r, reason }) => `
+                  <button type="button" onclick="openPlayModal('${esc(r.id)}')" class="text-left bg-white hover:bg-[#FFE600] border-2 border-black p-3 transition space-y-1">
+                    <p class="text-[10px] bg-black text-[#FFE600] px-1.5 py-0.5 font-black inline-block max-w-full truncate">${esc(reason)}</p>
+                    <p class="text-[11px] text-[#001AFF] font-black pt-0.5">${esc(r.troupe)}</p>
+                    <p class="text-sm font-black text-black line-clamp-1">${esc(r.title)}</p>
+                    <p class="text-[11px] font-bold text-zinc-600">${esc(formatCardDate(r.event_date))}</p>
                   </button>
                 `).join("")}
               </div>
@@ -2481,16 +3146,22 @@
 
     function closePlayModal() {
       state.currentModalPlayId = null;
+      state.justBookedPlayId = null;
       document.getElementById("play-modal").classList.add("hidden");
       syncBodyScrollLock();
       if (state.currentView === "article" && state.currentArticleId) {
         const art = state.articles.find(a => a.id === state.currentArticleId) || state.adminArticles.find(a => a.id === state.currentArticleId);
         document.title = art ? `${art.title} | VR THEATER MAGAZINE` : DEFAULT_TITLE;
         syncUrlParam("article", state.currentArticleId, false);
+      } else if (state.currentView === "creator" && state.currentCreatorId) {
+        const cr = getCreatorById(state.currentCreatorId);
+        document.title = cr ? `${cr.display_name} | VR THEATER PORTAL` : DEFAULT_TITLE;
+        syncUrlParam("creator", state.currentCreatorId, false);
       } else {
         document.title = DEFAULT_TITLE;
         syncUrlParam(null, null, false);
       }
+      if (state.currentView === "home") renderRecommendedPlays();
     }
 
     async function reserveTicket(e, playId) {
@@ -2529,6 +3200,7 @@
         }
       }
 
+      state.justBookedPlayId = playId;
       showToast(`チケット予約完了（${data.ticket_code || ""}） ${mailNote}`);
       await refreshAll();
       openPlayModal(playId);
@@ -2701,7 +3373,7 @@
     // マイページ描画
     function switchMyTab(tab) {
       state.myTab = tab;
-      ["tickets", "favorites", "vrc"].forEach(t => {
+      ["tickets", "favorites", "follows", "vrc"].forEach(t => {
         document.getElementById("tab-" + t).className = (t === tab)
           ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-black text-white"
           : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]";
@@ -2864,6 +3536,28 @@
             </div>
           `;
         }).join("") + `</div>`;
+
+        const myRecs = getRecommendedPlays({ limit: 4, minScore: 45 });
+        if (myRecs.length > 0) {
+          box.innerHTML += `
+            <div class="mt-8 pt-6 border-t-2 border-black space-y-4">
+              <div>
+                <p class="font-display font-black text-[10px] tracking-widest uppercase text-[#001AFF]">RECOMMENDED FROM YOUR TICKETS</p>
+                <h3 class="text-base sm:text-lg font-black text-black mt-0.5"><span class="marker-cyan">予約した公演の関係者・劇団の別公演</span></h3>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${myRecs.map(({ play: r, reason }) => `
+                  <div onclick="openPlayModal('${esc(r.id)}')" class="pop-card bg-white p-4 cursor-pointer group space-y-1.5">
+                    <p class="text-[10px] bg-black text-[#FFE600] px-2 py-0.5 font-black inline-block max-w-full truncate">${esc(reason)}</p>
+                    <h4 class="text-sm sm:text-base font-black text-black group-hover:bg-[#FFE600] inline-block transition">${esc(r.title)}</h4>
+                    <p class="text-xs font-bold text-[#001AFF]">${esc(r.troupe)}</p>
+                    <p class="text-[11px] font-bold text-zinc-600">${esc(formatCardDate(r.event_date))} 開演 ｜ ${esc(getBookingState(r).label)}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `;
+        }
         return;
       }
 
@@ -2888,6 +3582,86 @@
         `).join("") + `</div>`;
         return;
       }
+      if (state.myTab === "follows") {
+        const followedList = state.followedCreators
+          .map(cid => getCreatorById(cid))
+          .filter(Boolean);
+
+        if (followedList.length === 0) {
+          box.innerHTML = `
+            <div class="bg-white border-2 border-black p-10 text-center space-y-3">
+              <p class="text-sm font-bold text-zinc-600">フォロー中の役者・スタッフはまだいません。</p>
+              <p class="text-xs font-medium text-zinc-500">公演詳細の「出演・スタッフ」から気になる人物をフォローすると、新作公演がトップ画面でおすすめ表示されます。</p>
+            </div>`;
+          return;
+        }
+
+        const followedSet = new Set(state.followedCreators);
+        const nowMs = Date.now() - 2 * 3600 * 1000;
+        const upcomingMap = new Map();
+        state.playCredits.forEach(cr => {
+          if (!followedSet.has(cr.creator_id)) return;
+          const pl = state.plays.find(p => p.id === cr.play_id);
+          const creator = getCreatorById(cr.creator_id);
+          if (!pl || !creator) return;
+          if (new Date(pl.event_date).getTime() < nowMs) return;
+          if (!upcomingMap.has(pl.id)) upcomingMap.set(pl.id, { play: pl, names: [] });
+          if (!upcomingMap.get(pl.id).names.includes(creator.display_name)) {
+            upcomingMap.get(pl.id).names.push(creator.display_name);
+          }
+        });
+        const upcomingList = Array.from(upcomingMap.values())
+          .sort((a, b) => new Date(a.play.event_date).getTime() - new Date(b.play.event_date).getTime());
+
+        box.innerHTML = `
+          <div class="space-y-8">
+            <div class="space-y-3">
+              <h3 class="text-sm font-black text-black">フォロー中の人物（${followedList.length}名）</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                ${followedList.map(c => {
+                  const xh = normalizeXHandle(c.x_handle);
+                  return `
+                    <div class="pop-card bg-white p-4 flex items-center justify-between gap-3">
+                      <button type="button" onclick="openCreatorPage('${esc(c.id)}')" class="text-left min-w-0 flex-1 group">
+                        <p class="text-sm font-black text-black group-hover:bg-[#FFE600] inline-block transition truncate max-w-full">${esc(c.display_name)}</p>
+                        ${xh ? `<p class="text-[11px] font-bold text-[#001AFF]">@${esc(xh)}</p>` : ""}
+                        ${c.aliases.length > 0 ? `<p class="text-[10px] font-bold text-zinc-500 truncate">別名義: ${esc(c.aliases.join(" / "))}</p>` : ""}
+                      </button>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openCreatorPage('${esc(c.id)}')" class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black px-2.5 py-1.5 text-[11px] font-black transition">
+                          出演作
+                        </button>
+                        <button type="button" onclick="toggleFollowCreator('${esc(c.id)}')" class="bg-white hover:bg-red-100 border-2 border-black text-[#FF2E00] px-2.5 py-1.5 text-[11px] font-black transition">
+                          解除
+                        </button>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="text-sm font-black text-black">フォロー中の人物が参加する今後の公演（${upcomingList.length}件）</h3>
+              ${upcomingList.length === 0 ? `
+                <div class="bg-white border-2 border-black p-6 text-xs font-bold text-zinc-500">現在公開されている今後の参加予定公演はありません。</div>
+              ` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  ${upcomingList.map(({ play: p, names }) => `
+                    <div onclick="openPlayModal('${esc(p.id)}')" class="pop-card bg-white p-4 cursor-pointer group space-y-1.5">
+                      <p class="text-[10px] bg-[#FF3EA5] text-black border border-black px-2 py-0.5 font-black inline-block">参加: ${esc(names.join("・"))}</p>
+                      <h4 class="text-sm sm:text-base font-black text-black group-hover:bg-[#FFE600] inline-block transition">${esc(p.title)}</h4>
+                      <p class="text-xs font-bold text-[#001AFF]">${esc(p.troupe)}</p>
+                      <p class="text-[11px] font-bold text-zinc-600">${esc(formatCardDate(p.event_date))} 開演 ｜ ${esc(getBookingState(p).label)}</p>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       if (state.myTab === "vrc") {
         const p = state.profile || {};
         box.innerHTML = `
@@ -3344,6 +4118,7 @@
       if (state.adminTab === "tickets") await loadAdminTickets();
       if (state.adminTab === "moderation") await loadAdminBoardPosts();
       if (state.adminTab === "articles") await loadAdminBaseData();
+      if (state.adminTab === "creators") await loadCreatorsAndCredits();
       if (state.adminTab === "verifications") await loadAdminVerifyRequests();
       renderAdmin();
     }
@@ -3361,8 +4136,24 @@
       renderAdmin();
     }
 
+    function loadAdminFormCreditsForPlay(playId) {
+      state.adminPendingCreatorId = null;
+      if (!playId) {
+        state.adminFormCredits = [];
+        return;
+      }
+      state.adminFormCredits = getPlayCreditsDetailed(playId).map(cr => ({
+        creator_id: cr.creator_id,
+        display_name: cr.creator.display_name,
+        x_handle: cr.creator.x_handle || "",
+        role_category: cr.role_category || "cast",
+        role_label: cr.role_label || ""
+      }));
+    }
+
     function startEditPlay(playId = null) {
       state.editingPlayId = playId;
+      loadAdminFormCreditsForPlay(playId);
       renderAdmin();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -3371,6 +4162,7 @@
       const src = state.adminPlays.find(p => p.id === playId);
       if (!src) return;
       state.editingPlayId = null;
+      loadAdminFormCreditsForPlay(src.id);
       renderAdmin();
 
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
@@ -3407,6 +4199,366 @@
 
       window.scrollTo({ top: 0, behavior: "smooth" });
       showToast("公演情報をフォームに複製しました（下書き状態）。開演日時を変更して追加してください。");
+    }
+
+
+    // 公演フォーム内：キャスト・スタッフ登録（既存サジェスト付き）
+    function onAdminCreditNameInput() {
+      state.adminPendingCreatorId = null;
+      const badgeEl = document.getElementById("adm-credit-linked-badge");
+      if (badgeEl) badgeEl.classList.add("hidden");
+
+      const inputEl = document.getElementById("adm-credit-name");
+      const box = document.getElementById("adm-credit-suggest");
+      if (!inputEl || !box) return;
+
+      const q = inputEl.value.trim().toLowerCase();
+      if (!q) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
+        return;
+      }
+
+      const normQ = normalizeSearchKey(q);
+      const matches = state.creators.filter(c => {
+        if (c.display_name.toLowerCase().includes(q) || normalizeSearchKey(c.display_name).includes(normQ)) return true;
+        if (c.aliases.some(al => al.toLowerCase().includes(q) || normalizeSearchKey(al).includes(normQ))) return true;
+        if (c.x_handle && c.x_handle.toLowerCase().includes(q.replace(/^@/, ""))) return true;
+        return false;
+      }).slice(0, 6);
+
+      if (matches.length === 0) {
+        box.innerHTML = `<div class="px-3 py-2 text-[11px] font-bold text-zinc-600">既存マスタに一致なし（このまま追加すると新規人物として自動登録されます）</div>`;
+        box.classList.remove("hidden");
+        return;
+      }
+
+      box.innerHTML = matches.map(c => `
+        <button type="button" onclick="selectAdminCreditCandidate('${esc(c.id)}')"
+          class="w-full text-left px-3 py-2 hover:bg-[#FFE600] border-b border-zinc-200 last:border-b-0 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-black text-black">${esc(c.display_name)}</span>
+            ${c.aliases.length > 0 ? `<span class="ml-1.5 text-[10px] font-bold text-zinc-500">(${esc(c.aliases.join(" / "))})</span>` : ""}
+          </div>
+          <span class="text-[10px] font-black text-[#001AFF]">
+            ${c.x_handle ? `@${esc(normalizeXHandle(c.x_handle))}` : "既存人物を選択"}
+          </span>
+        </button>
+      `).join("");
+      box.classList.remove("hidden");
+    }
+
+    function selectAdminCreditCandidate(creatorId) {
+      const c = getCreatorById(creatorId);
+      if (!c) return;
+      state.adminPendingCreatorId = c.id;
+      const nameEl = document.getElementById("adm-credit-name");
+      const xEl = document.getElementById("adm-credit-x");
+      const box = document.getElementById("adm-credit-suggest");
+      const badgeEl = document.getElementById("adm-credit-linked-badge");
+      if (nameEl) nameEl.value = c.display_name;
+      if (xEl) xEl.value = c.x_handle ? normalizeXHandle(c.x_handle) : "";
+      if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
+      if (badgeEl) {
+        badgeEl.textContent = `既存人物に紐づけ：${c.display_name}`;
+        badgeEl.classList.remove("hidden");
+      }
+    }
+
+    function addAdminCreditRow() {
+      const roleCat = document.getElementById("adm-credit-role")?.value || "cast";
+      const nameEl = document.getElementById("adm-credit-name");
+      const xEl = document.getElementById("adm-credit-x");
+      const labelEl = document.getElementById("adm-credit-label");
+      const box = document.getElementById("adm-credit-suggest");
+      const badgeEl = document.getElementById("adm-credit-linked-badge");
+
+      const displayName = (nameEl?.value || "").trim();
+      const xHandle = normalizeXHandle(xEl?.value || "");
+      const roleLabel = (labelEl?.value || "").trim();
+
+      if (!displayName) {
+        showToast("追加する人物名を入力してください。", true);
+        return;
+      }
+
+      let resolvedId = state.adminPendingCreatorId;
+      if (!resolvedId) {
+        const hit = state.creators.find(c =>
+          (xHandle && normalizeXHandle(c.x_handle).toLowerCase() === xHandle.toLowerCase())
+          || c.display_name.trim().toLowerCase() === displayName.toLowerCase()
+        );
+        if (hit) resolvedId = hit.id;
+      }
+
+      const dup = state.adminFormCredits.some(r =>
+        ((resolvedId && r.creator_id === resolvedId) || r.display_name.toLowerCase() === displayName.toLowerCase())
+        && r.role_category === roleCat
+        && r.role_label === roleLabel
+      );
+      if (dup) {
+        showToast("同じ人物・役割のクレジットがすでに追加されています。", true);
+        return;
+      }
+
+      state.adminFormCredits.push({
+        creator_id: resolvedId || null,
+        display_name: displayName,
+        x_handle: xHandle,
+        role_category: roleCat,
+        role_label: roleLabel
+      });
+
+      state.adminPendingCreatorId = null;
+      if (nameEl) nameEl.value = "";
+      if (xEl) xEl.value = "";
+      if (labelEl) labelEl.value = "";
+      if (box) { box.classList.add("hidden"); box.innerHTML = ""; }
+      if (badgeEl) badgeEl.classList.add("hidden");
+
+      renderAdminCreditsList();
+    }
+
+    function moveAdminCreditRow(idx, delta) {
+      const next = idx + delta;
+      if (next < 0 || next >= state.adminFormCredits.length) return;
+      const arr = state.adminFormCredits;
+      [arr[idx], arr[next]] = [arr[next], arr[idx]];
+      renderAdminCreditsList();
+    }
+
+    function removeAdminCreditRow(idx) {
+      state.adminFormCredits.splice(idx, 1);
+      renderAdminCreditsList();
+    }
+
+    function renderAdminCreditsList() {
+      const wrap = document.getElementById("adm-credits-list");
+      if (!wrap) return;
+      if (state.adminFormCredits.length === 0) {
+        wrap.innerHTML = `<p class="text-[11px] font-bold text-zinc-500">まだキャスト・スタッフが登録されていません（任意）。登録すると人物ページ作成と関係者レコメンドが自動で動きます。</p>`;
+        return;
+      }
+      wrap.innerHTML = state.adminFormCredits.map((r, idx) => {
+        const rm = getCreditRoleMeta(r.role_category);
+        return `
+          <div class="bg-white border-2 border-black px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span class="text-[10px] ${rm.badge} border border-black px-1.5 py-0.5 font-black">${esc(rm.label)}</span>
+              <span class="font-black text-black">${esc(r.display_name)}</span>
+              ${r.role_label ? `<span class="text-[11px] font-bold text-zinc-600">(${esc(r.role_label)})</span>` : ""}
+              ${r.x_handle ? `<span class="text-[10px] font-bold text-[#001AFF]">@${esc(r.x_handle)}</span>` : ""}
+              <span class="text-[10px] px-1.5 py-0.2 border border-black font-black ${r.creator_id ? "bg-[#00E054] text-black" : "bg-[#FFE600] text-black"}">
+                ${r.creator_id ? "既存マスタ連携" : "新規人物として作成"}
+              </span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveAdminCreditRow(${idx}, -1)" ${idx === 0 ? "disabled" : ""}
+                class="px-2 py-0.5 text-[10px] font-black border border-black bg-zinc-100 hover:bg-[#FFE600] disabled:opacity-30">上へ</button>
+              <button type="button" onclick="moveAdminCreditRow(${idx}, 1)" ${idx === state.adminFormCredits.length - 1 ? "disabled" : ""}
+                class="px-2 py-0.5 text-[10px] font-black border border-black bg-zinc-100 hover:bg-[#FFE600] disabled:opacity-30">下へ</button>
+              <button type="button" onclick="removeAdminCreditRow(${idx})"
+                class="px-2 py-0.5 text-[10px] font-black border border-black bg-white hover:bg-red-100 text-[#FF2E00]">削除</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // 運営専用：人物マスタ管理（編集・新規作成・重複検出・マージ）
+    function findPossibleDuplicateCreators() {
+      const pairs = [];
+      const seen = new Set();
+      for (let i = 0; i < state.creators.length; i++) {
+        for (let j = i + 1; j < state.creators.length; j++) {
+          const a = state.creators[i];
+          const b = state.creators[j];
+          const key = `${a.id}:${b.id}`;
+          if (seen.has(key)) continue;
+
+          const normA = normalizeSearchKey(a.display_name);
+          const normB = normalizeSearchKey(b.display_name);
+          const xA = normalizeXHandle(a.x_handle).toLowerCase();
+          const xB = normalizeXHandle(b.x_handle).toLowerCase();
+          const aliasMatch = a.aliases.some(al => normalizeSearchKey(al) === normB)
+            || b.aliases.some(al => normalizeSearchKey(al) === normA);
+
+          let reason = "";
+          if (xA && xB && xA === xB) reason = `Xアカウント一致 (@${xA})`;
+          else if (normA && normA === normB) reason = "表示名が一致（表記ゆれ）";
+          else if (aliasMatch) reason = "別名義と一致";
+
+          if (reason) {
+            seen.add(key);
+            pairs.push({ a, b, reason });
+          }
+        }
+      }
+      return pairs;
+    }
+
+    function presetMergeCreators(sourceId, targetId) {
+      const srcEl = document.getElementById("merge-source-id");
+      const tgtEl = document.getElementById("merge-target-id");
+      if (srcEl) srcEl.value = sourceId;
+      if (tgtEl) tgtEl.value = targetId;
+      srcEl?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    async function executeMergeCreators(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+      const sourceId = document.getElementById("merge-source-id")?.value || "";
+      const targetId = document.getElementById("merge-target-id")?.value || "";
+      if (!sourceId || !targetId) {
+        showToast("統合元と統合先の両方の人物を選択してください。", true);
+        return;
+      }
+      if (sourceId === targetId) {
+        showToast("同じ人物同士は統合できません。", true);
+        return;
+      }
+      const src = getCreatorById(sourceId);
+      const tgt = getCreatorById(targetId);
+      if (!confirm(`「${src?.display_name || sourceId}」を「${tgt?.display_name || targetId}」に統合しますか？\n出演クレジット・フォロー・別名義はすべて統合先へ引き継がれ、統合元は削除されます。`)) {
+        return;
+      }
+
+      const btn = document.getElementById("merge-submit-btn");
+      if (btn) { btn.disabled = true; btn.textContent = "統合処理中..."; }
+
+      const { data, error } = await sb.rpc("admin_merge_creators", {
+        p_source_id: sourceId,
+        p_target_id: targetId
+      });
+
+      if (btn) { btn.disabled = false; btn.textContent = "人物データを統合する"; }
+
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "人物の統合に失敗しました。", true);
+        return;
+      }
+
+      if (state.editingCreatorId === sourceId) state.editingCreatorId = null;
+      showToast(`「${src?.display_name}」を「${tgt?.display_name}」へ統合しました。`);
+      await refreshAll();
+    }
+
+    function renderAdminCreatorsList() {
+      const wrap = document.getElementById("admin-creators-list-wrap");
+      const countEl = document.getElementById("admin-creators-count");
+      if (!wrap) return;
+
+      const creditCountMap = new Map();
+      state.playCredits.forEach(cr => {
+        creditCountMap.set(cr.creator_id, (creditCountMap.get(cr.creator_id) || 0) + 1);
+      });
+      const q = (state.adminCreatorSearch || "").trim().toLowerCase();
+      const filteredCreators = state.creators.filter(c => {
+        if (!q) return true;
+        return c.display_name.toLowerCase().includes(q)
+          || c.aliases.some(a => a.toLowerCase().includes(q))
+          || (c.x_handle || "").toLowerCase().includes(q);
+      });
+
+      if (countEl) countEl.textContent = `${filteredCreators.length} / ${state.creators.length}名`;
+
+      if (filteredCreators.length === 0) {
+        wrap.innerHTML = `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">該当する人物データはありません。</div>`;
+        return;
+      }
+
+      wrap.innerHTML = `<div class="space-y-2.5">` + filteredCreators.map(c => {
+        const cnt = creditCountMap.get(c.id) || 0;
+        const xh = normalizeXHandle(c.x_handle);
+        return `
+          <div class="pop-card bg-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-black text-black">${esc(c.display_name)}</span>
+                <span class="text-[10px] bg-black text-[#FFE600] px-2 py-0.5 font-black">参加公演 ${cnt}件</span>
+                ${xh ? `<span class="text-[11px] font-bold text-[#001AFF]">@${esc(xh)}</span>` : ""}
+                ${c.aliases.length > 0 ? `<span class="text-[11px] font-bold text-zinc-500">別名義: ${esc(c.aliases.join(" / "))}</span>` : ""}
+              </div>
+              ${c.bio ? `<p class="text-xs font-medium text-zinc-600 line-clamp-1">${esc(c.bio)}</p>` : ""}
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="openCreatorPage('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#66F2FF] text-black">人物ページ</button>
+              <button type="button" onclick="startEditCreator('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-[#FFE600] text-black">編集</button>
+              <button type="button" onclick="deleteAdminCreator('${esc(c.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-red-100 text-[#FF2E00]">削除</button>
+            </div>
+          </div>`;
+      }).join("") + `</div>`;
+    }
+
+    function startEditCreator(creatorId = null) {
+      state.editingCreatorId = creatorId;
+      renderAdmin();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function saveAdminCreator(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+
+      const display_name = document.getElementById("cr-display-name")?.value.trim() || "";
+      const rawAliases = document.getElementById("cr-aliases")?.value || "";
+      const aliases = rawAliases.split(/[,、\n]/).map(s => s.trim()).filter(s => s && s !== display_name);
+      const x_handle = normalizeXHandle(document.getElementById("cr-x-handle")?.value || "") || null;
+      const vrchat_user_id = document.getElementById("cr-vrc-id")?.value.trim() || null;
+      const cluster_id = document.getElementById("cr-cluster-id")?.value.trim() || null;
+      const avatar_url = document.getElementById("cr-avatar-url")?.value.trim() || "";
+      const bio = document.getElementById("cr-bio")?.value.trim() || "";
+
+      if (!display_name) {
+        showToast("表示名を入力してください。", true);
+        return;
+      }
+      if (avatar_url && !/^https:\/\//i.test(avatar_url)) {
+        showToast("アバター画像URLは https:// から始まるURLを指定してください。", true);
+        return;
+      }
+
+      const btn = document.getElementById("cr-save-btn");
+      if (btn) btn.disabled = true;
+
+      const payload = { display_name, aliases, x_handle, vrchat_user_id, cluster_id, avatar_url, bio };
+      let err = null;
+      if (state.editingCreatorId) {
+        const res = await sb.from("creators").update(payload).eq("id", state.editingCreatorId);
+        err = res.error;
+      } else {
+        payload.created_by = state.user.id;
+        const res = await sb.from("creators").insert(payload);
+        err = res.error;
+      }
+
+      if (btn) btn.disabled = false;
+      if (err) {
+        showToast("人物データの保存に失敗しました：" + err.message, true);
+        return;
+      }
+
+      showToast(state.editingCreatorId ? "人物プロフィールを更新しました。" : "新しい人物をマスタに登録しました。");
+      state.editingCreatorId = null;
+      await refreshAll();
+    }
+
+    async function deleteAdminCreator(creatorId) {
+      if (!isAdminUser()) return;
+      const c = getCreatorById(creatorId);
+      if (!c) return;
+      const creditCount = state.playCredits.filter(cr => cr.creator_id === creatorId).length;
+      if (!confirm(`「${c.display_name}」を人物マスタから削除しますか？（紐づくクレジット ${creditCount} 件も削除されます。別人物と統合したい場合は上のマージ機能を使ってください）`)) {
+        return;
+      }
+      const { error } = await sb.from("creators").delete().eq("id", creatorId);
+      if (error) {
+        showToast("削除に失敗しました：" + error.message, true);
+        return;
+      }
+      if (state.editingCreatorId === creatorId) state.editingCreatorId = null;
+      showToast("人物データを削除しました。");
+      await refreshAll();
     }
 
     function startEditArticle(articleId = null) {
@@ -4090,6 +5242,153 @@
         return;
       }
 
+
+      // =======================================================================
+      // 人物・クレジット管理タブ（SITE ADMIN専用・重複統合/プロフィール編集）
+      // =======================================================================
+      if (state.adminTab === "creators" && isAdminUser()) {
+        const editingCr = state.editingCreatorId ? getCreatorById(state.editingCreatorId) : null;
+        const dupPairs = findPossibleDuplicateCreators();
+        const creditCountMap = new Map();
+        state.playCredits.forEach(cr => {
+          creditCountMap.set(cr.creator_id, (creditCountMap.get(cr.creator_id) || 0) + 1);
+        });
+
+
+        box.innerHTML = `
+          <div class="space-y-8">
+            <div class="pop-card bg-[#FFE600]/25 p-5 sm:p-6 space-y-4">
+              <div class="border-b-2 border-black pb-3">
+                <h3 class="text-base font-black text-black"><span class="marker-yellow">重複人物の統合（マージ）</span></h3>
+                <p class="text-xs font-medium text-zinc-700 mt-1">
+                  異なる劇団が同じ人物を別名義や表記ゆれで重複登録した場合に1人へまとめます。出演履歴・フォロー・旧名義（別名義）はすべて統合先へ安全に引き継がれます。
+                </p>
+              </div>
+
+              ${dupPairs.length > 0 ? `
+                <div class="bg-[#FF3EA5]/15 border-2 border-black p-3.5 space-y-2">
+                  <p class="text-xs font-black text-black">重複の可能性がある候補が見つかりました（${dupPairs.length}組）</p>
+                  <div class="space-y-1.5">
+                    ${dupPairs.slice(0, 8).map(pair => `
+                      <div class="bg-white border border-black px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div>
+                          <span class="font-black text-black">${esc(pair.a.display_name)}</span>
+                          <span class="text-zinc-500 mx-1">×</span>
+                          <span class="font-black text-black">${esc(pair.b.display_name)}</span>
+                          <span class="ml-2 text-[10px] bg-black text-[#FFE600] px-1.5 py-0.5 font-black">${esc(pair.reason)}</span>
+                        </div>
+                        <button type="button" onclick="presetMergeCreators('${esc(pair.b.id)}', '${esc(pair.a.id)}')"
+                          class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border border-black px-2.5 py-1 text-[11px] font-black transition">
+                          統合フォームへセット
+                        </button>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : `
+                <p class="text-xs font-bold text-zinc-600 bg-white/80 border border-black px-3 py-2">自動検出された重複候補はありません（手動で任意の2人を選んで統合することも可能です）。</p>
+              `}
+
+              <form onsubmit="executeMergeCreators(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">統合元（消す方・旧名義になる方）</label>
+                  <select id="merge-source-id" required class="w-full bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none">
+                    <option value="">-- 人物を選択 --</option>
+                    ${state.creators.map(c => `
+                      <option value="${esc(c.id)}">${esc(c.display_name)}${c.x_handle ? ` (@${esc(normalizeXHandle(c.x_handle))})` : ""} [参加 ${creditCountMap.get(c.id) || 0}件]</option>
+                    `).join("")}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">統合先（残す方・正式名義）</label>
+                  <select id="merge-target-id" required class="w-full bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none">
+                    <option value="">-- 人物を選択 --</option>
+                    ${state.creators.map(c => `
+                      <option value="${esc(c.id)}">${esc(c.display_name)}${c.x_handle ? ` (@${esc(normalizeXHandle(c.x_handle))})` : ""} [参加 ${creditCountMap.get(c.id) || 0}件]</option>
+                    `).join("")}
+                  </select>
+                </div>
+                <button id="merge-submit-btn" type="submit"
+                  class="bg-black hover:bg-[#FF2E00] text-white border-2 border-black py-2 px-4 text-xs font-black transition">
+                  人物データを統合する
+                </button>
+              </form>
+            </div>
+
+            <form onsubmit="saveAdminCreator(event)" class="pop-card bg-white p-5 sm:p-6 space-y-4">
+              <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
+                <h3 class="text-base font-black text-black">
+                  <span class="marker-cyan">${editingCr ? "人物を編集中：「" + esc(editingCr.display_name) + "」" : "人物マスタへ新規登録"}</span>
+                </h3>
+                ${editingCr ? `
+                  <button type="button" onclick="startEditCreator(null)" class="text-xs font-black bg-zinc-100 hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1.5">
+                    新規登録モードに戻す
+                  </button>
+                ` : ""}
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">表示名（必須）</label>
+                  <input id="cr-display-name" type="text" required value="${esc(editingCr?.display_name || "")}" placeholder="例: 山田太郎"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">別名義・旧名義（カンマ区切り・任意）</label>
+                  <input id="cr-aliases" type="text" value="${esc((editingCr?.aliases || []).join(", "))}" placeholder="例: ヤマダ, Taro_VR"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">X（Twitter）ID（任意・@不要）</label>
+                  <input id="cr-x-handle" type="text" value="${esc(editingCr?.x_handle || "")}" placeholder="例: taro_vrtheater"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">VRChat User ID（任意・usr_...）</label>
+                  <input id="cr-vrc-id" type="text" value="${esc(editingCr?.vrchat_user_id || "")}" placeholder="usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">cluster ID（任意）</label>
+                  <input id="cr-cluster-id" type="text" value="${esc(editingCr?.cluster_id || "")}" placeholder="例: taro_cluster"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-black text-black mb-1">アイコン画像URL（任意・https://）</label>
+                  <input id="cr-avatar-url" type="url" value="${esc(editingCr?.avatar_url || "")}" placeholder="https://..."
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-black text-black mb-1">プロフィール・紹介文（任意）</label>
+                <textarea id="cr-bio" rows="2" placeholder="所属劇団や活動ジャンルなど..."
+                  class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-medium text-black focus:outline-none">${esc(editingCr?.bio || "")}</textarea>
+              </div>
+
+              <div class="flex justify-end">
+                <button id="cr-save-btn" type="submit" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-6 py-2.5 text-sm font-black shadow-[3px_3px_0px_#111] transition">
+                  ${editingCr ? "変更を保存する →" : "人物を登録する →"}
+                </button>
+              </div>
+            </form>
+
+            <div class="space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h3 class="text-sm font-black text-black">登録済み人物一覧（<span id="admin-creators-count">${state.creators.length}名</span>）</h3>
+                <input type="text" value="${esc(state.adminCreatorSearch)}"
+                  oninput="state.adminCreatorSearch = this.value; renderAdminCreatorsList();"
+                  placeholder="名前・別名義・X IDで絞り込み..."
+                  class="bg-white border-2 border-black px-3 py-1.5 text-xs font-bold text-black focus:outline-none sm:w-64" />
+              </div>
+              <div id="admin-creators-list-wrap"></div>
+            </div>
+          </div>
+        `;
+        renderAdminCreatorsList();
+        return;
+      }
+
       if (state.adminTab === "verifications" && isAdminUser()) {
         box.innerHTML = `
           <div class="pop-card bg-white p-5 sm:p-6 space-y-4">
@@ -4359,6 +5658,48 @@
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-medium text-black focus:outline-none">${esc(editing?.description || "")}</textarea>
               </div>
 
+              <!-- ▼ キャスト・スタッフ（人物マスタ連携クレジット） -->
+              <div class="bg-[#66F2FF]/15 border-2 border-black p-4 space-y-3">
+                <div>
+                  <p class="text-xs font-black text-black">キャスト・スタッフ（関係者クレジット・任意）</p>
+                  <p class="text-[11px] font-bold text-zinc-600 mt-0.5">
+                    出演者・演出・脚本などを登録すると、人物ごとの参加作品ページが自動生成され、観客への関係者レコメンドにも連動します。既存人物は候補から選択できます。
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+                  <div class="md:col-span-2">
+                    <select id="adm-credit-role" class="w-full bg-white border-2 border-black px-2.5 py-2 text-xs font-black text-black focus:outline-none">
+                      ${Object.entries(CREDIT_ROLES).map(([k, m]) => `<option value="${esc(k)}">${esc(m.label)}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="md:col-span-4 relative">
+                    <input id="adm-credit-name" type="text" autocomplete="off" oninput="onAdminCreditNameInput()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addAdminCreditRow(); }"
+                      placeholder="人物名を入力（既存候補を自動検索）"
+                      class="w-full bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
+                    <div id="adm-credit-suggest" class="hidden absolute left-0 right-0 top-full z-30 bg-white border-2 border-t-0 border-black shadow-lg max-h-48 overflow-y-auto"></div>
+                    <p id="adm-credit-linked-badge" class="hidden text-[10px] font-black text-emerald-800 mt-1"></p>
+                  </div>
+                  <div class="md:col-span-2">
+                    <input id="adm-credit-x" type="text" placeholder="X ID（任意）" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addAdminCreditRow(); }"
+                      class="w-full bg-white border-2 border-black px-2.5 py-2 text-xs font-bold text-black focus:outline-none" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <input id="adm-credit-label" type="text" placeholder="役名・担当（任意）" onkeydown="if (event.key === 'Enter') { event.preventDefault(); addAdminCreditRow(); }"
+                      class="w-full bg-white border-2 border-black px-2.5 py-2 text-xs font-bold text-black focus:outline-none" />
+                  </div>
+                  <div class="md:col-span-2">
+                    <button type="button" onclick="addAdminCreditRow()"
+                      class="w-full bg-black hover:bg-[#001AFF] text-white border-2 border-black py-2 px-3 text-xs font-black transition whitespace-nowrap">
+                      + リストに追加
+                    </button>
+                  </div>
+                </div>
+
+                <div id="adm-credits-list" class="space-y-2 pt-1"></div>
+              </div>
+
+
               <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
                 <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
                   <input id="adm-published" type="checkbox" ${(editing ? editing.is_published : true) ? "checked" : ""} class="accent-black w-4 h-4" />
@@ -4395,7 +5736,7 @@
                       <p class="text-xs font-bold text-zinc-600">
                         状態: <span class="${st.cls} font-black">${esc(st.label)}</span>
                         ${p.entry_type !== "open_event" ? `（予約 ${p.reserved_count}/${p.capacity}）` : ""}
-                        ｜ 合言葉: <code class="bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">${esc(state.adminSecrets[p.id] || "未設定")}</code>
+                        ｜ 関係者: ${getPlayCreditsDetailed(p.id).length}名 ｜ 合言葉: <code class="bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">${esc(state.adminSecrets[p.id] || "未設定")}</code>
                         ${p.reply_to_email ? ` ｜ 返信先: ${esc(p.reply_to_email)}` : ""}
                       </p>
                     </div>
@@ -4432,6 +5773,7 @@
             </div>
           </div>
         `;
+        renderAdminCreditsList();
         return;
       }
 
@@ -4824,15 +6166,83 @@
         }, { onConflict: "play_id" });
       }
 
+
+      // 未確定のまま入力欄に残っているクレジット行があれば自動で取り込む
+      const pendingName = (document.getElementById("adm-credit-name")?.value || "").trim();
+      if (pendingName) {
+        addAdminCreditRow();
+      }
+
+      // キャスト・スタッフ（creators / play_credits）を同期保存
+      let creditErrMsg = "";
+      try {
+        const resolvedRows = [];
+        const seenKeys = new Set();
+
+        for (let idx = 0; idx < state.adminFormCredits.length; idx++) {
+          const item = state.adminFormCredits[idx];
+          let cid = item.creator_id;
+          const cleanX = normalizeXHandle(item.x_handle || "");
+
+          if (!cid) {
+            const existing = state.creators.find(c =>
+              (cleanX && normalizeXHandle(c.x_handle).toLowerCase() === cleanX.toLowerCase())
+              || c.display_name.trim().toLowerCase() === item.display_name.trim().toLowerCase()
+            );
+            if (existing) {
+              cid = existing.id;
+            } else {
+              const ins = await sb.from("creators").insert({
+                display_name: item.display_name.trim(),
+                x_handle: cleanX || null,
+                created_by: state.user.id
+              }).select("id, display_name, aliases, x_handle, vrchat_user_id, cluster_id, bio, avatar_url, user_id, created_by, created_at").single();
+              if (ins.error || !ins.data) {
+                creditErrMsg = ins.error?.message || "人物の自動登録に失敗しました";
+                continue;
+              }
+              cid = ins.data.id;
+              state.creators.push({ ...ins.data, aliases: ins.data.aliases || [], x_handle: ins.data.x_handle || "", bio: ins.data.bio || "", avatar_url: ins.data.avatar_url || "" });
+            }
+          }
+
+          const uniqueKey = `${cid}::${item.role_category}::${item.role_label}`;
+          if (seenKeys.has(uniqueKey)) continue;
+          seenKeys.add(uniqueKey);
+
+          resolvedRows.push({
+            play_id: targetPlayId,
+            creator_id: cid,
+            role_category: item.role_category || "cast",
+            role_label: item.role_label || "",
+            sort_order: idx
+          });
+        }
+
+        const delRes = await sb.from("play_credits").delete().eq("play_id", targetPlayId);
+        if (delRes.error) {
+          creditErrMsg = delRes.error.message;
+        } else if (resolvedRows.length > 0) {
+          const insCr = await sb.from("play_credits").insert(resolvedRows);
+          if (insCr.error) creditErrMsg = insCr.error.message;
+        }
+      } catch (crEx) {
+        creditErrMsg = String(crEx?.message || crEx);
+      }
+
       btn.disabled = false;
 
       if (secErr) {
         showToast("公演は保存されましたが合言葉の保存に失敗しました：" + secErr.message, true);
+      } else if (creditErrMsg) {
+        showToast("公演は保存されましたがクレジット保存に一部失敗しました：" + creditErrMsg, true);
       } else {
-        showToast(editing ? "公演情報を更新しました！" : "新しい公演を追加しました！");
+        showToast(editing ? "公演情報・クレジットを更新しました！" : "新しい公演を追加しました！");
       }
 
       state.editingPlayId = null;
+      state.adminFormCredits = [];
+      state.adminPendingCreatorId = null;
       await refreshAll();
     }
 
@@ -4983,13 +6393,21 @@
 
       const params = new URLSearchParams(window.location.search);
       const articleId = params.get("article");
+      const creatorId = params.get("creator");
       const playId = params.get("play");
 
       if (articleId && (state.articles.some(a => a.id === articleId) || state.adminArticles.some(a => a.id === articleId))) {
         if (state.currentModalPlayId) closePlayModal();
         openArticlePage(articleId, { pushHistory: false, instantScroll: true });
+      } else if (creatorId && getCreatorById(creatorId)) {
+        if (state.currentModalPlayId) closePlayModal();
+        openCreatorPage(creatorId, { pushHistory: false, instantScroll: true });
       } else {
-        const backTo = (state.currentView === "article") ? state.articleReturnView : "home";
+        const backTo = (state.currentView === "article")
+          ? state.articleReturnView
+          : (state.currentView === "creator")
+          ? state.creatorReturnView
+          : "home";
         if (state.currentView !== backTo) {
           switchView(backTo, { skipHistory: true, instantScroll: true });
         }
@@ -5023,21 +6441,31 @@
       await Promise.all([
         loadPlays({ skipContacts: true, skipRender: true }),
         loadArticles({ skipRender: true }),
+        loadCreatorsAndCredits(),
         loadUserData({ skipContacts: true })
       ]);
       await loadVisiblePlayContacts();
       updateHeaderUI();
+      renderRecommendedPlays();
       renderPlays();
       renderHomeArticles();
 
       const params = new URLSearchParams(window.location.search);
       const initialPlayId = params.get("play");
       const initialArticleId = params.get("article");
+      const initialCreatorId = params.get("creator");
       if (initialArticleId) {
         if (state.articles.some(a => a.id === initialArticleId)) {
           openArticlePage(initialArticleId, { pushHistory: false, instantScroll: true });
         } else {
           showToast("指定された記事は非公開または見つかりませんでした。", true);
+          syncUrlParam(null, null, false);
+        }
+      } else if (initialCreatorId) {
+        if (getCreatorById(initialCreatorId)) {
+          openCreatorPage(initialCreatorId, { pushHistory: false, instantScroll: true });
+        } else {
+          showToast("指定された人物ページが見つかりませんでした。", true);
           syncUrlParam(null, null, false);
         }
       } else if (initialPlayId) {
