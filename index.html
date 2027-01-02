@@ -4,18 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VR THEATER PORTAL - VR演劇・カルチャー＆チケット</title>
-  <meta name="description" content="VRChat上の演劇・イマーシブ公演・パーティクルライブを探してそのまま予約。縦長フライヤー一覧、インタビュー・観劇レポート記事、4つの入場スタイル、自動確認メールを備えたVRカルチャーポータル。" />
+  <meta name="description" content="VRChat上の演劇・イマーシブ公演・パーティクルライブを探してそのまま予約。縦長フライヤー一覧、配信アーカイブ（Video）・インタビュー記事、4つの入場スタイル、自動確認メールを備えたVRカルチャーポータル。" />
 
   <!-- OGP / X (Twitter) / Discord シェア用メタタグ -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="VR THEATER PORTAL" />
   <meta property="og:title" content="VR THEATER PORTAL - VR演劇・カルチャー＆チケット" />
-  <meta property="og:description" content="VRChat演劇・イベントの検索・チケット予約・カルチャー記事・終演後ネタバレ感想戦ポータル" />
+  <meta property="og:description" content="VRChat演劇・イベントの検索・チケット予約・カルチャー記事＆配信アーカイブ・終演後ネタバレ感想戦ポータル" />
   <meta property="og:url" content="https://metatheatervr.github.io/" />
   <meta property="og:image" content="https://metatheatervr.github.io/ogp.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="VR THEATER PORTAL - VR演劇・カルチャー＆チケット" />
-  <meta name="twitter:description" content="VRChat演劇・イベントの検索・チケット予約・カルチャー記事ポータル" />
+  <meta name="twitter:description" content="VRChat演劇・イベントの検索・チケット予約・カルチャー記事＆配信アーカイブポータル" />
 
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -129,7 +129,7 @@
           PLAYS / 公演
         </button>
         <button type="button" onclick="switchView('magazine')" id="nav-magazine" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#66F2FF] text-black hover:bg-cyan-300 whitespace-nowrap transition">
-          MAGAZINE / 記事
+          MAGAZINE / 記事・配信
         </button>
         <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#FF3EA5] hover:bg-pink-400 text-black whitespace-nowrap transition flex items-center gap-1.5">
           <span>MY PAGE</span>
@@ -191,7 +191,7 @@
           </h1>
 
           <p class="text-xs sm:text-sm text-zinc-200 font-medium leading-relaxed max-w-xl">
-            VRChatの演劇・イマーシブ公演・ライブのフライヤー検索＆チケット予約から、特集・インタビュー・観劇レポート、終演後の合言葉感想戦までが集まるカルチャーポータル。
+            VRChatの演劇・イマーシブ公演・ライブのフライヤー検索＆チケット予約から、配信アーカイブ（Video）・インタビュー・観劇レポート、終演後の合言葉感想戦までが集まるカルチャーポータル。
           </p>
 
           <div id="hero-featured" class="pt-1 flex flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
@@ -199,7 +199,7 @@
               フライヤーから公演を探す ↓
             </a>
             <button type="button" onclick="switchView('magazine')" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition">
-              📰 特集・記事を読む
+              📰 特集・配信アーカイブを見る
             </button>
             <button type="button" onclick="jumpToOrganizerSetup()" class="bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-white transition">
               ＋ 公演を無料掲載する
@@ -213,17 +213,17 @@
     <div class="border-b-2 border-black overflow-hidden select-none">
       <div class="bg-[#66F2FF] text-black text-[11px] sm:text-xs font-display font-black py-1.5 border-b-2 border-black overflow-hidden">
         <div id="marquee-top" class="marquee-track whitespace-nowrap">
-          <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span><span class="mx-4">★ AUTO CONFIRM MAIL</span>
-          <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span><span class="mx-4">★ AUTO CONFIRM MAIL</span>
+          <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ RADIO &amp; VIDEO ARCHIVE</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span>
+          <span class="mx-4">★ FLYER GALLERY</span><span class="mx-4">★ RADIO &amp; VIDEO ARCHIVE</span><span class="mx-4">★ CULTURE MAGAZINE</span><span class="mx-4">★ GROUP ROLE TICKET</span><span class="mx-4">★ 1on1 FRIEND INVITE</span>
         </div>
       </div>
       <div class="bg-[#FF77E9] text-black text-[11px] sm:text-xs font-bold py-1.5 overflow-hidden">
         <div id="marquee-bottom" class="marquee-track-reverse whitespace-nowrap">
           <span class="mx-4">🎭 縦長フライヤーでVR演劇・ライブを一覧チェック＆そのままチケット予約</span>
-          <span class="mx-4">📰 劇団インタビュー・観劇レポート・初心者ガイドも続々掲載</span>
+          <span class="mx-4">🎬 配信アーカイブ（Video）では見どころタイムスタンプからワンクリック再生</span>
           <span class="mx-4">🔒 終演後のネタバレ感想戦はカーテンコールの「合言葉」で解禁</span>
           <span class="mx-4">🎭 縦長フライヤーでVR演劇・ライブを一覧チェック＆そのままチケット予約</span>
-          <span class="mx-4">📰 劇団インタビュー・観劇レポート・初心者ガイドも続々掲載</span>
+          <span class="mx-4">🎬 配信アーカイブ（Video）では見どころタイムスタンプからワンクリック再生</span>
           <span class="mx-4">🔒 終演後のネタバレ感想戦はカーテンコールの「合言葉」で解禁</span>
         </div>
       </div>
@@ -240,8 +240,8 @@
       <button type="button" onclick="quickSelectGenre('謎解き・脱出')" class="bg-[#FF66C4] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1 transition">
         <span>🗝️ 謎解き・脱出</span>
       </button>
-      <button type="button" onclick="switchView('magazine')" class="bg-[#D9D9D6] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
-        <span>📰 MAGAZINE</span>
+      <button type="button" onclick="openVideoArchiveList()" class="bg-[#D9D9D6] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
+        <span>🎬 VIDEO / 配信</span>
       </button>
       <button type="button" onclick="toggleFavOnly()" id="color-fav-btn" class="col-span-2 sm:col-span-1 bg-[#001AFF] hover:brightness-110 text-white py-3 sm:py-3.5 px-2 sm:px-3 flex items-center justify-center gap-1 transition">
         <span>♥ 気になる一覧</span>
@@ -278,7 +278,7 @@
   <!-- メインコンテンツ -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-7 sm:py-10">
 
-    <!-- ================= トップ画面（縦長チラシギャラリー ＋ 最新記事ピックアップ） ================= -->
+    <!-- ================= トップ画面（縦長チラシギャラリー ＋ 最新記事・Videoピックアップ） ================= -->
     <section id="view-home" class="space-y-14 sm:space-y-16">
       <div class="space-y-4 sm:space-y-5">
         <div class="space-y-2">
@@ -295,33 +295,38 @@
         <div id="plays-grid" class="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"></div>
       </div>
 
-      <!-- メディア・記事ピックアップセクション -->
+      <!-- メディア・配信アーカイブピックアップセクション -->
       <div class="border-t-2 border-black pt-10 sm:pt-12 space-y-5 sm:space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // FEATURES &amp; REPORTS</p>
+            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // VIDEO ARCHIVES &amp; REPORTS</p>
             <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
-              <span class="marker-cyan">LATEST MAGAZINE</span>
+              <span class="marker-cyan">LATEST MAGAZINE &amp; VIDEO</span>
             </h2>
           </div>
-          <button type="button" onclick="switchView('magazine')" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
-            すべての記事を見る →
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="openVideoArchiveList()" class="bg-[#FF2E00] hover:brightness-95 text-white text-xs font-black px-3.5 py-2 border-2 border-black transition">
+              ▶ Video一覧
+            </button>
+            <button type="button" onclick="switchView('magazine')" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
+              すべての記事を見る →
+            </button>
+          </div>
         </div>
 
         <div id="home-articles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
       </div>
     </section>
 
-    <!-- ================= MAGAZINE（記事・特集一覧）画面 ================= -->
+    <!-- ================= MAGAZINE（記事・Videoアーカイブ一覧）画面 ================= -->
     <section id="view-magazine" class="hidden space-y-6 sm:space-y-8">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
         <div>
-          <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL</p>
+          <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL &amp; STREAM ARCHIVE</p>
           <h2 class="font-display font-black text-2xl sm:text-4xl text-black mt-1">
-            <span class="marker-cyan">MAGAZINE &amp; ARTICLES</span>
+            <span class="marker-cyan">MAGAZINE &amp; VIDEO</span>
           </h2>
-          <p class="text-xs font-bold text-zinc-600 mt-1.5">VR演劇・イマーシブ体験の特集、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
+          <p class="text-xs font-bold text-zinc-600 mt-1.5">『VR演劇の今がわかるラジオ』などの配信アーカイブ（Video）、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
         </div>
         <button type="button" onclick="switchView('home')" class="self-start sm:self-auto text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-4 py-2 transition">
           ← 公演フライヤー一覧へ
@@ -333,7 +338,7 @@
           id="article-search-input"
           type="text"
           oninput="renderMagazineView()"
-          placeholder="記事タイトル・キーワードで検索..."
+          placeholder="タイトル・ゲスト名・キーワードで検索..."
           class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
         />
         <div id="article-category-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
@@ -342,7 +347,7 @@
       <div id="magazine-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
     </section>
 
-    <!-- ================= 記事詳細ページ（独立フルページ遷移） ================= -->
+    <!-- ================= 記事・Video詳細ページ（独立フルページ遷移） ================= -->
     <section id="view-article" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
       <div id="article-page-container"></div>
     </section>
@@ -386,7 +391,7 @@
           <button type="button" onclick="switchAdminTab('plays')" id="admin-tab-plays" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black">公演の追加・編集</button>
           <button type="button" onclick="switchAdminTab('tickets')" id="admin-tab-tickets" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">チケット・メール管理</button>
           <button type="button" onclick="switchAdminTab('moderation')" id="admin-tab-moderation" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">掲示板モデレーション</button>
-          <button type="button" onclick="switchAdminTab('articles')" id="admin-tab-articles" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">📰 記事・メディア管理</button>
+          <button type="button" onclick="switchAdminTab('articles')" id="admin-tab-articles" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">📰 記事・Video管理</button>
           <button type="button" onclick="switchAdminTab('verifications')" id="admin-tab-verifications" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100">本人確認リクエスト</button>
         </div>
       </div>
@@ -412,6 +417,7 @@
         <p class="font-display font-black text-[#FFE600] uppercase tracking-wider">CONTENTS &amp; LEGAL</p>
         <div class="flex flex-col items-start gap-2 pt-1">
           <button type="button" onclick="switchView('home')" class="hover:text-[#FFE600] underline underline-offset-4">公演フライヤー一覧</button>
+          <button type="button" onclick="openVideoArchiveList()" class="hover:text-[#FFE600] underline underline-offset-4">VIDEO / 配信アーカイブ一覧</button>
           <button type="button" onclick="switchView('magazine')" class="hover:text-[#FFE600] underline underline-offset-4">MAGAZINE / 特集・レポート記事</button>
           <button type="button" onclick="openLegalModal('terms')" class="hover:text-[#FFE600] underline underline-offset-4">利用規約・免責事項</button>
           <button type="button" onclick="openLegalModal('privacy')" class="hover:text-[#FFE600] underline underline-offset-4">プライバシーポリシー</button>
@@ -422,7 +428,7 @@
       <div class="space-y-3 text-xs font-bold">
         <p class="font-display font-black text-[#FFE600] uppercase tracking-wider">FOR CREATORS &amp; CONTACT</p>
         <p class="text-blue-100 leading-relaxed font-medium">
-          劇団・個人主催を問わず、4つの入場スタイルから選んで公演ページを無料開設できます。記事の寄稿・取材依頼もお気軽にご連絡ください。
+          劇団・個人主催を問わず、4つの入場スタイルから選んで公演ページを無料開設できます。記事の寄稿・配信ゲスト出演依頼もお気軽にご連絡ください。
         </p>
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" onclick="jumpToOrganizerSetup()" class="bg-[#FFE600] text-black font-black px-4 py-2 border-2 border-black hover:bg-white transition">
@@ -489,8 +495,8 @@
     // =========================================================================
     // ★ 1. あなたの SUPABASE_URL と SUPABASE_ANON_KEY を貼り付けてください ★
     // =========================================================================
-    const SUPABASE_URL = "https://ynkydpawpqjqsfugafev.supabase.co";       // 例: "https://abcdefghijkl.supabase.co"（末尾に /v1 等は付けない）
-    const SUPABASE_ANON_KEY = "sb_publishable_4Vg5FEOEJ2AR8H_yira3rA_aM9RDTJT";  // 例: "sb_publishable_..." または anon public key
+    const SUPABASE_URL = "";       // 例: "https://abcdefghijkl.supabase.co"（末尾に /v1 等は付けない）
+    const SUPABASE_ANON_KEY = "";  // 例: "sb_publishable_..." または anon public key
 
     // ★ 2. ファーストビュー背景動画（GitHubに hero.mp4 を置くか、https://...mp4 のURLを指定）
     const HERO_VIDEO_URL = "./hero.mp4";
@@ -516,6 +522,7 @@
 
     const ARTICLE_CATEGORIES = {
       ALL: { label: "すべて", badge: "bg-black text-white" },
+      VIDEO: { label: "Video", badge: "bg-[#FF2E00] text-white" },
       FEATURE: { label: "特集", badge: "bg-[#FFE600] text-black" },
       INTERVIEW: { label: "インタビュー", badge: "bg-[#FF77E9] text-black" },
       REPORT: { label: "観劇レポート", badge: "bg-[#66F2FF] text-black" },
@@ -734,7 +741,39 @@
       return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
     }
 
-    function formatArticleBodyHtml(rawText) {
+    // YouTube URL解析 ＆ チャプター秒数ジャンプ再生
+    function extractYouTubeId(url) {
+      if (!url) return "";
+      try {
+        const u = new URL(url);
+        const host = u.hostname.replace(/^www\.|^m\./i, "").toLowerCase();
+        let id = "";
+        if (host === "youtu.be") {
+          id = u.pathname.split("/").filter(Boolean)[0] || "";
+        } else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+          if (u.pathname === "/watch") {
+            id = u.searchParams.get("v") || "";
+          } else {
+            const m = u.pathname.match(/^\/(?:live|embed|shorts|v)\/([a-zA-Z0-9_-]{11})/);
+            if (m) id = m[1];
+          }
+        }
+        return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
+      } catch (_) {
+        return "";
+      }
+    }
+
+    function seekArticleVideo(seconds) {
+      const iframe = document.getElementById("article-yt-player");
+      if (!iframe) return;
+      const ytId = iframe.getAttribute("data-yt-id");
+      if (!ytId) return;
+      iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?start=${Math.max(0, Number(seconds) || 0)}&autoplay=1&rel=0`;
+      iframe.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function formatArticleBodyHtml(rawText, ytId = "") {
       const escaped = esc(rawText || "");
       const lines = escaped.split(/\r?\n/);
       let html = "";
@@ -748,6 +787,35 @@
           if (inList) { html += "</ul>"; inList = false; }
           continue;
         }
+
+        // 「01:32 見どころ内容」形式のタイムスタンプ行を自動検出してチャプター化
+        const tsMatch = line.match(/^(?:-\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/);
+        if (tsMatch) {
+          if (inList) { html += "</ul>"; inList = false; }
+          const timeLabel = tsMatch[1];
+          const caption = inlineBold(tsMatch[2]);
+          const parts = timeLabel.split(":").map(Number);
+          const sec = parts.length === 3
+            ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+            : parts[0] * 60 + parts[1];
+
+          if (ytId) {
+            html += `
+              <button type="button" onclick="seekArticleVideo(${sec})"
+                class="w-full text-left my-1.5 px-3.5 py-2.5 bg-zinc-50 hover:bg-[#FFE600] border-2 border-black flex items-start gap-3 transition group">
+                <span class="font-mono font-black text-xs bg-black text-[#FFE600] px-2 py-0.5 shrink-0">▶ ${timeLabel}</span>
+                <span class="text-xs sm:text-sm font-bold text-black leading-snug">${caption}</span>
+              </button>`;
+          } else {
+            html += `
+              <div class="my-1.5 px-3.5 py-2 bg-zinc-50 border-2 border-black flex items-start gap-3">
+                <span class="font-mono font-black text-xs bg-zinc-900 text-white px-2 py-0.5 shrink-0">${timeLabel}</span>
+                <span class="text-xs sm:text-sm font-bold text-zinc-800 leading-snug">${caption}</span>
+              </div>`;
+          }
+          continue;
+        }
+
         if (line.startsWith("## ")) {
           if (inList) { html += "</ul>"; inList = false; }
           html += `<h3 class="text-lg sm:text-xl font-black text-black mt-8 mb-3 border-l-4 border-black pl-3"><span class="marker-yellow">${inlineBold(line.slice(3))}</span></h3>`;
@@ -847,15 +915,20 @@
             <span class="block text-[11px] font-bold text-zinc-600 mt-0.5">${esc(formatCardDate(pick.event_date))} 開演 ｜ ${esc(st.label)} →</span>
           </button>
           <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-            <button type="button" onclick="switchView('magazine')" class="flex-1 sm:flex-none bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
-              📰 特集・記事を読む
+            <button type="button" onclick="openVideoArchiveList()" class="flex-1 sm:flex-none bg-[#FF2E00] hover:brightness-95 text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
+              ▶ 配信アーカイブ
             </button>
-            <button type="button" onclick="jumpToOrganizerSetup()" class="flex-1 sm:flex-none bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-white transition whitespace-nowrap">
-              ＋ 公演を無料掲載
+            <button type="button" onclick="switchView('magazine')" class="flex-1 sm:flex-none bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
+              📰 特集・記事
             </button>
           </div>
         `;
       }
+    }
+
+    function openVideoArchiveList() {
+      state.selectedArticleCategory = "VIDEO";
+      switchView("magazine");
     }
 
     function jumpToOrganizerSetup() {
@@ -1049,18 +1122,18 @@
         if (isAdminUser()) {
           adminBtn.textContent = "⚙️ 運営・主催管理";
           heading.innerHTML = `<span class="marker-yellow">⚙️ PORTAL ADMIN STUDIO</span>`;
-          badge.textContent = "SITE ADMIN（全公演・記事・ライター指定・本人確認）";
-          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE記事管理・指定ライターの追加を行えます。";
+          badge.textContent = "SITE ADMIN（全公演・記事/Video・ライター指定・本人確認）";
+          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE/Video管理・指定ライターの追加を行えます。";
         } else if (isOrganizerUser() && isWriterUser()) {
           adminBtn.textContent = "⚙️ 主催・記事管理";
           heading.innerHTML = `<span class="marker-yellow">⚙️ CREATOR &amp; WRITER STUDIO</span>`;
           badge.textContent = "主催者 ＋ 公認ライター";
-          desc.textContent = "あなたの主催公演のチケット・メール管理と、MAGAZINE記事の執筆・編集を行えます。";
+          desc.textContent = "あなたの主催公演のチケット・メール管理と、MAGAZINE記事・Videoアーカイブの執筆・編集を行えます。";
         } else if (isWriterUser()) {
           adminBtn.textContent = "✍️ 記事入稿";
           heading.innerHTML = `<span class="marker-cyan">✍️ WRITER STUDIO</span>`;
-          badge.textContent = "公認ライター（自分の記事を入稿・編集）";
-          desc.textContent = "運営から指定された公認ライターとして、特集・インタビュー・観劇レポート記事の執筆・公開を行えます。";
+          badge.textContent = "公認ライター（自分の記事・Videoを入稿）";
+          desc.textContent = "運営から指定された公認ライターとして、配信アーカイブ（Video）・特集・観劇レポートの執筆・公開を行えます。";
         } else {
           adminBtn.textContent = "⚙️ 主催者管理";
           heading.innerHTML = `<span class="marker-yellow">⚙️ ORGANIZER STUDIO</span>`;
@@ -1119,7 +1192,7 @@
       }
       const { data, error } = await sb
         .from("articles")
-        .select("id, author_id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
+        .select("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
         .eq("is_published", true)
         .order("is_featured", { ascending: false })
         .order("published_at", { ascending: false });
@@ -1197,6 +1270,8 @@
       renderMyPage();
       showToast("⚙️ 主催者モードを有効にしました！ヘッダーの管理ボタンから公演を登録できます。");
     }
+    // === ここまで パート 1/3（このすぐ下の行に パート 2/3 を貼り付けてください） ===
+    // === ここから パート 2/3 ===
 
     // 利用規約モーダル
     function openLegalModal(type) {
@@ -1243,11 +1318,11 @@
           <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
             <div>
               <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. フライヤー・記事画像について</span></h4>
-              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です。記事アイキャッチは横長（16:9）推奨です。著作権や利用規約に違反しない素材をご使用ください。</p>
+              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です。記事アイキャッチは横長（16:9）推奨です（YouTube動画URLを設定した場合はサムネイルが自動取得されます）。著作権や利用規約に違反しない素材をご使用ください。</p>
             </div>
             <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 記事寄稿（公認ライター）について</span></h4>
-              <p>MAGAZINE記事は、サイト運営者が指定した公認ライターおよび編集部が入稿できます。寄稿をご希望の方はお問い合わせ窓口よりご連絡ください。</p>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 記事・配信アーカイブ寄稿（公認ライター）について</span></h4>
+              <p>MAGAZINE記事およびVideoアーカイブは、サイト運営者が指定した公認ライターおよび編集部が入稿できます。寄稿をご希望の方はお問い合わせ窓口よりご連絡ください。</p>
             </div>
           </div>
         `;
@@ -1596,7 +1671,7 @@
     }
 
     // =========================================================================
-    // MAGAZINE（記事一覧 ＆ 独立ページ遷移ビュー）
+    // MAGAZINE & VIDEO（記事・配信アーカイブ一覧 ＆ 独立ページ遷移ビュー）
     // =========================================================================
     function handleArticleLinkClick(event, articleId) {
       if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
@@ -1658,6 +1733,7 @@
       }
 
       const cat = getArticleCategoryMeta(art.category);
+      const ytId = extractYouTubeId(art.video_url);
       const cover = safeImageUrl(art.cover_url);
       const relatedPlay = art.related_play_id
         ? (state.plays.find(p => p.id === art.related_play_id) || state.adminPlays.find(p => p.id === art.related_play_id))
@@ -1666,8 +1742,43 @@
       const returnLabel = state.articleReturnView === "home"
         ? "← トップページへ戻る"
         : state.articleReturnView === "admin"
-        ? "← 記事管理画面へ戻る"
-        : "← MAGAZINE 記事一覧へ戻る";
+        ? "← 記事・Video管理画面へ戻る"
+        : "← MAGAZINE / VIDEO 一覧へ戻る";
+
+      let mediaHeaderHtml = "";
+      if (ytId) {
+        mediaHeaderHtml = `
+          <div class="border-b-2 border-black bg-black aspect-video w-full">
+            <iframe id="article-yt-player" data-yt-id="${esc(ytId)}"
+              src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?rel=0"
+              title="${esc(art.title)}"
+              class="w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen></iframe>
+          </div>`;
+      } else if (art.video_url && /^https:\/\//i.test(art.video_url)) {
+        mediaHeaderHtml = `
+          ${cover ? `
+            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
+              <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[480px] object-cover" />
+            </div>
+          ` : ""}
+          <div class="border-b-2 border-black bg-zinc-950 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
+            <div>
+              <p class="text-[11px] font-display font-black text-[#FFE600] uppercase">STREAM ARCHIVE</p>
+              <p class="text-sm font-black mt-0.5">外部プラットフォームの配信アーカイブを視聴できます</p>
+            </div>
+            <a href="${esc(safeExternalUrl(art.video_url))}" target="_blank" rel="noopener noreferrer"
+              class="bg-[#FFE600] hover:bg-white text-black text-xs font-black px-5 py-2.5 border-2 border-black transition">
+              ▶ 配信アーカイブを開く ↗
+            </a>
+          </div>`;
+      } else if (cover) {
+        mediaHeaderHtml = `
+          <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
+            <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[520px] object-cover" />
+          </div>`;
+      }
 
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1679,7 +1790,7 @@
             ${state.articleReturnView !== "magazine" ? `
               <button type="button" onclick="switchView('magazine')"
                 class="inline-flex items-center gap-1 text-xs font-black bg-[#66F2FF] hover:bg-cyan-300 border-2 border-black px-3.5 py-2 transition">
-                📰 記事一覧を見る
+                📰 記事・Video一覧を見る
               </button>
             ` : ""}
           </div>
@@ -1700,7 +1811,7 @@
               <span class="text-xs ${cat.badge} border-2 border-black px-3 py-0.5 font-black">${esc(cat.label)}</span>
               ${art.is_featured ? `<span class="text-xs bg-black text-[#FFE600] px-2.5 py-0.5 font-display font-black">PICKUP</span>` : ""}
               <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} 公開</span>
-              <span class="text-xs font-bold text-zinc-500">｜ 執筆：${esc(art.author_name)}</span>
+              <span class="text-xs font-bold text-zinc-500">｜ ${esc(art.author_name)}</span>
             </div>
 
             <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-snug tracking-tight">
@@ -1714,20 +1825,16 @@
             ` : ""}
           </div>
 
-          ${cover ? `
-            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[520px] object-cover" />
-            </div>
-          ` : ""}
+          ${mediaHeaderHtml}
 
           <div class="p-5 sm:p-8 md:p-10 space-y-8">
             <div class="article-content">
-              ${formatArticleBodyHtml(art.body)}
+              ${formatArticleBodyHtml(art.body, ytId)}
             </div>
 
             ${relatedPlay ? `
               <div class="border-t-2 border-black pt-6">
-                <p class="text-xs font-display font-black uppercase text-[#001AFF] mb-3">RELATED SHOW // この記事で紹介している公演</p>
+                <p class="text-xs font-display font-black uppercase text-[#001AFF] mb-3">RELATED SHOW // この回で紹介している公演</p>
                 <div class="bg-[#FFE600]/30 border-2 border-black p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-1.5">
@@ -1747,10 +1854,10 @@
             ` : ""}
 
             <div class="bg-[#66F2FF]/25 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p class="text-xs font-black text-black">📢 この記事をSNSやフレンドにシェアする</p>
+              <p class="text-xs font-black text-black">📢 この記事・アーカイブをSNSやフレンドにシェアする</p>
               <div class="flex flex-wrap gap-2">
                 <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-4 py-2 text-xs font-black transition">
-                  🔗 記事リンクをコピー
+                  🔗 リンクをコピー
                 </button>
                 <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-4 py-2 text-xs font-black transition">
                   𝕏 でポストする ↗
@@ -1764,10 +1871,10 @@
           <div class="pt-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h2 class="font-display font-black text-lg sm:text-xl text-black">
-                <span class="marker-cyan">MORE ARTICLES // あわせて読みたい</span>
+                <span class="marker-cyan">MORE ARTICLES &amp; VIDEOS // あわせてチェック</span>
               </h2>
               <button type="button" onclick="switchView('magazine')" class="text-xs font-black text-[#001AFF] hover:underline">
-                記事一覧へ →
+                一覧へ →
               </button>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
@@ -1780,7 +1887,9 @@
 
     function buildArticleCardHtml(art) {
       const cat = getArticleCategoryMeta(art.category);
-      const cover = safeImageUrl(art.cover_url);
+      const ytId = extractYouTubeId(art.video_url);
+      const cover = safeImageUrl(art.cover_url) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
+      const isVideo = art.category === "VIDEO" || Boolean(art.video_url);
       const accent = genreBgColor(art.category);
       const href = getArticleShareUrl(art.id);
 
@@ -1792,15 +1901,20 @@
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ` : `
               <div class="p-4 text-center select-none flex flex-col items-center justify-center">
-                <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(art.category)}</span>
+                <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "▶ VIDEO" : art.category)}</span>
                 <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">VR THEATER MAGAZINE</span>
               </div>
             `}
             <span class="absolute top-2.5 left-2.5 ${cat.badge} border border-black text-[10px] font-black px-2 py-0.5">
-              ${esc(cat.label)}
+              ${isVideo ? "▶ " : ""}${esc(cat.label)}
             </span>
             ${art.is_featured ? `
               <span class="absolute top-2.5 right-2.5 bg-black text-[#FFE600] text-[10px] font-display font-black px-2 py-0.5">PICKUP</span>
+            ` : ""}
+            ${isVideo && cover ? `
+              <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[10px] font-display font-black px-2 py-0.5">
+                ▶ ARCHIVE
+              </span>
             ` : ""}
           </div>
 
@@ -1813,7 +1927,7 @@
               <p class="text-xs font-medium text-zinc-600 leading-relaxed mt-2 line-clamp-3">${esc(art.excerpt || art.body)}</p>
             </div>
             <div class="pt-1 text-xs font-black text-[#001AFF] flex items-center justify-between gap-2">
-              <span>READ ARTICLE →</span>
+              <span>${isVideo ? "▶ WATCH VIDEO →" : "READ ARTICLE →"}</span>
               ${art.related_play_id ? `<span class="text-[10px] bg-[#FFE600] text-black border border-black px-2 py-0.5 whitespace-nowrap">🎫 関連公演あり</span>` : ""}
             </div>
           </div>
@@ -1839,7 +1953,7 @@
         return `<button type="button" onclick="selectArticleCategory('${esc(key)}')"
           class="px-3.5 py-2 text-xs font-black whitespace-nowrap border-2 border-black transition ${
             active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
-          }">${esc(meta.label)}</button>`;
+          }">${key === "VIDEO" ? "▶ " : ""}${esc(meta.label)}</button>`;
       }).join("");
     }
 
@@ -1864,7 +1978,7 @@
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-sm font-bold text-zinc-500">条件に一致する記事が見つかりませんでした。</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-sm font-bold text-zinc-500">条件に一致する記事・配信アーカイブが見つかりませんでした。</div>`;
         return;
       }
       grid.innerHTML = filtered.map(buildArticleCardHtml).join("");
@@ -2053,12 +2167,12 @@
 
           ${relatedArticles.length > 0 ? `
             <div class="bg-[#66F2FF]/20 border-2 border-black p-4 space-y-2">
-              <p class="text-xs font-black text-black">📰 この公演の関連記事・インタビュー</p>
+              <p class="text-xs font-black text-black">📰 この公演の関連記事・配信アーカイブ</p>
               ${relatedArticles.map(a => `
                 <a href="${esc(getArticleShareUrl(a.id))}" onclick="closePlayModal(); return handleArticleLinkClick(event, '${esc(a.id)}')"
                   class="w-full text-left bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2.5 text-xs font-black text-black flex justify-between items-center gap-2 transition">
-                  <span class="line-clamp-1">${esc(a.title)}</span>
-                  <span class="whitespace-nowrap text-[#001AFF]">記事を読む →</span>
+                  <span class="line-clamp-1">${a.category === "VIDEO" || a.video_url ? "▶ " : ""}${esc(a.title)}</span>
+                  <span class="whitespace-nowrap text-[#001AFF]">${a.category === "VIDEO" || a.video_url ? "視聴する →" : "記事を読む →"}</span>
                 </a>
               `).join("")}
             </div>
@@ -2453,10 +2567,10 @@
               <div class="pop-card bg-[#66F2FF]/35 p-5 sm:p-6 flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <h3 class="text-base font-black text-black">✍️ 公認ライター権限が有効です</h3>
-                  <p class="text-xs font-bold text-zinc-800 mt-1">MAGAZINE記事の執筆・アイキャッチ画像アップロード・下書き保存が行えます。</p>
+                  <p class="text-xs font-bold text-zinc-800 mt-1">MAGAZINE記事・配信アーカイブ（Video）の入稿・アイキャッチ登録・下書き保存が行えます。</p>
                 </div>
                 <button type="button" onclick="state.adminTab = 'articles'; switchView('admin');" class="bg-black hover:bg-[#001AFF] text-white px-4 py-2.5 text-xs font-black transition">
-                  📰 記事入稿画面を開く →
+                  📰 記事・Video入稿画面を開く →
                 </button>
               </div>
             ` : ""}
@@ -2642,6 +2756,8 @@
       }
       showToast(ERROR_MESSAGES[data?.error] || "Bio照合に失敗しました。", true);
     }
+    // === ここまで パート 2/3（このすぐ下の行に パート 3/3 を貼り付けてください） ===
+    // === ここから パート 3/3 ===
 
     // =========================================================================
     // 主催者・公認ライター・運営管理画面ロジック
@@ -2669,7 +2785,7 @@
       if (canManageArticles()) {
         let artQuery = sb
           .from("articles")
-          .select("id, author_id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
+          .select("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
           .order("published_at", { ascending: false });
         if (!isAdminUser()) {
           artQuery = artQuery.eq("author_id", state.user.id);
@@ -2937,7 +3053,7 @@
       }
     }
 
-    // 記事の入稿・更新・公開切替・削除（運営者 ＆ 指定ライター共通）
+    // 記事・Videoアーカイブの入稿・更新・公開切替・削除（運営者 ＆ 指定ライター共通）
     async function saveAdminArticle(e) {
       e.preventDefault();
       if (!canManageArticles()) return;
@@ -2951,6 +3067,7 @@
       const category = document.getElementById("art-category").value;
       const author_name = document.getElementById("art-author").value.trim() || defaultAuthor;
       const cover_url = document.getElementById("art-cover-url").value.trim();
+      const video_url = document.getElementById("art-video-url")?.value.trim() || "";
       const related_play_id = document.getElementById("art-related-play").value || null;
       const excerpt = document.getElementById("art-excerpt").value.trim();
       const body = document.getElementById("art-body").value.trim();
@@ -2964,11 +3081,16 @@
         return;
       }
 
+      if (video_url && !/^https:\/\//i.test(video_url)) {
+        showToast("YouTube / 配信アーカイブURLは https:// から始まるURLを指定してください。", true);
+        return;
+      }
+
       const btn = document.getElementById("art-save-btn");
       btn.disabled = true;
 
       const payload = {
-        title, category, author_name, cover_url, related_play_id, excerpt, body, is_featured, is_published
+        title, category, author_name, cover_url, video_url, related_play_id, excerpt, body, is_featured, is_published
       };
 
       let err = null;
@@ -2987,7 +3109,7 @@
         return;
       }
 
-      showToast(editing ? "記事を更新しました！" : (is_published ? "新しい記事を公開しました！" : "下書きを保存しました！"));
+      showToast(editing ? "記事・アーカイブを更新しました！" : (is_published ? "新しい記事・アーカイブを公開しました！" : "下書きを保存しました！"));
       state.editingArticleId = null;
       await refreshAll();
     }
@@ -3122,7 +3244,7 @@
       syncAdminTabButtonClasses();
 
       // =======================================================================
-      // 📰 記事・メディア管理タブ（SITE ADMIN ＆ 指定ライター共通）
+      // 📰 記事・Video管理タブ（SITE ADMIN ＆ 指定ライター共通）
       // =======================================================================
       if (state.adminTab === "articles" && canManageArticles()) {
         const editing = state.editingArticleId
@@ -3130,11 +3252,11 @@
           : null;
         const coverVal = editing?.cover_url || "";
         const coverPreview = safeImageUrl(coverVal);
+        const videoVal = editing?.video_url || "";
         const defaultAuthorName = isAdminUser()
           ? "VR THEATER 編集部"
           : (state.profile?.vrchat_display_name || "ゲストライター");
 
-        // 関連公演として選べるリスト（公開中の全公演＋管理中の公演を重複なく統合）
         const playMap = new Map();
         [...state.adminPlays, ...state.plays].forEach(p => {
           if (p && p.id && !playMap.has(p.id)) playMap.set(p.id, p);
@@ -3146,7 +3268,7 @@
             <div class="border-b-2 border-black pb-3">
               <h3 class="text-base font-black text-black"><span class="marker-yellow">✍️ 公認ライター権限の管理（運営者専用）</span></h3>
               <p class="text-xs font-medium text-zinc-700 mt-1">
-                記事の入稿を許可したい人に一度サイトでアカウント登録してもらい、そのメールアドレスを入力して追加してください（公認ライターは自分が執筆した記事のみ編集・削除できます）。
+                記事や配信アーカイブの入稿を許可したい人に一度サイトでアカウント登録してもらい、そのメールアドレスを入力して追加してください（公認ライターは自分が執筆した記事のみ編集・削除できます）。
               </p>
             </div>
 
@@ -3193,19 +3315,19 @@
             <form onsubmit="saveAdminArticle(event)" class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                 <h3 class="text-base font-black text-black">
-                  <span class="marker-cyan">${editing ? "✏️ 記事を編集中：「" + esc(editing.title) + "」" : "📰 新しい記事を執筆する"}</span>
+                  <span class="marker-cyan">${editing ? "✏️ 編集中：「" + esc(editing.title) + "」" : "📰 新しい記事・Videoアーカイブを投稿する"}</span>
                 </h3>
                 ${editing ? `
                   <button type="button" onclick="startEditArticle(null)" class="text-xs font-black bg-zinc-100 hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1.5">
-                    新規記事モードに戻す
+                    新規投稿モードに戻す
                   </button>
                 ` : ""}
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="md:col-span-2">
-                  <label class="block text-xs font-black text-black mb-1">記事タイトル（必須）</label>
-                  <input id="art-title" type="text" required value="${esc(editing?.title || "")}" placeholder="例: 【インタビュー】劇団アストラル主宰に聞く、VR舞台演出の舞台裏"
+                  <label class="block text-xs font-black text-black mb-1">タイトル（必須）</label>
+                  <input id="art-title" type="text" required value="${esc(editing?.title || "")}" placeholder="例: VR演劇の今がわかるラジオ 第45回｜ゲスト：唐 辛子さん、冷凍みかんさん"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
                 </div>
 
@@ -3219,9 +3341,19 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-black text-black mb-1">著者・クレジット名</label>
-                  <input id="art-author" type="text" value="${esc(editing?.author_name || defaultAuthorName)}"
+                  <label class="block text-xs font-black text-black mb-1">著者・番組クレジット名</label>
+                  <input id="art-author" type="text" value="${esc(editing?.author_name || defaultAuthorName)}" placeholder="例: VR演劇の今がわかるラジオ"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+
+                <div class="md:col-span-2 bg-[#FF2E00]/10 border-2 border-black p-4 space-y-1.5">
+                  <label class="block text-xs font-black text-black">🎬 YouTube / 配信アーカイブURL（任意・Videoカテゴリ推奨）</label>
+                  <input id="art-video-url" type="url" value="${esc(videoVal)}"
+                    placeholder="例: https://www.youtube.com/live/... または https://youtu.be/..."
+                    class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
+                  <p class="text-[11px] font-bold text-zinc-700 leading-relaxed">
+                    ※YouTubeのURLを入れると<strong>サムネイルが自動取得</strong>され、記事ページ上部に動画プレイヤーが埋め込まれます。さらに本文内の <code>01:32 見どころタイトル</code> の行が、クリックで該当秒数へジャンプ再生するチャプターボタンになります。
+                  </p>
                 </div>
 
                 <div class="md:col-span-2">
@@ -3241,7 +3373,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <label class="block text-xs font-black text-black">🖼️ アイキャッチ画像（任意・横長16:9推奨・5MB以下）</label>
-                    <p class="text-[11px] font-medium text-zinc-600">画像を直接アップロードするか、https:// のURLを入力できます。</p>
+                    <p class="text-[11px] font-medium text-zinc-600">※YouTube URLを入力した場合は空欄のままでもYouTubeサムネイルが自動表示されます。</p>
                   </div>
                   <label class="inline-flex items-center justify-center bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 cursor-pointer whitespace-nowrap transition">
                     <span>📁 画像ファイルを選択</span>
@@ -3259,15 +3391,15 @@
               </div>
 
               <div>
-                <label class="block text-xs font-black text-black mb-1">リード文（記事一覧カードに表示される要約）</label>
-                <textarea id="art-excerpt" rows="2" placeholder="記事の要点を1〜2行で入力..."
+                <label class="block text-xs font-black text-black mb-1">リード文（一覧カードに表示される要約）</label>
+                <textarea id="art-excerpt" rows="2" placeholder="記事や配信回の要点を1〜2行で入力..."
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-medium text-black focus:outline-none">${esc(editing?.excerpt || "")}</textarea>
               </div>
 
               <div>
-                <label class="block text-xs font-black text-black mb-1">記事本文（必須）</label>
-                <p class="text-[11px] font-bold text-zinc-500 mb-1.5">※ <code>## 見出し</code>、<code>**太字**</code>、<code>- 箇条書き</code>、<code>&gt; 引用</code> が使えます。</p>
-                <textarea id="art-body" rows="9" required placeholder="## 見出し1&#10;本文を入力してください..."
+                <label class="block text-xs font-black text-black mb-1">記事本文・配信ダイジェスト（必須）</label>
+                <p class="text-[11px] font-bold text-zinc-500 mb-1.5">※ <code>## 見出し</code>、<code>**太字**</code>、<code>- 箇条書き</code>、<code>&gt; 引用</code>、および <code>01:32 チャプター名</code>（動画ジャンプ連動）が使えます。</p>
+                <textarea id="art-body" rows="9" required placeholder="## ダイジェスト&#10;配信の概要...&#10;&#10;## 見どころチャプター&#10;01:32 オープニング&#10;08:21 作品が生まれたきっかけ"
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2.5 text-sm font-medium text-black focus:outline-none">${esc(editing?.body || "")}</textarea>
               </div>
 
@@ -3286,18 +3418,19 @@
                 </div>
 
                 <button id="art-save-btn" type="submit" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-6 py-2.5 text-sm font-black shadow-[3px_3px_0px_#111] transition">
-                  ${editing ? "記事を更新する →" : "この記事を保存・投稿する →"}
+                  ${editing ? "変更を保存する →" : "この内容で保存・投稿する →"}
                 </button>
               </div>
             </form>
 
             <div class="space-y-3">
               <h3 class="text-sm font-black text-black">
-                ${isAdminUser() ? "全ライターの登録済み記事一覧" : "あなたが執筆した記事一覧"}（${state.adminArticles.length}件）
+                ${isAdminUser() ? "登録済みの記事・Video一覧" : "あなたが投稿した記事・Video一覧"}（${state.adminArticles.length}件）
               </h3>
-              ${state.adminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ執筆した記事がありません。上のフォームから投稿できます。</div>` :
+              ${state.adminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ投稿がありません。上のフォームから作成できます。</div>` :
                 state.adminArticles.map(a => {
                   const cat = getArticleCategoryMeta(a.category);
+                  const hasYt = Boolean(extractYouTubeId(a.video_url));
                   return `
                   <div class="pop-card bg-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="space-y-1">
@@ -3306,6 +3439,7 @@
                           ${a.is_published ? "公開中" : "下書き"}
                         </span>
                         <span class="text-[11px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
+                        ${hasYt ? `<span class="text-[11px] bg-zinc-900 text-[#FFE600] px-2 py-0.5 font-black">▶ YouTube連動済</span>` : a.video_url ? `<span class="text-[11px] bg-zinc-800 text-white px-2 py-0.5 font-black">🔗 外部配信URL</span>` : ""}
                         ${a.is_featured ? `<span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">PICKUP</span>` : ""}
                         <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(a.published_at))} ｜ ${esc(a.author_name)}</span>
                       </div>
@@ -3314,7 +3448,7 @@
                     <div class="flex flex-wrap gap-2">
                       <button type="button" onclick="openArticlePage('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#FFE600] text-black">表示確認</button>
                       ${a.is_published ? `
-                        <button type="button" onclick="copyArticleShareLink('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#66F2FF] text-black">🔗 記事URL</button>
+                        <button type="button" onclick="copyArticleShareLink('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-[#66F2FF] text-black">🔗 URL</button>
                       ` : ""}
                       <button type="button" onclick="startEditArticle('${esc(a.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-zinc-100 text-black">編集</button>
                       <button type="button" onclick="togglePublishArticle('${esc(a.id)}', ${!a.is_published})" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-zinc-100 text-black">${a.is_published ? "下書きへ" : "公開する"}</button>
