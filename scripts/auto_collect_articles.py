@@ -44,18 +44,88 @@ def strip_emojis(text: str) -> str:
     return EMOJI_RE.sub("", str(text or "")).strip()
 
 
-def normalize_portal_markdown(text: str) -> str:
-    """当サイトの formatArticleBodyHtml で崩れる記法（###見出し・Markdownリンク）を整える"""
+def _norm_compare(s: str) -> str:
+    s = re.sub(r"^#+\s*", "", str(s or "").lower())
+    s = s.replace("**", "")
+    return re.sub(r"[\s　「」『』【】（）()\[\]｜|・:：!！?？,、.。〜～\-—_]", "", s)
+
+
+def normalize_portal_markdown(text: str, title: str = "", excerpt: str = "") -> str:
+    """記事タイトル・リード文の重複除去、見出し階層（## / ###）・箇条書き・リンク書式の自動最適化"""
     s = strip_emojis(text)
-    # ### や #### を ## に揃える
-    s = re.sub(r"(?m)^#{3,6}\s+", "## ", s)
-    # [テキスト](https://...) を テキスト（https://...） に変換
-    s = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1（\2）", s)
-    # 箇条書きの * を - に統一
-    s = re.sub(r"(?m)^\*\s+", "- ", s)
-    # 過度な空行を整理
-    s = re.sub(r"\n{3,}", "\n\n", s)
-    return s.strip()
+    norm_title = _norm_compare(title)
+    norm_excerpt = _norm_compare(excerpt)
+
+    cleaned: list[str] = []
+    seen_content = False
+    last_heading_norm = ""
+    seen_footnote = False
+
+    for raw_line in s.splitlines():
+        line = raw_line.strip()
+        if not line:
+            if cleaned and cleaned[-1] != "":
+                cleaned.append("")
+            continue
+
+        if re.match(r"^(?:-{3,}|\*{3,}|_{3,})$", line):
+            cleaned.append("---")
+            continue
+
+        hm = re.match(r"^(#{1,6})\s*(?:##+\s*)?(.+)$", line)
+        if hm:
+            level = len(hm.group(1))
+            htext = re.sub(r"\*\*(.+?)\*\*", r"\1", hm.group(2)).replace("**", "")
+            htext = re.sub(r"[：:]\s*$", "", htext).strip()
+            norm_h = _norm_compare(htext)
+            if not norm_h:
+                continue
+            # 冒頭でタイトルと同じ題字が繰り返されていたら除去
+            if not seen_content and norm_title and (
+                norm_h == norm_title
+                or (level == 1 and (norm_h in norm_title or norm_title in norm_h))
+            ):
+                continue
+            # 連続する重複見出しを除去
+            if norm_h == last_heading_norm:
+                continue
+            # 末尾の「掲載情報」セクション重複を防止
+            if re.match(r"^(?:掲載情報|本記事の掲載情報)", htext):
+                if seen_footnote:
+                    break
+                seen_footnote = True
+
+            last_heading_norm = norm_h
+            prefix = "### " if level >= 3 else "## "
+            if cleaned and cleaned[-1] != "":
+                cleaned.append("")
+            cleaned.append(prefix + htext)
+            continue
+
+        if not seen_content:
+            norm_line = _norm_compare(line)
+            if norm_title and norm_line == norm_title:
+                continue
+            if norm_excerpt and len(norm_excerpt) >= 20 and norm_line == norm_excerpt:
+                continue
+
+        # 箇条書き記号の統一（* / ・ / • -> - ）
+        if re.match(r"^(?:\*|・|•)\s+", line):
+            line = "- " + re.sub(r"^(?:\*|・|•)\s+", "", line)
+        elif re.match(r"^・(?=[^\s・])", line) and len(line) <= 140:
+            line = "- " + line[1:].strip()
+
+        # 閉じ忘れの ** を補正
+        if line.count("**") % 2 == 1:
+            line = line.replace("**", "")
+
+        seen_content = True
+        last_heading_norm = ""
+        cleaned.append(line)
+
+    while cleaned and cleaned[-1] == "":
+        cleaned.pop()
+    return "\n".join(cleaned).strip()
 
 
 def clean_html_text(raw: str) -> str:
@@ -562,7 +632,7 @@ SYSTEM_PROMPT_INDIVIDUAL = """あなたはVR演劇の専門解説メディア「
 4. **サイト表示仕様の厳守**:
    - 絵文字・記号装飾（★・♥・▶・✨等）は一切使用しないこと。
    - 使用可能な記法は次の4種のみ:
-     - 見出し: `## 見出し名`（※ `###` は使用禁止）
+     - 大見出し: `## 見出し名` / 小見出し: `### 小見出し名`（※ 本文冒頭に記事タイトル `# タイトル` を繰り返さないこと）
      - 箇条書き: `- 項目`
      - 強調: `**重要な語句**`
      - ポイント囲み（定義や要約の強調に活用可）: `> テキスト`
@@ -594,7 +664,7 @@ SYSTEM_PROMPT_ROUNDUP = """あなたはVR演劇の専門解説メディア「VR 
    - 提供された素材にない日時・料金・キャスト名・URLは絶対に捏造しないこと。確認できたURLのみ出典として明記すること。
 4. **サイト表示仕様の厳守**:
    - 絵文字・記号装飾は一切使用しないこと。
-   - 記法は `## 見出し`（`###`禁止）、`- 箇条書き`、`**太字**`、`> 引用/ポイント` のみ使用し、Markdownリンク記法 `[文字](URL)` は使わないこと。
+   - 記法は `## 大見出し`、`### 小見出し`、`- 箇条書き`、`1. 番号リスト`、`**太字**`、`> 引用/ポイント` を使用し、本文冒頭に記事タイトルを繰り返さないこと。
 
 必ず以下のJSON形式のみを出力してください:
 {
@@ -679,7 +749,7 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
 
         title = strip_emojis(ai.get("title") or item["title"])[:100]
         excerpt = strip_emojis(ai.get("excerpt") or summary[:140])[:240]
-        body = normalize_portal_markdown(ai.get("body") or "") + FOOTNOTE_TEXT
+        body = normalize_portal_markdown((ai.get("body") or "") + FOOTNOTE_TEXT, title=title, excerpt=excerpt)
 
         payload = {
             "title": title,
@@ -753,7 +823,7 @@ def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin | None, api_key: str, mo
     ai = call_gemini_json(api_key, model, SYSTEM_PROMPT_ROUNDUP, user_prompt)
     title = strip_emojis(ai.get("title") or f"今週のVR演劇トピック解説まとめ（{date_label}号）")[:100]
     excerpt = strip_emojis(ai.get("excerpt") or "直近1週間のVR演劇・メタバース演劇の主要トピックと背景を丁寧に解説しました。")[:240]
-    body = normalize_portal_markdown(ai.get("body") or "") + FOOTNOTE_TEXT
+    body = normalize_portal_markdown((ai.get("body") or "") + FOOTNOTE_TEXT, title=title, excerpt=excerpt)
     cat = str(ai.get("category", "NEWS")).upper().strip()
     if cat not in VALID_CATEGORIES:
         cat = "NEWS"
