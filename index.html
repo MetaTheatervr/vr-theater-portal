@@ -280,6 +280,32 @@
 
     <!-- ================= トップ画面（縦長チラシギャラリー ＋ 最新記事・Videoピックアップ） ================= -->
     <section id="view-home" class="space-y-14 sm:space-y-16">
+      <!-- 今月のVR演劇カレンダー（Wonder Note連携） -->
+      <div id="monthly-calendar-section" class="space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">MONTHLY SCHEDULE // POWERED BY WONDER NOTE</p>
+            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
+              <span class="marker-pink">MONTHLY CALENDAR // 今月の予定表</span>
+            </h2>
+          </div>
+          <a href="https://wondernote.net/" target="_blank" rel="noopener noreferrer"
+            class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-3.5 py-2 border-2 border-black transition whitespace-nowrap">
+            Wonder Note で詳細を見る ↗
+          </a>
+        </div>
+
+        <div class="pop-card bg-white p-2 sm:p-3">
+          <button type="button" onclick="openCalendarZoom()" class="block w-full group relative overflow-hidden border-2 border-black bg-zinc-950">
+            <img id="monthly-calendar-img" src="./calendar.png" alt="今月のVR演劇カレンダー（Wonder Note）"
+              onerror="document.getElementById('monthly-calendar-section').classList.add('hidden')"
+              class="w-full h-auto max-h-[560px] object-contain mx-auto group-hover:scale-[1.01] transition duration-300" />
+            <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[11px] font-black px-3 py-1">
+              🔍 タップして拡大表示
+            </span>
+          </button>
+        </div>
+      </div>
       <div class="space-y-4 sm:space-y-5">
         <div class="space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -441,7 +467,17 @@
       </div>
     </div>
   </footer>
-
+<!-- ================= 月間カレンダー拡大モーダル ================= -->
+  <div id="calendar-zoom-modal" onclick="if (event.target === this) closeCalendarZoom()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-2 sm:p-6">
+    <div class="relative max-w-5xl w-full max-h-[94vh] flex flex-col items-end gap-2">
+      <button type="button" onclick="closeCalendarZoom()" class="bg-[#FFE600] hover:bg-white border-2 border-black text-black text-xs font-black px-4 py-1.5">
+        ✕ 閉じる
+      </button>
+      <div class="w-full overflow-auto border-2 border-black bg-zinc-950">
+        <img id="calendar-zoom-img" src="./calendar.png" alt="今月のVR演劇カレンダー拡大" class="w-full h-auto object-contain" />
+      </div>
+    </div>
+  </div>
   <!-- ================= 公演詳細・予約＆シェア＆レコメンド モーダル ================= -->
   <div id="play-modal" onclick="if (event.target === this) closePlayModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div id="play-modal-body" class="bg-white text-black border-2 border-black shadow-[6px_6px_0px_#FFE600] sm:shadow-[8px_8px_0px_#FFE600] w-full max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-6"></div>
@@ -4281,7 +4317,23 @@
         }
       });
     }
+// 月間カレンダー拡大モーダル ＆ キャッシュ回避
+    function openCalendarZoom() {
+      const src = document.getElementById("monthly-calendar-img")?.src || "./calendar.png";
+      const zoomImg = document.getElementById("calendar-zoom-img");
+      if (zoomImg) zoomImg.src = src;
+      document.getElementById("calendar-zoom-modal").classList.remove("hidden");
+    }
 
+    function closeCalendarZoom() {
+      document.getElementById("calendar-zoom-modal").classList.add("hidden");
+    }
+
+    // 1時間ごとにキャッシュを更新して最新カレンダーを表示
+    const calImg = document.getElementById("monthly-calendar-img");
+    if (calImg) {
+      calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
+    }
     init();
   </script>
 </body>
