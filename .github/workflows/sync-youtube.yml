@@ -1,0 +1,216 @@
+name: Sync YouTube Archives to Portal
+
+on:
+  schedule:
+    # 6時間ごとに自動チェック
+    - cron: "15 */6 * * *"
+  workflow_dispatch: # GitHubのActionsタブから手動でも即時実行可能
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch YouTube Archives and Upsert to Supabase
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          YOUTUBE_PLAYLIST_ID: ${{ secrets.YOUTUBE_PLAYLIST_ID }}
+          YOUTUBE_CHANNEL_ID: ${{ secrets.YOUTUBE_CHANNEL_ID }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TITLE_KEYWORD: "VR演劇の今がわかるラジオ"
+          AUTHOR_NAME: "VR演劇の今がわかるラジオ"
+          MAX_SCAN_VIDEOS: "200"
+        run: |
+          node --input-type=module << 'EOF'
+          const {
+            YOUTUBE_API_KEY,
+            YOUTUBE_PLAYLIST_ID,
+            YOUTUBE_CHANNEL_ID,
+            SUPABASE_URL,
+            SUPABASE_SERVICE_ROLE_KEY,
+            TITLE_KEYWORD = "",
+            AUTHOR_NAME = "VR演劇の今がわかるラジオ",
+            MAX_SCAN_VIDEOS = "200"
+          } = process.env;
+
+          if (!YOUTUBE_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+            throw new Error("YOUTUBE_API_KEY / SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY を GitHub Secrets に設定してください。");
+          }
+          if (!YOUTUBE_PLAYLIST_ID && !YOUTUBE_CHANNEL_ID) {
+            throw new Error("YOUTUBE_PLAYLIST_ID または YOUTUBE_CHANNEL_ID のどちらかを GitHub Secrets に設定してください。");
+          }
+
+          const cleanSbUrl = SUPABASE_URL.replace(/\/$/, "");
+          const sbHeaders = {
+            "apikey": SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+            "Content-Type": "application/json"
+          };
+
+          function extractYtId(url) {
+            if (!url) return "";
+            const m = String(url).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/|v\/))([a-zA-Z0-9_-]{11})/);
+            return m ? m[1] : "";
+          }
+
+          function extractEpisodeNum(title) {
+            const m = String(title || "").match(/第\s*(\d+)\s*回|#\s*(\d+)/);
+            return m ? (m[1] || m[2]) : "";
+          }
+
+          function formatDescription(desc) {
+            const raw = String(desc || "").trim();
+            if (!raw) {
+              return {
+                excerpt: "配信アーカイブ映像です。記事内のプレイヤーからご視聴いただけます。",
+                body: "## 配信アーカイブ\n記事上部のプレイヤーからアーカイブ映像をご視聴いただけます。"
+              };
+            }
+
+            const normalizedLines = raw.split(/\r?\n/).map(line => {
+              const trimmed = line.trim();
+              // 「01:32 - 見出し」「1:32 見出し」などをポータルのチャプター認識形式「01:32 見出し」に揃える
+              const ts = trimmed.match(/^(\d{1,2}:\d{2}(?::\d{2})?)[\s ]*[-:：｜|]?[\s ]+(.+)$/);
+              return ts ? `${ts[1]} ${ts[2]}` : trimmed;
+            });
+
+            const plainForExcerpt = normalizedLines
+              .filter(l => l && !/^https?:\/\//i.test(l) && !/^\d{1,2}:\d{2}/.test(l) && !/^#/.test(l))
+              .join(" ")
+              .slice(0, 120);
+
+            const excerpt = plainForExcerpt || "配信アーカイブ映像とタイムスタンプ・概要をご覧いただけます。";
+            const body = normalizedLines.some(l => l.startsWith("## "))
+              ? normalizedLines.join("\n")
+              : `## 配信概要・チャプター\n${normalizedLines.join("\n")}`;
+
+            return { excerpt, body };
+          }
+
+          // 1. 再生リストIDを決定（チャンネル指定の場合はアップロード済み再生リストを取得）
+          let targetPlaylistId = (YOUTUBE_PLAYLIST_ID || "").trim();
+          const useKeywordFilter = !targetPlaylistId;
+
+          if (!targetPlaylistId) {
+            const ch = YOUTUBE_CHANNEL_ID.trim();
+            const param = ch.startsWith("@")
+              ? `forHandle=${encodeURIComponent(ch)}`
+              : `id=${encodeURIComponent(ch)}`;
+            const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&${param}&key=${YOUTUBE_API_KEY}`);
+            const chJson = await chRes.json();
+            targetPlaylistId = chJson.items?.[0]?.contentDetails?.relatedPlaylists?.uploads || "";
+            if (!targetPlaylistId) {
+              throw new Error("指定された YOUTUBE_CHANNEL_ID から動画リストを取得できませんでした。");
+            }
+          }
+
+          // 2. 再生リストから動画ID一覧を取得
+          const maxScan = Math.max(10, Number(MAX_SCAN_VIDEOS) || 200);
+          const videoIds = [];
+          let pageToken = "";
+
+          while (videoIds.length < maxScan) {
+            const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=50&playlistId=${encodeURIComponent(targetPlaylistId)}${pageToken ? `&pageToken=${pageToken}` : ""}&key=${YOUTUBE_API_KEY}`;
+            const res = await fetch(url);
+            const json = await res.json();
+            if (json.error) throw new Error(`YouTube API Error: ${json.error.message}`);
+
+            for (const item of (json.items || [])) {
+              const vid = item.contentDetails?.videoId;
+              if (vid) videoIds.push(vid);
+            }
+            if (!json.nextPageToken || videoIds.length >= maxScan) break;
+            pageToken = json.nextPageToken;
+          }
+
+          // 3. 動画の詳細（完全な概要欄・配信ステータス・実際の配信開始日時）を50件ずつ取得
+          const videos = [];
+          for (let i = 0; i < videoIds.length; i += 50) {
+            const chunk = videoIds.slice(i, i + 50).join(",");
+            const vRes = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails&id=${chunk}&key=${YOUTUBE_API_KEY}`);
+            const vJson = await vRes.json();
+            for (const v of (vJson.items || [])) {
+              // 配信前の待機枠（upcoming）や配信中（live）はスキップし、完了済みアーカイブのみ対象にする
+              if (v.snippet?.liveBroadcastContent && v.snippet.liveBroadcastContent !== "none") continue;
+              if (useKeywordFilter && TITLE_KEYWORD && !String(v.snippet?.title || "").includes(TITLE_KEYWORD)) continue;
+              videos.push(v);
+            }
+          }
+
+          // 4. Supabase上の既存記事を取得して重複チェック
+          const exRes = await fetch(`${cleanSbUrl}/rest/v1/articles?select=id,title,video_url,category`, { headers: sbHeaders });
+          if (!exRes.ok) throw new Error(`Supabase Fetch Error: ${await exRes.text()}`);
+          const existingArticles = await exRes.json();
+
+          const existingYtIds = new Set();
+          const emptyUrlEpisodes = new Map();
+
+          for (const art of existingArticles) {
+            const yid = extractYtId(art.video_url);
+            if (yid) {
+              existingYtIds.add(yid);
+            } else if (art.category === "VIDEO") {
+              const ep = extractEpisodeNum(art.title);
+              if (ep && !emptyUrlEpisodes.has(ep)) emptyUrlEpisodes.set(ep, art);
+            }
+          }
+
+          // 5. 新規アーカイブの追加 ＆ 既存ダイジェスト記事へのURL自動補完
+          let inserted = 0;
+          let linked = 0;
+
+          for (const v of videos) {
+            const vid = v.id;
+            if (existingYtIds.has(vid)) continue;
+
+            const title = v.snippet?.title || "";
+            const watchUrl = `https://www.youtube.com/watch?v=${vid}`;
+            const epNum = extractEpisodeNum(title);
+
+            // すでに同じ「第〇回」のダイジェスト記事がURL空欄で存在する場合は、本文を壊さずvideo_urlだけ紐づける
+            if (epNum && emptyUrlEpisodes.has(epNum)) {
+              const target = emptyUrlEpisodes.get(epNum);
+              const patchRes = await fetch(`${cleanSbUrl}/rest/v1/articles?id=eq.${target.id}`, {
+                method: "PATCH",
+                headers: sbHeaders,
+                body: JSON.stringify({ video_url: watchUrl })
+              });
+              if (patchRes.ok) {
+                linked++;
+                existingYtIds.add(vid);
+                emptyUrlEpisodes.delete(epNum);
+                console.log(`Linked video URL to existing episode #${epNum}: ${target.title}`);
+                continue;
+              }
+            }
+
+            const { excerpt, body } = formatDescription(v.snippet?.description || "");
+            const publishedAt = v.liveStreamingDetails?.actualStartTime || v.snippet?.publishedAt || new Date().toISOString();
+
+            const insRes = await fetch(`${cleanSbUrl}/rest/v1/articles`, {
+              method: "POST",
+              headers: sbHeaders,
+              body: JSON.stringify({
+                title,
+                category: "VIDEO",
+                author_name: AUTHOR_NAME,
+                video_url: watchUrl,
+                excerpt,
+                body,
+                is_featured: false,
+                is_published: true,
+                published_at: publishedAt
+              })
+            });
+
+            if (!insRes.ok) {
+              console.error(`Insert failed for ${vid}:`, await insRes.text());
+            } else {
+              inserted++;
+              existingYtIds.add(vid);
+              console.log(`Inserted: ${title}`);
+            }
+          }
+
+          console.log(`Sync complete! Inserted: ${inserted}, Linked to existing digests: ${linked}`);
+          EOF
