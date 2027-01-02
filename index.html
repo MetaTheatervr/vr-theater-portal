@@ -2859,11 +2859,54 @@
       showToast(ERROR_MESSAGES[data?.error] || "Bio照合に失敗しました。", true);
     }
     // === ここまで パート 2/3（このすぐ下の行に パート 3/3 を貼り付けてください） ===
-    // === ここから パート 3/3 ===
+   // === ここから パート 3/3 ===
 
     // =========================================================================
-    // 主催者・公認ライター・運営管理画面ロジック
+    // 主催者・公認ライター・運営管理画面ロジック（プラットフォーム切替・返信先・外部記事取込対応）
     // =========================================================================
+    function getAdminEntryMeta(entryType, platform = "vrchat") {
+      if (platform === "cluster") {
+        if (entryType === "open_event") {
+          return {
+            label: "予約不要・自由参加",
+            shortLabel: "予約不要",
+            badgeBg: "bg-[#00E054] text-black",
+            desc: "チケット予約枠を設けず、clusterイベントURLの告知シェアと終演後の合言葉掲示板のみを利用するスタイル"
+          };
+        }
+        return {
+          label: "チケット予約あり（定員制）",
+          shortLabel: "チケット予約",
+          badgeBg: "bg-[#FF3EA5] text-white",
+          desc: "当サイトで定員管理・予約受付スケジュール・予約者全員への一斉メール配信を利用するスタイル"
+        };
+      }
+      return getEntryMeta(entryType);
+    }
+
+    function renderPlatformAdminBadge(platform) {
+      if (platform === "cluster") {
+        return `<span class="text-[11px] bg-[#FF3EA5] text-white border border-black px-2 py-0.5 font-black">cluster</span>`;
+      }
+      return `<span class="text-[11px] bg-[#001AFF] text-white border border-black px-2 py-0.5 font-black">VRChat</span>`;
+    }
+
+    function detectArticleSourceService(urlStr) {
+      if (!urlStr) return "portal";
+      try {
+        const host = new URL(urlStr).hostname.replace(/^www\./i, "").toLowerCase();
+        if (host.includes("note.com")) return "note";
+        if (host.includes("hatenablog") || host.includes("hatenadiary")) return "はてなブログ";
+        if (host.includes("ameblo.jp")) return "Amebaブログ";
+        if (host.includes("zenn.dev")) return "Zenn";
+        if (host.includes("qiita.com")) return "Qiita";
+        if (host.includes("booth.pm")) return "BOOTH";
+        return host;
+      } catch (_) {
+        return "external";
+      }
+    }
+
     async function loadAdminBaseData() {
       if (!sb || !canAccessOrganizerPanel()) return;
 
@@ -2872,27 +2915,39 @@
       let contactsPromise = Promise.resolve({ data: [] });
 
       if (canManagePlays()) {
-        let playsQuery = sb
-          .from("plays")
-          .select("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published")
-          .order("event_date", { ascending: true });
-        if (!isAdminUser()) playsQuery = playsQuery.eq("owner_id", state.user.id);
+        const runPlaysQuery = (cols) => {
+          let q = sb.from("plays").select(cols).order("event_date", { ascending: true });
+          if (!isAdminUser()) q = q.eq("owner_id", state.user.id);
+          return q;
+        };
+        playsPromise = runPlaysQuery(
+          "id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published, platform, reply_to_email, external_event_url"
+        ).then(async (res) => {
+          if (res.error) {
+            return runPlaysQuery("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published");
+          }
+          return res;
+        });
 
-        playsPromise = playsQuery;
         secretsPromise = sb.from("play_secrets").select("play_id, secret_word");
         contactsPromise = sb.from("play_contacts").select("play_id, staff_vrc_name, staff_vrc_url, hide_until_booked");
       }
 
       let articlesPromise = Promise.resolve({ data: [] });
       if (canManageArticles()) {
-        let artQuery = sb
-          .from("articles")
-          .select("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
-          .order("published_at", { ascending: false });
-        if (!isAdminUser()) {
-          artQuery = artQuery.eq("author_id", state.user.id);
-        }
-        articlesPromise = artQuery;
+        const runArtQuery = (cols) => {
+          let q = sb.from("articles").select(cols).order("published_at", { ascending: false });
+          if (!isAdminUser()) q = q.eq("author_id", state.user.id);
+          return q;
+        };
+        articlesPromise = runArtQuery(
+          "id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at, external_url, source_service"
+        ).then(async (res) => {
+          if (res.error) {
+            return runArtQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at");
+          }
+          return res;
+        });
       }
 
       const writersPromise = isAdminUser()
@@ -2909,10 +2964,17 @@
 
       state.adminPlays = (playsRes.data || []).map(p => ({
         ...p,
+        platform: p.platform || "vrchat",
         entry_type: p.entry_type || "group_role",
-        entry_note: p.entry_note || ""
+        entry_note: p.entry_note || "",
+        reply_to_email: p.reply_to_email || "",
+        external_event_url: p.external_event_url || ""
       }));
-      state.adminArticles = articlesRes.data || [];
+      state.adminArticles = (articlesRes.data || []).map(a => ({
+        ...a,
+        external_url: a.external_url || "",
+        source_service: a.source_service || "portal"
+      }));
       state.adminWriters = writersRes.data || [];
 
       const secMap = {};
@@ -3081,14 +3143,91 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function duplicateAdminPlay(playId) {
+      const src = state.adminPlays.find(p => p.id === playId);
+      if (!src) return;
+      state.editingPlayId = null;
+      renderAdmin();
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+      setVal("adm-platform", src.platform || "vrchat");
+      onAdminPlatformChange();
+      setVal("adm-entry-type", src.entry_type || "group_role");
+      onAdminEntryTypeChange();
+
+      setVal("adm-title", `${src.title}（再演・別日程）`);
+      setVal("adm-troupe", src.troupe);
+      setVal("adm-genre", src.genre);
+      setVal("adm-capacity", src.capacity);
+      setVal("adm-price", src.price_label);
+      setVal("adm-reply-email", src.reply_to_email || "");
+      setVal("adm-external-url", src.external_event_url || "");
+      setVal("adm-cluster-venue", (src.platform === "cluster" ? src.group_name : "") || "");
+      setVal("adm-group-name", src.group_name || "");
+      setVal("adm-group-url", src.group_url || "https://vrchat.com/home/groups");
+      setVal("adm-role-name", src.role_name || "");
+
+      const contact = state.adminContacts[src.id] || {};
+      setVal("adm-staff-name", contact.staff_vrc_name || "");
+      setVal("adm-staff-url", contact.staff_vrc_url || "");
+      const hideChk = document.getElementById("adm-hide-staff");
+      if (hideChk) hideChk.checked = contact.hide_until_booked ?? true;
+
+      setVal("adm-entry-note", src.entry_note || "");
+      setVal("adm-secret", state.adminSecrets[src.id] || "");
+      setVal("adm-poster-url", src.poster_url || "");
+      updateImagePreview(src.poster_url || "", "adm-poster-preview-wrap", "adm-poster-preview-img");
+      setVal("adm-desc", src.description || "");
+      const pubChk = document.getElementById("adm-published");
+      if (pubChk) pubChk.checked = false;
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      showToast("📋 公演情報をフォームに複製しました（下書き状態）。開演日時を変更して追加してください！");
+    }
+
     function startEditArticle(articleId = null) {
       state.editingArticleId = articleId;
       renderAdmin();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    function buildEntryTypeOptionsHtml(platform, selectedType) {
+      if (platform === "cluster") {
+        const cur = selectedType === "open_event" ? "open_event" : "group_only";
+        return [
+          { key: "group_only", label: "チケット予約あり（定員管理・予約者メール配信）" },
+          { key: "open_event", label: "予約不要・自由参加（イベント告知・終演後掲示板のみ）" }
+        ].map(o => `<option value="${o.key}" ${cur === o.key ? "selected" : ""}>${esc(o.label)}</option>`).join("");
+      }
+      return Object.entries(ENTRY_TYPES).map(([key, meta]) => `
+        <option value="${esc(key)}" ${selectedType === key ? "selected" : ""}>${esc(meta.label)}</option>
+      `).join("");
+    }
+
+    function onAdminPlatformChange() {
+      const platform = document.getElementById("adm-platform")?.value || "vrchat";
+      const entrySelect = document.getElementById("adm-entry-type");
+      const vrcWrap = document.getElementById("adm-vrc-only-wrap");
+      const clusterWrap = document.getElementById("adm-cluster-only-wrap");
+
+      if (entrySelect) {
+        const prev = entrySelect.value;
+        const nextType = platform === "cluster"
+          ? (prev === "open_event" ? "open_event" : "group_only")
+          : (ENTRY_TYPES[prev] ? prev : "group_role");
+        entrySelect.innerHTML = buildEntryTypeOptionsHtml(platform, nextType);
+        entrySelect.value = nextType;
+      }
+
+      if (vrcWrap) vrcWrap.classList.toggle("hidden", platform !== "vrchat");
+      if (clusterWrap) clusterWrap.classList.toggle("hidden", platform !== "cluster");
+
+      onAdminEntryTypeChange();
+    }
+
     function onAdminEntryTypeChange() {
-      const type = document.getElementById("adm-entry-type")?.value || "group_role";
+      const platform = document.getElementById("adm-platform")?.value || "vrchat";
+      const type = document.getElementById("adm-entry-type")?.value || (platform === "cluster" ? "group_only" : "group_role");
       const capWrap = document.getElementById("adm-capacity-wrap");
       const scheduleWrap = document.getElementById("adm-booking-schedule");
       const groupWrap = document.getElementById("adm-group-fields");
@@ -3096,7 +3235,7 @@
       const friendWrap = document.getElementById("adm-friend-fields");
       const descEl = document.getElementById("adm-entry-type-desc");
 
-      if (descEl) descEl.textContent = getEntryMeta(type).desc;
+      if (descEl) descEl.textContent = getAdminEntryMeta(type, platform).desc;
       if (capWrap) capWrap.classList.toggle("opacity-40", type === "open_event");
       if (scheduleWrap) scheduleWrap.classList.toggle("hidden", type === "open_event");
       if (groupWrap) groupWrap.classList.toggle("hidden", type === "friend_invite");
@@ -3155,6 +3294,113 @@
       }
     }
 
+    // note・外部ブログ記事のURLからOGP情報を自動取得してフォームへ流し込む
+    async function importExternalArticle() {
+      const urlInput = document.getElementById("art-import-url");
+      const btn = document.getElementById("art-import-btn");
+      const targetUrl = (urlInput?.value || "").trim();
+
+      if (!/^https?:\/\//i.test(targetUrl)) {
+        showToast("取り込みたい記事のURL（https://...）を入力してください。", true);
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "記事情報を取得中...";
+      }
+
+      try {
+        let meta = null;
+
+        // 1. Microlink OGP API で取得
+        try {
+          const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}`);
+          const json = await res.json();
+          if (json?.status === "success" && json.data?.title) {
+            meta = {
+              title: json.data.title || "",
+              description: json.data.description || "",
+              image: json.data.image?.url || "",
+              author: json.data.author || "",
+              date: json.data.date || ""
+            };
+          }
+        } catch (_) {}
+
+        // 2. フォールバック：HTMLからOGPメタタグを直接解析
+        if (!meta || !meta.title) {
+          const proxyRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+          const proxyJson = await proxyRes.json();
+          if (proxyJson?.contents) {
+            const doc = new DOMParser().parseFromString(proxyJson.contents, "text/html");
+            const getMeta = (sel) => doc.querySelector(sel)?.getAttribute("content")?.trim() || "";
+            meta = {
+              title: getMeta('meta[property="og:title"]') || getMeta('meta[name="twitter:title"]') || doc.title || "",
+              description: getMeta('meta[property="og:description"]') || getMeta('meta[name="description"]') || "",
+              image: getMeta('meta[property="og:image"]') || getMeta('meta[name="twitter:image"]') || "",
+              author: getMeta('meta[name="author"]') || getMeta('meta[property="article:author"]') || "",
+              date: getMeta('meta[property="article:published_time"]') || ""
+            };
+          }
+        }
+
+        if (!meta || !meta.title) {
+          throw new Error("メタ情報を取得できませんでした");
+        }
+
+        const serviceName = detectArticleSourceService(targetUrl);
+        const cleanTitle = meta.title.replace(/\s*[｜|]\s*note（ノート）$/i, "").trim();
+
+        const titleEl = document.getElementById("art-title");
+        if (titleEl) titleEl.value = cleanTitle || meta.title;
+
+        const extEl = document.getElementById("art-external-url");
+        if (extEl) extEl.value = targetUrl;
+
+        if (meta.image && /^https:\/\//i.test(meta.image)) {
+          const coverEl = document.getElementById("art-cover-url");
+          if (coverEl) coverEl.value = meta.image;
+          updateImagePreview(meta.image, "art-cover-preview-wrap", "art-cover-preview-img");
+        }
+
+        if (meta.description) {
+          const excerptEl = document.getElementById("art-excerpt");
+          if (excerptEl && !excerptEl.value.trim()) excerptEl.value = meta.description;
+        }
+
+        if (meta.author) {
+          const authorEl = document.getElementById("art-author");
+          if (authorEl && (!authorEl.value.trim() || authorEl.value === "VR THEATER 編集部" || authorEl.value === "ゲストライター")) {
+            authorEl.value = meta.author;
+          }
+        }
+
+        if (meta.date) {
+          const parsedDate = new Date(meta.date);
+          if (!Number.isNaN(parsedDate.getTime())) {
+            const pubEl = document.getElementById("art-published-at");
+            if (pubEl) pubEl.value = toJstDatetimeLocal(parsedDate.toISOString());
+          }
+        }
+
+        const bodyEl = document.getElementById("art-body");
+        if (bodyEl && !bodyEl.value.trim()) {
+          const summaryPart = meta.description ? `${meta.description}\n\n` : "";
+          bodyEl.value = `${summaryPart}## 記事の全文を読む\nこの記事は **${serviceName}** で公開されています。下のリンクまたは元記事ボタンから全文をお読みいただけます。\n\n${targetUrl}`;
+        }
+
+        showToast(`✨ ${serviceName} から記事情報を取り込みました！内容を確認して保存してください。`);
+      } catch (_) {
+        showToast("記事情報の自動取得に失敗しました。URLが公開ページか確認してください。", true);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "⚡ URLから自動取り込み";
+        }
+      }
+    }
+
     // 記事・Videoアーカイブの入稿・更新・公開切替・削除（運営者 ＆ 指定ライター共通）
     async function saveAdminArticle(e) {
       e.preventDefault();
@@ -3165,21 +3411,28 @@
         : null;
 
       const defaultAuthor = state.profile?.vrchat_display_name || "VR THEATER 編集部";
-      const title = document.getElementById("art-title").value.trim();
+      const title = document.getElementById("art-title")?.value.trim() || "";
       const category = document.getElementById("art-category").value;
       const author_name = document.getElementById("art-author").value.trim() || defaultAuthor;
       const cover_url = document.getElementById("art-cover-url").value.trim();
       const video_url = document.getElementById("art-video-url")?.value.trim() || "";
+      const external_url = document.getElementById("art-external-url")?.value.trim() || "";
+      const source_service = external_url ? detectArticleSourceService(external_url) : "portal";
       const related_play_id = document.getElementById("art-related-play").value || null;
       const excerpt = document.getElementById("art-excerpt").value.trim();
       const body = document.getElementById("art-body").value.trim();
       const is_featured = isAdminUser()
         ? Boolean(document.getElementById("art-featured")?.checked)
         : Boolean(editing?.is_featured);
-    const is_published = document.getElementById("art-published").checked;
-      // ▼ この2行を追加
+      const is_published = document.getElementById("art-published").checked;
       const rawPublishedAt = document.getElementById("art-published-at")?.value || "";
       const published_at = rawPublishedAt ? `${rawPublishedAt}:00+09:00` : (editing?.published_at || new Date().toISOString());
+
+      if (!title) {
+        showToast("記事タイトルを入力してください。", true);
+        return;
+      }
+
       if (cover_url && !/^https:\/\//i.test(cover_url)) {
         showToast("アイキャッチ画像URLは https:// から始まるURLを指定してください。", true);
         return;
@@ -3190,11 +3443,19 @@
         return;
       }
 
+      if (external_url && !/^https:\/\//i.test(external_url)) {
+        showToast("外部ブログ元記事URLは https:// から始まるURLを指定してください。", true);
+        return;
+      }
+
       const btn = document.getElementById("art-save-btn");
       btn.disabled = true;
 
       const payload = {
-        title, category, author_name, cover_url, video_url, related_play_id, excerpt, body, is_featured, is_published, published_at
+        title, category, author_name, cover_url, video_url, related_play_id,
+        excerpt, body, is_featured, is_published, published_at,
+        external_url: external_url || null,
+        source_service
       };
 
       let err = null;
@@ -3209,7 +3470,11 @@
 
       btn.disabled = false;
       if (err) {
-        showToast("記事の保存に失敗しました：" + err.message, true);
+        if (/external_url|source_service/i.test(err.message || "")) {
+          showToast("SupabaseのSQL Editorで追加カラム作成SQLを実行してください。", true);
+        } else {
+          showToast("記事の保存に失敗しました：" + err.message, true);
+        }
         return;
       }
 
@@ -3294,6 +3559,7 @@
     async function sendBroadcastEmail(e) {
       e.preventDefault();
       if (!state.adminSelectedPlayId) return;
+      const currentPlay = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
       const subject = document.getElementById("bc-subject").value.trim();
       const message = document.getElementById("bc-message").value.trim();
       const activeCount = state.adminTickets.filter(t => t.status !== "CANCELLED").length;
@@ -3309,6 +3575,7 @@
         body: {
           action: "send_broadcast",
           play_id: state.adminSelectedPlayId,
+          reply_to: currentPlay?.reply_to_email || null,
           subject,
           message
         }
@@ -3357,7 +3624,7 @@
         const coverVal = editing?.cover_url || "";
         const coverPreview = safeImageUrl(coverVal);
         const videoVal = editing?.video_url || "";
-        // ▼ この1行を追加
+        const extUrlVal = editing?.external_url || "";
         const pubDateVal = editing?.published_at ? toJstDatetimeLocal(editing.published_at) : toJstDatetimeLocal(new Date().toISOString());
         const defaultAuthorName = isAdminUser()
           ? "VR THEATER 編集部"
@@ -3430,8 +3697,31 @@
                 ` : ""}
               </div>
 
+              <!-- ▼ note・外部ブログURL自動取り込みバー -->
+              <div class="bg-[#FFE600]/30 border-2 border-black p-4 space-y-2">
+                <label class="block text-xs font-black text-black">🔗 note・既存ブログサービスから記事を取り込む（任意）</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input id="art-import-url" type="url" value="${esc(extUrlVal)}"
+                    placeholder="例: https://note.com/... または はてなブログ・Zenn等の記事URL"
+                    class="flex-1 bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                  <button type="button" id="art-import-btn" onclick="importExternalArticle()"
+                    class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2.5 border-2 border-black whitespace-nowrap transition">
+                    ⚡ URLから自動取り込み
+                  </button>
+                </div>
+                <p class="text-[11px] font-bold text-zinc-700">
+                  ※URLを入れてボタンを押すと、タイトル・アイキャッチ画像・リード文・公開日時・元記事リンクを自動入力します。
+                </p>
+              </div>
+
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="md:col-span-2">
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-black text-black mb-1">記事・配信タイトル（必須）</label>
+                  <input id="art-title" type="text" required value="${esc(editing?.title || "")}" placeholder="例: VR演劇の最前線レポート / 第12回アーカイブ"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
+                </div>
+
+                <div class="md:col-span-2">
                   <label class="block text-xs font-black text-black mb-1">📅 公開日時・放送日時（日本時間 JST・一覧の並び順に反映）</label>
                   <input id="art-published-at" type="datetime-local" value="${esc(pubDateVal)}"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
@@ -3449,6 +3739,12 @@
                 <div>
                   <label class="block text-xs font-black text-black mb-1">著者・番組クレジット名</label>
                   <input id="art-author" type="text" value="${esc(editing?.author_name || defaultAuthorName)}" placeholder="例: VR演劇の今がわかるラジオ"
+                    class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                </div>
+
+                <div class="md:col-span-2">
+                  <label class="block text-xs font-black text-black mb-1">🔗 連携元の外部ブログ記事URL（note等・設定すると記事内に「元記事を読む」ボタンが出ます）</label>
+                  <input id="art-external-url" type="url" value="${esc(extUrlVal)}" placeholder="https://note.com/...（当サイトオリジナル記事の場合は空欄）"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                 </div>
 
@@ -3479,7 +3775,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <label class="block text-xs font-black text-black">🖼️ アイキャッチ画像（任意・横長16:9推奨・5MB以下）</label>
-                    <p class="text-[11px] font-medium text-zinc-600">※YouTube URLを入力した場合は空欄のままでもYouTubeサムネイルが自動表示されます。</p>
+                    <p class="text-[11px] font-medium text-zinc-600">※note等から自動取り込みした場合やYouTube URLを入力した場合は自動でセットされます。</p>
                   </div>
                   <label class="inline-flex items-center justify-center bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 cursor-pointer whitespace-nowrap transition">
                     <span>📁 画像ファイルを選択</span>
@@ -3545,6 +3841,7 @@
                           ${a.is_published ? "公開中" : "下書き"}
                         </span>
                         <span class="text-[11px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
+                        ${a.external_url ? `<span class="text-[11px] bg-[#66F2FF] text-black border border-black px-2 py-0.5 font-black">🔗 ${esc(a.source_service || "外部連携")}</span>` : ""}
                         ${hasYt ? `<span class="text-[11px] bg-zinc-900 text-[#FFE600] px-2 py-0.5 font-black">▶ YouTube連動済</span>` : a.video_url ? `<span class="text-[11px] bg-zinc-800 text-white px-2 py-0.5 font-black">🔗 外部配信URL</span>` : ""}
                         ${a.is_featured ? `<span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">PICKUP</span>` : ""}
                         <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(a.published_at))} ｜ ${esc(a.author_name)}</span>
@@ -3609,11 +3906,15 @@
         return;
       }
 
+      // =======================================================================
+      // 🎭 公演の追加・編集タブ（VRChat / cluster 切替 ＆ 団体別返信先メール対応）
+      // =======================================================================
       if (state.adminTab === "plays") {
         const editing = state.editingPlayId
           ? state.adminPlays.find(p => p.id === state.editingPlayId)
           : null;
-        const curType = editing?.entry_type || "group_role";
+        const curPlatform = editing?.platform || "vrchat";
+        const curType = editing?.entry_type || (curPlatform === "cluster" ? "group_only" : "group_role");
         const contact = editing ? (state.adminContacts[editing.id] || {}) : {};
         const secretVal = editing ? (state.adminSecrets[editing.id] || "") : "";
         const dateVal = editing ? toJstDatetimeLocal(editing.event_date) : "2027-04-01T21:00";
@@ -3637,15 +3938,26 @@
                 ` : ""}
               </div>
 
-              <div class="bg-[#FFE600]/30 border-2 border-black p-4 space-y-2">
-                <label class="block text-xs font-black text-black">🚪 入場・予約スタイル（4タイプから選択）</label>
-                <select id="adm-entry-type" onchange="onAdminEntryTypeChange()"
-                  class="w-full bg-white border-2 border-black px-3.5 py-2.5 text-sm font-black text-black focus:outline-none">
-                  ${Object.entries(ENTRY_TYPES).map(([key, meta]) => `
-                    <option value="${esc(key)}" ${curType === key ? "selected" : ""}>${esc(meta.label)}</option>
-                  `).join("")}
-                </select>
-                <p id="adm-entry-type-desc" class="text-xs font-bold text-zinc-700">${esc(getEntryMeta(curType).desc)}</p>
+              <!-- ▼ プラットフォーム選択 ＆ 入場・予約スタイル -->
+              <div class="bg-[#FFE600]/30 border-2 border-black p-4 space-y-3">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block text-xs font-black text-black mb-1">🌐 開催プラットフォーム</label>
+                    <select id="adm-platform" onchange="onAdminPlatformChange()"
+                      class="w-full bg-white border-2 border-black px-3.5 py-2.5 text-sm font-black text-black focus:outline-none">
+                      <option value="vrchat" ${curPlatform === "vrchat" ? "selected" : ""}>VRChat</option>
+                      <option value="cluster" ${curPlatform === "cluster" ? "selected" : ""}>cluster</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-black text-black mb-1">🚪 入場・予約スタイル</label>
+                    <select id="adm-entry-type" onchange="onAdminEntryTypeChange()"
+                      class="w-full bg-white border-2 border-black px-3.5 py-2.5 text-sm font-black text-black focus:outline-none">
+                      ${buildEntryTypeOptionsHtml(curPlatform, curType)}
+                    </select>
+                  </div>
+                </div>
+                <p id="adm-entry-type-desc" class="text-xs font-bold text-zinc-700">${esc(getAdminEntryMeta(curType, curPlatform).desc)}</p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -3704,51 +4016,85 @@
                 </label>
               </div>
 
-              <div id="adm-group-fields" class="${curType === "friend_invite" ? "hidden" : ""} bg-zinc-100 border-2 border-black p-4 space-y-4">
-                <p class="text-xs font-black text-black">🌐 VRChat Group 案内設定（予約不要スタイルでは空欄でもOK）</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label class="block text-xs font-black text-black mb-1">VRChat Group名（または会場名）</label>
-                    <input id="adm-group-name" type="text" value="${esc(editing?.group_name || "")}" placeholder="例: Astral Theater Group"
-                      class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+              <!-- ▼ 団体ごとの任意返信先メールアドレス -->
+              <div class="bg-zinc-50 border-2 border-black p-4 space-y-1.5">
+                <label class="block text-xs font-black text-black">✉️ 予約メールの返信先・問い合わせメールアドレス（団体別・任意）</label>
+                <input id="adm-reply-email" type="email" value="${esc(editing?.reply_to_email || "")}"
+                  placeholder="例: troupe-ticket@gmail.com（空欄の場合はサイト共通アドレス）"
+                  class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
+                <p class="text-[11px] font-bold text-zinc-600">
+                  ※設定すると、予約メール・一斉送信メールに観客が返信した際の宛先（Reply-To）および公演詳細の問い合わせ先に指定されます。
+                </p>
+              </div>
+
+              <!-- ▼ VRChat 選択時のみ表示される VRC連携ブロック -->
+              <div id="adm-vrc-only-wrap" class="${curPlatform !== "vrchat" ? "hidden" : ""} space-y-5">
+                <div id="adm-group-fields" class="${curType === "friend_invite" ? "hidden" : ""} bg-zinc-100 border-2 border-black p-4 space-y-4">
+                  <p class="text-xs font-black text-black">🌐 VRChat Group 案内設定（予約不要スタイルでは空欄でもOK）</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-black text-black mb-1">VRChat Group名（または会場名）</label>
+                      <input id="adm-group-name" type="text" value="${esc(curPlatform === "vrchat" ? (editing?.group_name || "") : "")}" placeholder="例: Astral Theater Group"
+                        class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-black text-black mb-1">VRChat URL（https://vrchat.com/ のみ）</label>
+                      <input id="adm-group-url" type="url" value="${esc(curPlatform === "vrchat" ? (editing?.group_url || "https://vrchat.com/home/groups") : "https://vrchat.com/home/groups")}" placeholder="https://vrchat.com/home/group/grp_..."
+                        class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                    </div>
                   </div>
-                  <div>
-                    <label class="block text-xs font-black text-black mb-1">VRChat URL（https://vrchat.com/ のみ）</label>
-                    <input id="adm-group-url" type="url" value="${esc(editing?.group_url || "https://vrchat.com/home/groups")}" placeholder="https://vrchat.com/home/group/grp_..."
+                  <div id="adm-role-field" class="${curType !== "group_role" ? "hidden" : ""}">
+                    <label class="block text-xs font-black text-black mb-1">当日付与するGroupロール名</label>
+                    <input id="adm-role-name" type="text" value="${esc(editing?.role_name || "")}" placeholder="例: 4/1公演チケット所持者"
                       class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                   </div>
                 </div>
-                <div id="adm-role-field" class="${curType !== "group_role" ? "hidden" : ""}">
-                  <label class="block text-xs font-black text-black mb-1">当日付与するGroupロール名</label>
-                  <input id="adm-role-name" type="text" value="${esc(editing?.role_name || "")}" placeholder="例: 4/1公演チケット所持者"
-                    class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+
+                <div id="adm-friend-fields" class="${curType !== "friend_invite" ? "hidden" : ""} bg-[#FF77E9]/20 border-2 border-black p-4 space-y-4">
+                  <p class="text-xs font-black text-black">🤝 フレンド申請先スタッフ設定（VRChat連携）</p>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-black text-black mb-1">案内スタッフのVRChat表示名</label>
+                      <input id="adm-staff-name" type="text" value="${esc(contact.staff_vrc_name || "")}" placeholder="例: Staff_Astral"
+                        class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-black text-black mb-1">案内スタッフのVRChatプロフィールURL（usr_...）</label>
+                      <input id="adm-staff-url" type="url" value="${esc(contact.staff_vrc_url || "")}" placeholder="https://vrchat.com/home/user/usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                        class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+                    </div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
+                    <input id="adm-hide-staff" type="checkbox" ${(contact.hide_until_booked ?? true) ? "checked" : ""} class="accent-black w-4 h-4" />
+                    <span>チケット予約完了者だけにスタッフのURLを開示する（推奨）</span>
+                  </label>
                 </div>
               </div>
 
-              <div id="adm-friend-fields" class="${curType !== "friend_invite" ? "hidden" : ""} bg-[#FF77E9]/20 border-2 border-black p-4 space-y-4">
-                <p class="text-xs font-black text-black">🤝 フレンド申請先スタッフ設定</p>
+              <!-- ▼ cluster 選択時のみ表示される cluster会場設定ブロック -->
+              <div id="adm-cluster-only-wrap" class="${curPlatform !== "cluster" ? "hidden" : ""} bg-[#FF3EA5]/15 border-2 border-black p-4 space-y-4">
+                <p class="text-xs font-black text-black">🎪 cluster イベント会場設定</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-xs font-black text-black mb-1">案内スタッフのVRChat表示名</label>
-                    <input id="adm-staff-name" type="text" value="${esc(contact.staff_vrc_name || "")}" placeholder="例: Staff_Astral"
+                    <label class="block text-xs font-black text-black mb-1">cluster 会場・ワールド名（任意）</label>
+                    <input id="adm-cluster-venue" type="text" value="${esc(curPlatform === "cluster" ? (editing?.group_name || "") : "")}" placeholder="例: アストラル劇場 cluster特設会場"
                       class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                   </div>
                   <div>
-                    <label class="block text-xs font-black text-black mb-1">案内スタッフのVRChatプロフィールURL（usr_...）</label>
-                    <input id="adm-staff-url" type="url" value="${esc(contact.staff_vrc_url || "")}" placeholder="https://vrchat.com/home/user/usr_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    <label class="block text-xs font-black text-black mb-1">cluster イベント / ワールドURL（任意）</label>
+                    <input id="adm-external-url" type="url" value="${esc(editing?.external_event_url || "")}" placeholder="https://cluster.mu/e/..."
                       class="w-full bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                   </div>
                 </div>
-                <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
-                  <input id="adm-hide-staff" type="checkbox" ${(contact.hide_until_booked ?? true) ? "checked" : ""} class="accent-black w-4 h-4" />
-                  <span>チケット予約完了者だけにスタッフのURLを開示する（推奨）</span>
-                </label>
+                <p class="text-[11px] font-bold text-zinc-700">
+                  ※限定公開URLを一般公開したくない場合はURL欄を空欄にし、予約者への「一斉メール送信」でURLを案内することも可能です。
+                </p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-xs font-black text-black mb-1">📌 当日の集合・入場補足メモ（任意）</label>
-                  <input id="adm-entry-note" type="text" value="${esc(editing?.entry_note || "")}" placeholder="例: 開演15分前にGroup＋で開場"
+                  <input id="adm-entry-note" type="text" value="${esc(editing?.entry_note || "")}" placeholder="例: 開演15分前開場 / 推奨環境など"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                 </div>
                 <div>
@@ -3807,7 +4153,7 @@
               </h3>
               ${state.adminPlays.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ登録した公演がありません。上のフォームから追加してください。</div>` :
                 state.adminPlays.map(p => {
-                  const meta = getEntryMeta(p.entry_type);
+                  const meta = getAdminEntryMeta(p.entry_type, p.platform);
                   const st = getBookingState(p);
                   return `
                   <div class="pop-card bg-white p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -3816,6 +4162,7 @@
                         <span class="text-[11px] px-2 py-0.5 font-black border border-black ${p.is_published ? "bg-[#00E054] text-black" : "bg-zinc-200 text-zinc-700"}">
                           ${p.is_published ? "公開中" : "下書き・非公開"}
                         </span>
+                        ${renderPlatformAdminBadge(p.platform)}
                         <span class="text-[11px] ${meta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(meta.label)}</span>
                         <span class="text-[11px] bg-zinc-900 text-white px-2 py-0.5 font-black">${esc(p.genre)}</span>
                         <span class="text-xs font-bold text-zinc-600">${esc(formatCardDate(p.event_date))} 開演</span>
@@ -3825,6 +4172,7 @@
                         状態: <span class="${st.cls} font-black">${esc(st.label)}</span>
                         ${p.entry_type !== "open_event" ? `（予約 ${p.reserved_count}/${p.capacity}）` : ""}
                         ｜ 合言葉: <code class="bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">${esc(state.adminSecrets[p.id] || "未設定")}</code>
+                        ${p.reply_to_email ? ` ｜ ✉️ 返信先: ${esc(p.reply_to_email)}` : ""}
                       </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -3843,6 +4191,9 @@
                       ` : ""}
                       <button type="button" onclick="startEditPlay('${esc(p.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-zinc-100 text-black">
                         編集
+                      </button>
+                      <button type="button" onclick="duplicateAdminPlay('${esc(p.id)}')" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-[#FFE600]/40 text-black">
+                        複製
                       </button>
                       <button type="button" onclick="togglePublishPlay('${esc(p.id)}', ${!p.is_published})" class="px-3 py-1.5 text-xs font-black border-2 border-black bg-white hover:bg-zinc-100 text-black">
                         ${p.is_published ? "非公開" : "公開する"}
@@ -3871,7 +4222,7 @@
           <select onchange="selectAdminPlay(this.value)" class="flex-1 max-w-xl bg-zinc-50 border-2 border-black px-3.5 py-2.5 text-sm font-bold text-black focus:outline-none">
             ${state.adminPlays.map(p => `
               <option value="${esc(p.id)}" ${p.id === state.adminSelectedPlayId ? "selected" : ""}>
-                [${esc(getEntryMeta(p.entry_type).label)}] ${esc(p.title)}（予約 ${p.reserved_count}/${p.capacity}）
+                [${p.platform === "cluster" ? "cluster" : "VRChat"} / ${esc(getAdminEntryMeta(p.entry_type, p.platform).label)}] ${esc(p.title)}（予約 ${p.reserved_count}/${p.capacity}）
               </option>
             `).join("")}
           </select>
@@ -3880,11 +4231,12 @@
 
       if (state.adminTab === "tickets") {
         const currentPlay = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
+        const isCluster = currentPlay?.platform === "cluster";
         const pType = currentPlay?.entry_type || "group_role";
         const activeTickets = state.adminTickets.filter(t => t.status !== "CANCELLED");
         const unassignedCount = activeTickets.filter(t => !t.role_assigned).length;
         const checkedInCount = activeTickets.filter(t => t.checked_in).length;
-        const needCheck = pType === "group_role" || pType === "friend_invite";
+        const needCheck = !isCluster && (pType === "group_role" || pType === "friend_invite");
         const actionDoneLabel = pType === "friend_invite" ? "✓ フレンド承認済み" : "✓ ロール付与済み";
         const actionTodoLabel = pType === "friend_invite" ? "フレンド承認済みにする" : "ロール付与済みにする";
 
@@ -3914,7 +4266,7 @@
                       </button>
                     ` : ""}
                     <button type="button" onclick="copyVrcNames(false)" class="bg-black hover:bg-zinc-800 text-white px-3.5 py-2 text-xs font-black">
-                      全員コピー (${activeTickets.length})
+                      全員の名前コピー (${activeTickets.length})
                     </button>
                     <button type="button" onclick="downloadTicketsCsv()" class="border-2 border-black bg-[#66F2FF] hover:brightness-95 text-black px-3.5 py-2 text-xs font-black">
                       📥 予約者一覧CSV出力
@@ -3925,9 +4277,9 @@
                 <form onsubmit="addManualTicket(event)" class="bg-zinc-100 border-2 border-black p-4 space-y-3">
                   <p class="text-xs font-black text-black">➕ 手動で予約枠を追加（XのDM予約・招待客を席数に反映）</p>
                   <div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">
-                    <input id="manual-vrc-name" type="text" required maxlength="80" placeholder="VRChat表示名（必須）"
+                    <input id="manual-vrc-name" type="text" required maxlength="80" placeholder="${isCluster ? "参加者名 / cluster表示名（必須）" : "VRChat表示名（必須）"}"
                       class="bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none" />
-                    <input id="manual-vrc-url" type="url" placeholder="VRCプロフィールURL（任意）"
+                    <input id="manual-vrc-url" type="url" placeholder="${isCluster ? "プロフィールURL（任意）" : "VRCプロフィールURL（任意）"}"
                       class="bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none" />
                     <input id="manual-vrc-note" type="text" maxlength="100" placeholder="メモ（例: 招待枠 / DM予約）"
                       class="bg-white border-2 border-black px-3 py-2 text-xs font-bold text-black focus:outline-none" />
@@ -3957,9 +4309,9 @@
                             <span class="text-[11px] bg-black text-white px-2 py-0.2 font-mono font-black">${esc(t.ticket_code || "-")}</span>
                             <span class="text-sm font-black text-black select-all">${esc(t.vrc_display_name)}</span>
                             ${isCancelled ? `<span class="text-[10px] bg-[#FF2E00] text-white px-2 py-0.2 font-black">CANCELLED</span>` : ""}
-                            ${t.vrc_verified ? `<span class="text-[10px] bg-[#00E054] border border-black text-black px-2 py-0.2 font-black">✓ VRC本人確認済み</span>` : ""}
+                            ${!isCluster && t.vrc_verified ? `<span class="text-[10px] bg-[#00E054] border border-black text-black px-2 py-0.2 font-black">✓ VRC本人確認済み</span>` : ""}
                             <button type="button" onclick="copySingleText('${esc(t.vrc_display_name)}')" class="text-[11px] bg-white hover:bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">名前コピー</button>
-                            ${t.vrc_profile_url ? `
+                            ${!isCluster && t.vrc_profile_url ? `
                               <a href="${esc(safeVrcUrl(t.vrc_profile_url, "https://vrchat.com/home"))}" target="_blank" rel="noopener noreferrer"
                                 class="text-[11px] bg-black hover:bg-[#001AFF] text-white px-2.5 py-0.5 font-black">VRCプロフィール ↗</a>
                             ` : ""}
@@ -4004,12 +4356,15 @@
                   <p class="text-xs font-medium text-zinc-600 mt-1">
                     開場案内や開演時間の変更などを一斉送信できます。プライバシー保護のため観客のメールアドレスは画面に表示されず、サーバーから個別配信されます。
                   </p>
+                  <p class="text-xs font-black text-black mt-2 bg-zinc-100 border border-black px-3 py-1.5 inline-block">
+                    返信先アドレス（Reply-To）：${currentPlay?.reply_to_email ? `<span class="text-[#001AFF]">${esc(currentPlay.reply_to_email)}</span>` : "サイト共通アドレス（公演の編集画面で変更可能）"}
+                  </p>
                 </div>
 
                 <form onsubmit="sendBroadcastEmail(event)" class="space-y-3">
                   <div>
                     <label class="block text-xs font-black text-black mb-1">件名（最大100文字）</label>
-                    <input id="bc-subject" type="text" required maxlength="100" placeholder="例: 【本日21時開演】開場時間とGroupインスタンスのご案内"
+                    <input id="bc-subject" type="text" required maxlength="100" placeholder="例: 【本日21時開演】開場時間と会場URLのご案内"
                       class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
                   </div>
                   <div>
@@ -4096,7 +4451,12 @@
       e.preventDefault();
       if (!canManagePlays()) return;
 
-      const entry_type = document.getElementById("adm-entry-type")?.value || "group_role";
+      const platform = document.getElementById("adm-platform")?.value || "vrchat";
+      const rawEntryType = document.getElementById("adm-entry-type")?.value || "group_role";
+      const entry_type = platform === "cluster"
+        ? (rawEntryType === "open_event" ? "open_event" : "group_only")
+        : rawEntryType;
+
       const title = document.getElementById("adm-title").value.trim();
       const troupe = document.getElementById("adm-troupe").value.trim();
       const genre = document.getElementById("adm-genre").value;
@@ -4106,37 +4466,53 @@
       const is_booking_paused = document.getElementById("adm-booking-paused")?.checked ?? false;
       const capacity = parseInt(document.getElementById("adm-capacity").value, 10) || 15;
       const price_label = document.getElementById("adm-price").value.trim();
-      const group_name = document.getElementById("adm-group-name").value.trim();
-      const rawGroupUrl = document.getElementById("adm-group-url").value.trim();
-      const role_name = document.getElementById("adm-role-name").value.trim();
+      const reply_to_email = document.getElementById("adm-reply-email")?.value.trim() || "";
+
+      const vrcGroupName = document.getElementById("adm-group-name")?.value.trim() || "";
+      const rawGroupUrl = document.getElementById("adm-group-url")?.value.trim() || "";
+      const vrcRoleName = document.getElementById("adm-role-name")?.value.trim() || "";
       const staff_vrc_name = document.getElementById("adm-staff-name")?.value.trim() || "";
       const staff_vrc_url = document.getElementById("adm-staff-url")?.value.trim().replace(/\/$/, "") || "";
       const hide_until_booked = document.getElementById("adm-hide-staff")?.checked ?? true;
+
+      const clusterVenue = document.getElementById("adm-cluster-venue")?.value.trim() || "";
+      const external_event_url = document.getElementById("adm-external-url")?.value.trim() || "";
+
       const entry_note = document.getElementById("adm-entry-note")?.value.trim() || "";
       const secret_word = document.getElementById("adm-secret").value.trim().toUpperCase();
       const poster_url = document.getElementById("adm-poster-url").value.trim();
       const description = document.getElementById("adm-desc").value.trim();
       const is_published = document.getElementById("adm-published").checked;
 
-      if (entry_type === "group_role" || entry_type === "group_only") {
-        if (!group_name || !/^https:\/\/vrchat\.com\//i.test(rawGroupUrl)) {
-          showToast("Group系の公演では、Group名と https://vrchat.com/ から始まるURLを入力してください。", true);
-          return;
-        }
-        if (entry_type === "group_role" && !role_name) {
-          showToast("「Group＋ロール付与」スタイルでは、付与するロール名を入力してください。", true);
-          return;
-        }
-      }
-
-      if (entry_type === "open_event" && rawGroupUrl && !/^https:\/\/vrchat\.com\//i.test(rawGroupUrl)) {
-        showToast("参加用URLを入力する場合は https://vrchat.com/ から始まるURLを指定してください。", true);
+      if (reply_to_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reply_to_email)) {
+        showToast("返信先メールアドレスの形式を正しく入力してください。", true);
         return;
       }
 
-      if (entry_type === "friend_invite") {
-        if (!staff_vrc_name || !/^https:\/\/vrchat\.com\/home\/user\/usr_[0-9a-fA-F-]{36}$/.test(staff_vrc_url)) {
-          showToast("フレンド申請スタイルでは、案内スタッフの表示名とプロフィールURL（usr_...）を入力してください。", true);
+      if (platform === "vrchat") {
+        if (entry_type === "group_role" || entry_type === "group_only") {
+          if (!vrcGroupName || !/^https:\/\/vrchat\.com\//i.test(rawGroupUrl)) {
+            showToast("VRChat Group系の公演では、Group名と https://vrchat.com/ から始まるURLを入力してください。", true);
+            return;
+          }
+          if (entry_type === "group_role" && !vrcRoleName) {
+            showToast("「Group＋ロール付与」スタイルでは、付与するロール名を入力してください。", true);
+            return;
+          }
+        }
+        if (entry_type === "open_event" && rawGroupUrl && !/^https:\/\/vrchat\.com\//i.test(rawGroupUrl)) {
+          showToast("VRChat URLを入力する場合は https://vrchat.com/ から始まるURLを指定してください。", true);
+          return;
+        }
+        if (entry_type === "friend_invite") {
+          if (!staff_vrc_name || !/^https:\/\/vrchat\.com\/home\/user\/usr_[0-9a-fA-F-]{36}$/.test(staff_vrc_url)) {
+            showToast("フレンド申請スタイルでは、案内スタッフの表示名とプロフィールURL（usr_...）を入力してください。", true);
+            return;
+          }
+        }
+      } else {
+        if (external_event_url && !/^https:\/\//i.test(external_event_url)) {
+          showToast("clusterのイベントURLは https:// から始まるURLを指定してください。", true);
           return;
         }
       }
@@ -4163,12 +4539,20 @@
       const event_date = `${rawDate}:00+09:00`;
       const booking_starts_at = rawBookingStarts ? `${rawBookingStarts}:00+09:00` : null;
       const booking_ends_at = rawBookingEnds ? `${rawBookingEnds}:00+09:00` : null;
-      const group_url = entry_type === "friend_invite" ? "https://vrchat.com/home" : rawGroupUrl;
+
+      const group_name = platform === "cluster" ? (clusterVenue || "cluster") : vrcGroupName;
+      const group_url = platform === "cluster"
+        ? "https://vrchat.com/home"
+        : (entry_type === "friend_invite" ? "https://vrchat.com/home" : rawGroupUrl);
+      const role_name = platform === "cluster" ? "" : vrcRoleName;
 
       const btn = document.getElementById("adm-save-btn");
       btn.disabled = true;
 
       const payload = {
+        platform,
+        reply_to_email: reply_to_email || null,
+        external_event_url: platform === "cluster" ? (external_event_url || null) : null,
         title, troupe, genre, event_date,
         booking_starts_at, booking_ends_at, is_booking_paused,
         capacity, price_label, entry_type, entry_note,
@@ -4181,14 +4565,22 @@
         const { error } = await sb.from("plays").update(payload).eq("id", editing.id);
         if (error) {
           btn.disabled = false;
-          showToast("公演の更新に失敗しました：" + error.message, true);
+          if (/platform|reply_to_email|external_event_url/i.test(error.message || "")) {
+            showToast("SupabaseのSQL Editorで追加カラム作成SQLを実行してください。", true);
+          } else {
+            showToast("公演の更新に失敗しました：" + error.message, true);
+          }
           return;
         }
       } else {
         const { data, error } = await sb.from("plays").insert(payload).select("id").single();
         if (error || !data) {
           btn.disabled = false;
-          showToast("公演の追加に失敗しました：" + (error?.message || ""), true);
+          if (/platform|reply_to_email|external_event_url/i.test(error?.message || "")) {
+            showToast("SupabaseのSQL Editorで追加カラム作成SQLを実行してください。", true);
+          } else {
+            showToast("公演の追加に失敗しました：" + (error?.message || ""), true);
+          }
           return;
         }
         targetPlayId = data.id;
@@ -4198,7 +4590,7 @@
         .from("play_secrets")
         .upsert({ play_id: targetPlayId, secret_word }, { onConflict: "play_id" });
 
-      if (entry_type === "friend_invite") {
+      if (platform === "vrchat" && entry_type === "friend_invite") {
         await sb.from("play_contacts").upsert({
           play_id: targetPlayId,
           staff_vrc_name,
@@ -4278,7 +4670,7 @@
       const listText = targets.map(t => t.vrc_display_name).join("\n");
       try {
         await navigator.clipboard.writeText(listText);
-        showToast(`${targets.length} 名分のVRChat表示名を改行区切りでコピーしました！`);
+        showToast(`${targets.length} 名分の表示名を改行区切りでコピーしました！`);
       } catch (_) {
         showToast("クリップボードへのコピーに失敗しました。", true);
       }
@@ -4290,7 +4682,7 @@
         return;
       }
       const play = state.adminPlays.find(p => p.id === state.adminSelectedPlayId);
-      const header = ["番号", "チケット番号", "VRChat表示名", "本人確認", "VRChatプロフィールURL", "ステータス", "事前対応チェック", "当日入場チェック", "主催者メモ", "予約日時"];
+      const header = ["番号", "チケット番号", "参加者表示名", "本人確認", "プロフィールURL", "ステータス", "事前対応チェック", "当日入場チェック", "主催者メモ", "予約日時"];
       const rows = state.adminTickets.map((t, i) => [
         i + 1,
         `"${String(t.ticket_code || "").replace(/"/g, '""')}"`,
