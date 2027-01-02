@@ -37,21 +37,21 @@
     .marker-yellow {
       background: #FFE600;
       color: #111111;
-      padding: 0.08em 0.35em;
+      padding: 0.02em 0.32em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-cyan {
       background: #5CE1E6;
       color: #111111;
-      padding: 0.08em 0.35em;
+      padding: 0.02em 0.32em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-pink {
       background: #FF77E9;
       color: #111111;
-      padding: 0.08em 0.35em;
+      padding: 0.02em 0.32em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
@@ -121,51 +121,12 @@
     [未設定] まだ <code>SUPABASE_URL</code> と <code>SUPABASE_ANON_KEY</code> が設定されていません。GitHub上の <code>index.html</code> の該当2行に値を貼り付けてください。
   </div>
 
-  <!-- ヘッダー -->
-  <header class="sticky top-0 z-40 bg-zinc-950/95 backdrop-blur text-white border-b-2 border-black">
-    <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2 md:py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-      <div class="flex items-center justify-between gap-2">
-        <button type="button" onclick="switchView('home')" class="text-left flex items-center gap-2 group">
-          <span class="font-display italic font-black text-lg sm:text-xl md:text-2xl tracking-tight text-white group-hover:text-[#FFE600] transition">
-            VR THEATER
-          </span>
-          <span class="text-[9px] sm:text-[10px] font-display font-black bg-[#FFE600] text-black px-1.5 sm:px-2 py-0.5 uppercase tracking-wider">
-            CULTURE &amp; TICKET
-          </span>
-        </button>
-
-        <button type="button" onclick="openAuthModal()" id="nav-auth-btn-mobile" class="md:hidden px-3 py-1 rounded-full text-[11px] font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white whitespace-nowrap transition">
-          ログイン / 登録
-        </button>
-      </div>
-
-      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
-        <button type="button" onclick="switchView('home')" id="nav-home" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-white text-black hover:bg-[#FFE600] whitespace-nowrap transition">
-          PLAYS / 公演
-        </button>
-        <button type="button" onclick="switchView('magazine')" id="nav-magazine" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#66F2FF] text-black hover:bg-cyan-300 whitespace-nowrap transition">
-          MAGAZINE / 記事・配信
-        </button>
-        <button type="button" onclick="switchView('mypage')" id="nav-mypage" class="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#FF3EA5] hover:bg-pink-400 text-black whitespace-nowrap transition flex items-center gap-1.5">
-          <span>MY PAGE</span>
-          <span id="nav-ticket-badge" class="bg-black text-white px-1.5 py-0.2 rounded-full text-[10px]">0</span>
-        </button>
-        <button type="button" onclick="switchView('admin')" id="nav-admin" class="hidden px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black whitespace-nowrap transition">
-          主催者管理
-        </button>
-        <button type="button" onclick="openAuthModal()" id="nav-auth-btn" class="hidden md:inline-flex px-3.5 py-1.5 rounded-full text-xs font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white whitespace-nowrap transition">
-          ログイン / 登録
-        </button>
-      </nav>
-    </div>
-  </header>
-
   <!-- トースト通知 -->
   <div id="toast" class="hidden fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-bold px-4 py-3 shadow-2xl"></div>
 
- <!-- ================= トップ画面専用：ファーストビュー背景動画ヒーロー ＆ ティッカー ================= -->
+  <!-- ================= トップ画面専用：ファーストビュー背景動画ヒーロー ＆ ティッカー（ヘッダーレス仕様） ================= -->
   <div id="hero-section">
-    <section class="relative min-h-[58vh] sm:min-h-[64vh] md:min-h-[72vh] bg-zinc-950 text-white overflow-hidden flex items-end border-b-2 border-black">
+    <section class="relative min-h-[60vh] sm:min-h-[66vh] md:min-h-[74vh] bg-zinc-950 text-white overflow-hidden flex items-end border-b-2 border-black">
       <!-- 背景の光エフェクト -->
       <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden">
         <div class="stage-glow absolute -top-24 -left-20 w-96 h-96 rounded-full bg-[#001AFF]/45 blur-3xl"></div>
@@ -188,7 +149,7 @@
       <!-- 2. 動画の上にかける暗幕（フライヤーを浮き立たせる） -->
       <div class="absolute inset-0 z-[2] bg-zinc-950/50 pointer-events-none"></div>
 
-    <!-- 3. 登録済み公演フライヤー（クリック可能） -->
+      <!-- 3. 登録済み公演フライヤー（クリック可能） -->
       <div id="hero-flyer-backdrop" class="hidden absolute inset-0 z-[5] overflow-hidden opacity-90">
         <div class="w-full h-full -rotate-2 scale-105 flex items-center">
           <div id="hero-flyer-track" class="hero-flyer-flow flex items-center gap-5 h-full w-max"></div>
@@ -198,37 +159,79 @@
       <!-- 4. 下部テキストの視認性だけを保つグラデーション -->
       <div class="absolute inset-0 z-[8] bg-gradient-to-t from-zinc-950/95 via-zinc-950/20 to-transparent pointer-events-none"></div>
 
-      <button
-        type="button"
-        id="hero-video-toggle"
-        onclick="toggleHeroVideo()"
-        class="hidden absolute top-4 right-4 z-20 bg-black/75 hover:bg-black border border-white/40 text-white text-[10px] sm:text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur"
+      <!-- 左上：一般社団法人メタシアター ロゴ（法人サイト https://metatheatervr.org/ へ遷移） -->
+      <a
+        id="corporate-logo-link-hero"
+        href="https://metatheatervr.org/"
+        target="_blank"
+        rel="noopener noreferrer"
+        title="一般社団法人メタシアター 公式サイトを開く"
+        class="absolute top-3.5 left-3.5 sm:top-5 sm:left-6 z-20 inline-flex items-center gap-2.5 bg-white/95 hover:bg-[#FFE600] text-black border-2 border-black px-3 sm:px-3.5 py-1.5 shadow-[3px_3px_0px_#FFE600] transition"
       >
-        VIDEO PAUSE
-      </button>
+        <img
+          id="corporate-logo-hero"
+          src="./logo.png"
+          alt="一般社団法人メタシアター"
+          onload="this.classList.remove('hidden'); document.getElementById('corporate-logo-hero-fallback')?.classList.add('hidden');"
+          onerror="this.classList.add('hidden'); document.getElementById('corporate-logo-hero-fallback')?.classList.remove('hidden');"
+          class="hidden h-6 sm:h-8 w-auto object-contain"
+        />
+        <span id="corporate-logo-hero-fallback" class="inline-flex items-center gap-2">
+          <span class="font-display italic font-black text-xs sm:text-base tracking-tight text-black">METATHEATER</span>
+          <span class="text-[9px] sm:text-[10px] font-black bg-black text-[#FFE600] px-1.5 py-0.5 whitespace-nowrap">法人サイト ↗</span>
+        </span>
+      </a>
 
-   <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 md:pb-14 pointer-events-none">
+      <!-- 右上：主催・運営管理（権限保有時のみ表示） / ログイン / 動画一時停止 -->
+      <div class="absolute top-3.5 right-3.5 sm:top-5 sm:right-6 z-20 flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          onclick="switchView('admin')"
+          id="nav-admin"
+          class="hidden px-3 py-1.5 text-[10px] sm:text-xs font-black bg-[#FFE600] hover:bg-white text-black border-2 border-black shadow-[2px_2px_0px_#111] whitespace-nowrap transition"
+        >
+          主催者管理
+        </button>
+        <button
+          type="button"
+          onclick="openAuthModal()"
+          id="nav-auth-btn"
+          class="px-3 py-1.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-black/80 hover:bg-[#FFE600] hover:text-black border border-white/40 text-white whitespace-nowrap backdrop-blur transition"
+        >
+          ログイン / 登録
+        </button>
+        <button
+          type="button"
+          id="hero-video-toggle"
+          onclick="toggleHeroVideo()"
+          class="hidden bg-black/75 hover:bg-black border border-white/40 text-white text-[10px] sm:text-[11px] font-bold px-3 py-1.5 rounded-full backdrop-blur"
+        >
+          VIDEO PAUSE
+        </button>
+      </div>
+
+      <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-20 sm:pt-24 pb-8 sm:pb-12 md:pb-14 pointer-events-none">
         <div class="max-w-3xl space-y-4 sm:space-y-5 pointer-events-auto">
           <div class="inline-flex items-center gap-2 bg-white text-black text-[10px] sm:text-[11px] font-display font-black px-2.5 sm:px-3 py-1 uppercase tracking-wider border-2 border-black">
             <span class="w-2 h-2 rounded-full bg-[#FF2E00] animate-ping shrink-0"></span>
             <span>VR THEATER CULTURE MEDIA &amp; TICKET</span>
           </div>
 
-          <h1 class="text-3xl sm:text-5xl md:text-6xl font-black leading-[1.22] tracking-tight">
+          <h1 class="text-3xl sm:text-5xl md:text-6xl font-black leading-[1.28] tracking-tight">
             <span class="marker-yellow">VRの劇場へ、</span><br />
             <span class="text-white">今夜飛び込もう。</span>
           </h1>
 
           <p class="text-xs sm:text-sm text-zinc-200 font-medium leading-relaxed max-w-xl">
-            VRChat・clusterの演劇・イマーシブ公演・ライブのフライヤー検索＆チケット予約から、配信アーカイブ（Video）・インタビュー・観劇レポート、終演後の合言葉感想戦までが集まるカルチャーポータル。
+            VRChat・clusterの演劇・イマーシブ公演・ライブのフライヤー検索＆チケット予約から、動画アーカイブ（VIDEO）・解説＆インタビュー記事（MAGAZINE）、終演後の合言葉感想戦までが集まるカルチャーポータル。
           </p>
 
           <div id="hero-featured" class="pt-1 flex flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
             <a href="#discover-anchor" class="bg-[#FFE600] hover:bg-yellow-300 text-black font-black text-xs sm:text-sm px-5 sm:px-6 py-3 border-2 border-black shadow-[4px_4px_0px_#ffffff] transition">
-              PLAYS / 公演を探す ↓
+              PLAYS/公演 を探す ↓
             </a>
-            <button type="button" onclick="switchView('magazine')" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition">
-              MAGAZINE / 記事・配信
+            <button type="button" onclick="openMagazineArticleList()" class="bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition">
+              MAGAZINE/記事
             </button>
             <button type="button" onclick="jumpToOrganizerSetup()" class="bg-black/80 hover:bg-white hover:text-black text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-white transition">
               + 公演を無料掲載する
@@ -249,57 +252,108 @@
       <div class="bg-[#FF77E9] text-black text-[11px] sm:text-xs font-bold py-1.5 overflow-hidden">
         <div id="marquee-bottom" class="marquee-track-reverse whitespace-nowrap">
           <span class="mx-4">縦長フライヤーでVR演劇・ライブを一覧チェック＆そのままチケット予約 /</span>
-          <span class="mx-4">配信アーカイブ（Video）では見どころタイムスタンプからワンクリック再生 /</span>
+          <span class="mx-4">動画アーカイブ（VIDEO）では見どころタイムスタンプからワンクリック再生 /</span>
           <span class="mx-4">終演後のネタバレ感想戦はカーテンコールの「合言葉」で解禁 /</span>
           <span class="mx-4">縦長フライヤーでVR演劇・ライブを一覧チェック＆そのままチケット予約 /</span>
-          <span class="mx-4">配信アーカイブ（Video）では見どころタイムスタンプからワンクリック再生 /</span>
+          <span class="mx-4">動画アーカイブ（VIDEO）では見どころタイムスタンプからワンクリック再生 /</span>
           <span class="mx-4">終演後のネタバレ感想戦はカーテンコールの「合言葉」で解禁 /</span>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- 5色カラーブロック・クイックフィルター -->
-    <div id="discover-anchor" class="grid grid-cols-2 sm:grid-cols-5 border-b-2 border-black text-[11px] sm:text-xs font-black">
-      <button type="button" onclick="quickSelectGenre('すべて')" class="bg-[#00E054] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1 transition">
-        <span>PLAYS / 公演</span>
-      </button>
-      <button type="button" onclick="quickSelectGenre('イマーシブ')" class="bg-[#FF2E00] hover:brightness-95 text-white py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
-        <span>イマーシブ</span>
-      </button>
-      <button type="button" onclick="quickSelectGenre('謎解き・脱出')" class="bg-[#FF66C4] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1 transition">
-        <span>謎解き・脱出</span>
-      </button>
-      <button type="button" onclick="openVideoArchiveList()" class="bg-[#D9D9D6] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1 transition">
-        <span>VIDEO / 配信</span>
-      </button>
-      <button type="button" onclick="toggleFavOnly()" id="color-fav-btn" class="col-span-2 sm:col-span-1 bg-[#001AFF] hover:brightness-110 text-white py-3 sm:py-3.5 px-2 sm:px-3 flex items-center justify-center gap-1 transition">
-        <span>気になる公演</span>
-      </button>
-    </div>
-
-    <!-- ビビッドイエロー検索バー帯 -->
-    <div class="bg-[#FFE600] border-b-2 border-black py-4 sm:py-5 px-3 sm:px-4">
-      <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
-        <div class="font-display font-black text-xs sm:text-sm tracking-wider uppercase text-black whitespace-nowrap">
-          SEARCH SHOWS //
-        </div>
-        <div class="flex-1 flex flex-col sm:flex-row gap-2">
-          <input
-            id="search-input"
-            type="text"
-            oninput="debouncedRenderPlays()"
-            placeholder="公演タイトル・劇団名・キーワードを入力..."
-            class="flex-1 bg-white border-2 border-black px-3.5 py-2 sm:py-2.5 text-sm font-bold text-black placeholder:text-zinc-400 focus:outline-none"
-          />
-          <button
-            type="button"
-            id="fav-filter-btn"
-            onclick="toggleFavOnly()"
-            class="px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap"
+  <!-- ================= サブページ表示時のみ出るコンパクトブランドバー ＋ 共通4項目トップメニュー ================= -->
+  <div id="discover-anchor" class="sticky top-0 z-40">
+    <div id="subpage-brand-bar" class="hidden bg-zinc-950 text-white border-b-2 border-black px-3 sm:px-4 py-2">
+      <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a
+            id="corporate-logo-link-sub"
+            href="https://metatheatervr.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="一般社団法人メタシアター 公式サイトを開く"
+            class="inline-flex items-center gap-2 bg-white hover:bg-[#FFE600] text-black border border-black px-2.5 py-1 transition"
           >
-            気になる公演のみ
+            <img
+              id="corporate-logo-sub"
+              src="./logo.png"
+              alt="一般社団法人メタシアター"
+              onload="this.classList.remove('hidden'); document.getElementById('corporate-logo-sub-fallback')?.classList.add('hidden');"
+              onerror="this.classList.add('hidden'); document.getElementById('corporate-logo-sub-fallback')?.classList.remove('hidden');"
+              class="hidden h-5 w-auto object-contain"
+            />
+            <span id="corporate-logo-sub-fallback" class="inline-flex items-center gap-1.5">
+              <span class="font-display italic font-black text-xs tracking-tight text-black">METATHEATER</span>
+              <span class="text-[9px] font-black bg-black text-[#FFE600] px-1 py-0.2">法人サイト ↗</span>
+            </span>
+          </a>
+          <button type="button" onclick="switchView('home')" class="text-[11px] sm:text-xs font-display italic font-black text-zinc-300 hover:text-[#FFE600] transition">
+            VR THEATER PORTAL
           </button>
         </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onclick="switchView('admin')"
+            id="nav-admin-sub"
+            class="hidden px-2.5 py-1 text-[10px] sm:text-xs font-black bg-[#FFE600] hover:bg-white text-black border border-black whitespace-nowrap transition"
+          >
+            主催者管理
+          </button>
+          <button
+            type="button"
+            onclick="openAuthModal()"
+            id="nav-auth-btn-sub"
+            class="px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold border border-zinc-600 bg-zinc-900 hover:border-[#FFE600] text-white whitespace-nowrap transition"
+          >
+            ログイン / 登録
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4色トップメニュー（PLAYS/公演・MAGAZINE/記事・VIDEO/動画・マイページ） -->
+    <nav aria-label="メインメニュー" class="grid grid-cols-2 sm:grid-cols-4 border-b-2 border-black text-xs sm:text-sm font-black shadow-sm">
+      <button type="button" id="top-menu-plays" onclick="openPlaysMenu()" class="bg-[#00E054] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b-2 sm:border-b-0 border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+        <span>PLAYS/公演</span>
+      </button>
+      <button type="button" id="top-menu-magazine" onclick="openMagazineArticleList()" class="bg-[#66F2FF] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 border-b-2 sm:border-b-0 sm:border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+        <span>MAGAZINE/記事</span>
+      </button>
+      <button type="button" id="top-menu-video" onclick="openVideoArchiveList()" class="bg-[#FF2E00] hover:brightness-95 text-white py-3 sm:py-3.5 px-2 sm:px-3 border-r-2 border-black flex items-center justify-center gap-1.5 transition">
+        <span>VIDEO/動画</span>
+      </button>
+      <button type="button" id="top-menu-mypage" onclick="switchView('mypage')" class="bg-[#FF3EA5] hover:brightness-95 text-black py-3 sm:py-3.5 px-2 sm:px-3 flex items-center justify-center gap-1.5 transition">
+        <span>マイページ</span>
+        <span id="nav-ticket-badge" class="bg-black text-white px-1.5 py-0.2 rounded-full text-[10px] leading-tight">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ビビッドイエロー検索バー帯（トップ画面のみ表示） -->
+  <div id="home-search-bar" class="bg-[#FFE600] border-b-2 border-black py-4 sm:py-5 px-3 sm:px-4">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center gap-2.5 sm:gap-3">
+      <div class="font-display font-black text-xs sm:text-sm tracking-wider uppercase text-black whitespace-nowrap">
+        SEARCH SHOWS //
+      </div>
+      <div class="flex-1 flex flex-col sm:flex-row gap-2">
+        <input
+          id="search-input"
+          type="text"
+          oninput="debouncedRenderPlays()"
+          placeholder="公演タイトル・劇団名・出演者名・キーワードを入力..."
+          class="flex-1 bg-white border-2 border-black px-3.5 py-2 sm:py-2.5 text-sm font-bold text-black placeholder:text-zinc-400 focus:outline-none"
+        />
+        <button
+          type="button"
+          id="fav-filter-btn"
+          onclick="toggleFavOnly()"
+          class="px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap"
+        >
+          気になる公演のみ
+        </button>
       </div>
     </div>
   </div>
@@ -326,8 +380,9 @@
 
         <div class="pop-card bg-white p-3 sm:p-5 flex justify-center" style="background-image: radial-gradient(#d4d4d8 1px, transparent 1px); background-size: 16px 16px;">
           <button type="button" onclick="openCalendarZoom()" class="inline-block max-w-full group relative overflow-hidden border-2 border-black bg-white shadow-[4px_4px_0px_#111]">
-            <img id="monthly-calendar-img" src="./calendar.png" loading="lazy" decoding="async" alt="今月のVR演劇カレンダー（Wonder Note）"
-              onerror="document.getElementById('monthly-calendar-section').classList.add('hidden')"
+            <img id="monthly-calendar-img" src="./calendar.png" decoding="async" alt="今月のVR演劇カレンダー（Wonder Note）"
+              onload="document.getElementById('monthly-calendar-section')?.classList.remove('hidden')"
+              onerror="document.getElementById('monthly-calendar-section')?.classList.add('hidden')"
               class="block max-w-full max-h-[580px] w-auto h-auto object-contain group-hover:scale-[1.01] transition duration-300" />
             <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[11px] font-black px-3 py-1">
               タップして拡大表示
@@ -375,10 +430,10 @@
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="openVideoArchiveList()" class="bg-[#FF2E00] hover:brightness-95 text-white text-xs font-black px-3.5 py-2 border-2 border-black transition">
-              VIDEO / 配信
+              VIDEO/動画
             </button>
-            <button type="button" onclick="switchView('magazine')" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
-              MAGAZINE / 記事・配信 →
+            <button type="button" onclick="openMagazineArticleList()" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
+              MAGAZINE/記事 →
             </button>
           </div>
         </div>
@@ -438,7 +493,7 @@
     <section id="view-mypage" class="hidden max-w-4xl mx-auto space-y-6">
       <div id="mypage-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-black pb-4">
         <div>
-          <h2 class="text-2xl font-black text-black"><span class="marker-yellow">MY PAGE</span></h2>
+          <h2 class="text-2xl font-black text-black"><span class="marker-yellow">MY PAGE / マイページ</span></h2>
           <p id="mypage-user-email" class="text-xs font-bold text-zinc-600 mt-1 break-all"></p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -446,6 +501,7 @@
           <button type="button" onclick="switchMyTab('favorites')" id="tab-favorites" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">気になる公演</button>
           <button type="button" onclick="switchMyTab('follows')" id="tab-follows" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">フォロー中の人物</button>
           <button type="button" onclick="switchMyTab('vrc')" id="tab-vrc" class="px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]">VRChat本人確認 / 主催者登録</button>
+          <button type="button" onclick="switchView('admin')" id="mypage-admin-btn" class="hidden px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black hover:bg-yellow-300">主催者管理</button>
           <button type="button" onclick="signOut()" id="logout-btn" class="hidden px-3 py-2 text-xs font-black border-2 border-black bg-zinc-200 text-black hover:bg-red-200">ログアウト</button>
         </div>
       </div>
@@ -479,23 +535,29 @@
   <!-- ================= エレクトリックブルー・フッター ================= -->
   <footer class="bg-[#001AFF] text-white border-t-2 border-black mt-14 sm:mt-16">
     <div class="max-w-6xl mx-auto px-4 py-10 sm:py-12 grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
-      <div class="space-y-2">
+      <div class="space-y-2.5">
         <p class="font-display italic font-black text-3xl tracking-tight text-white">VR THEATER</p>
         <p class="text-xs text-blue-100 font-medium leading-relaxed">
           VRChat・clusterの演劇・ライブカルチャーと観客をつなぐチケット＆カルチャーメディアポータル。
         </p>
+        <div class="pt-1">
+          <a id="footer-corporate-link" href="https://metatheatervr.org/" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 bg-white text-black hover:bg-[#FFE600] border-2 border-black px-3 py-1.5 text-xs font-black transition">
+            <span>一般社団法人メタシアター 法人サイト ↗</span>
+          </a>
+        </div>
         <p class="text-[11px] text-blue-200/80 pt-1">
-          ※当サイトはコミュニティ運営の非公式ファンポータルであり、VRChat Inc. とは一切関係ありません。
+          ※当サイトはVRChat Inc. およびクラスター株式会社とは一切関係ありません。
         </p>
       </div>
 
       <div class="space-y-2 text-xs font-bold">
         <p class="font-display font-black text-[#FFE600] uppercase tracking-wider">CONTENTS &amp; LEGAL</p>
         <div class="flex flex-col items-start gap-2 pt-1">
-          <button type="button" onclick="switchView('home')" class="hover:text-[#FFE600] underline underline-offset-4">PLAYS / 公演</button>
-          <button type="button" onclick="switchView('magazine')" class="hover:text-[#FFE600] underline underline-offset-4">MAGAZINE / 記事・配信</button>
-          <button type="button" onclick="openVideoArchiveList()" class="hover:text-[#FFE600] underline underline-offset-4">VIDEO / 配信</button>
-          <button type="button" onclick="switchView('mypage')" class="hover:text-[#FFE600] underline underline-offset-4">MY PAGE</button>
+          <button type="button" onclick="openPlaysMenu()" class="hover:text-[#FFE600] underline underline-offset-4">PLAYS/公演</button>
+          <button type="button" onclick="openMagazineArticleList()" class="hover:text-[#FFE600] underline underline-offset-4">MAGAZINE/記事</button>
+          <button type="button" onclick="openVideoArchiveList()" class="hover:text-[#FFE600] underline underline-offset-4">VIDEO/動画</button>
+          <button type="button" onclick="switchView('mypage')" class="hover:text-[#FFE600] underline underline-offset-4">マイページ</button>
           <button type="button" onclick="openLegalModal('terms')" class="hover:text-[#FFE600] underline underline-offset-4">利用規約・免責事項</button>
           <button type="button" onclick="openLegalModal('privacy')" class="hover:text-[#FFE600] underline underline-offset-4">プライバシーポリシー</button>
           <button type="button" onclick="openLegalModal('guideline')" class="hover:text-[#FFE600] underline underline-offset-4">主催者（劇団）ガイドライン</button>
@@ -588,7 +650,11 @@
     // 2. ファーストビュー背景動画（GitHubに hero.mp4 を置くか、https://...mp4 のURLを指定）
     const HERO_VIDEO_URL = "./hero.mp4";
 
-    // 3. 運営連絡先・違反通報窓口
+    // 3. 一般社団法人メタシアター 法人サイトURL ＆ ロゴ画像（GitHubに logo.png を置くと自動表示）
+    const CORPORATE_SITE_URL = "https://metatheatervr.org/";
+    const CORPORATE_LOGO_URL = "./logo.png";
+
+    // 4. 運営連絡先・違反通報窓口
     const CONTACT_LINK = "https://x.com/";
 
     const sb = (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase)
@@ -882,27 +948,192 @@
       iframe.scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
-    function formatArticleBodyHtml(rawText, ytId = "") {
-      const escaped = esc(rawText || "");
-      const lines = escaped.split(/\r?\n/);
-      let html = "";
-      let inList = false;
+    function normalizeCompareText(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/^#+\s*/, "")
+        .replace(/\*\*/g, "")
+        .replace(/[\s　「」『』【】（）()\[\]｜|・:：!！?？,、.。〜～\-—_]/g, "");
+    }
 
-      const inlineBold = (s) => s.replace(/\*\*(.+?)\*\*/g, '<strong class="font-black text-black bg-[#FFE600]/45 px-1">$1</strong>');
+    function optimizeArticleBodyText(rawBody, title = "", excerpt = "") {
+      if (!rawBody) return "";
+      const normTitle = normalizeCompareText(title);
+      const normExcerpt = normalizeCompareText(excerpt);
+
+      const rawLines = String(rawBody).replace(/\r\n?/g, "\n").split("\n");
+      const cleaned = [];
+      let seenContent = false;
+      let lastHeadingNorm = "";
+      let seenFootnoteHeading = false;
+
+      for (let i = 0; i < rawLines.length; i++) {
+        let line = rawLines[i].trim();
+        if (!line) {
+          if (cleaned.length > 0 && cleaned[cleaned.length - 1] !== "") {
+            cleaned.push("");
+          }
+          continue;
+        }
+
+        // 水平線の統一
+        if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(line)) {
+          cleaned.push("---");
+          continue;
+        }
+
+        // 二重の ## や見出し記法の揺れを正規化（# -> ##、####以上 -> ###）
+        const headingMatch = line.match(/^(#{1,6})\s*(?:##+\s*)?(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          let hText = headingMatch[2]
+            .replace(/\*\*(.+?)\*\*/g, "$1")
+            .replace(/\*\*/g, "")
+            .replace(/[：:]\s*$/, "")
+            .trim();
+          const normH = normalizeCompareText(hText);
+          if (!normH) continue;
+
+          // 冒頭で記事タイトルと同じ題字（# タイトル / ## タイトル）が繰り返されていたら自動除去
+          if (!seenContent && normTitle && (
+            normH === normTitle
+            || (level === 1 && (normH.includes(normTitle) || normTitle.includes(normH)))
+          )) {
+            continue;
+          }
+
+          // 連続する同一見出しの重複を除去
+          if (normH === lastHeadingNorm) {
+            continue;
+          }
+
+          // 末尾の「掲載情報について」系の見出し重複を防止
+          const isFootnoteH = /^(?:掲載情報|本記事の掲載情報)/.test(hText);
+          if (isFootnoteH) {
+            if (seenFootnoteHeading) {
+              // 既に同種の案内セクションがある場合は以降をスキップ
+              break;
+            }
+            seenFootnoteHeading = true;
+          }
+
+          lastHeadingNorm = normH;
+          const prefix = level >= 3 ? "### " : "## ";
+          if (cleaned.length > 0 && cleaned[cleaned.length - 1] !== "") cleaned.push("");
+          cleaned.push(prefix + hText);
+          continue;
+        }
+
+        // 冒頭1行目がプレーンテキストのまま記事タイトルやリード文と丸被りしていたら自動除去
+        if (!seenContent) {
+          const normLine = normalizeCompareText(line);
+          if (normTitle && normLine === normTitle) {
+            continue;
+          }
+          if (normExcerpt && normExcerpt.length >= 20 && normLine === normExcerpt) {
+            continue;
+          }
+        }
+
+        // 箇条書き記号の揺れ（* / ・ / •）を「- 」に統一
+        if (/^(?:\*|・|•)\s+/.test(line)) {
+          line = "- " + line.replace(/^(?:\*|・|•)\s+/, "");
+        } else if (/^・(?=[^\s・])/.test(line) && line.length <= 140) {
+          line = "- " + line.slice(1).trim();
+        }
+
+        // 行内の閉じ忘れ「**」があれば自動補正
+        const starMatches = line.match(/\*\*/g);
+        if (starMatches && starMatches.length % 2 === 1) {
+          line = line.replace(/\*\*([^*]+)$/, "**$1**");
+          if ((line.match(/\*\*/g) || []).length % 2 === 1) {
+            line = line.replace(/\*\*/g, "");
+          }
+        }
+
+        seenContent = true;
+        lastHeadingNorm = "";
+        cleaned.push(line);
+      }
+
+      while (cleaned.length > 0 && cleaned[cleaned.length - 1] === "") cleaned.pop();
+      return cleaned.join("\n");
+    }
+
+    function autoOptimizeAdminArticleForm() {
+      const titleEl = document.getElementById("art-title");
+      const excerptEl = document.getElementById("art-excerpt");
+      const bodyEl = document.getElementById("art-body");
+      if (!bodyEl) return;
+      const before = bodyEl.value;
+      const after = optimizeArticleBodyText(before, titleEl?.value || "", excerptEl?.value || "");
+      bodyEl.value = after;
+      showToast("記事本文の見出し重複・書式を自動最適化しました。");
+    }
+
+    function formatInlineArticleRichText(rawLine) {
+      // Markdownリンク [ラベル](https://...) と生URL https://... を安全なリンクに変換しつつ太字を適用
+      const tokenRegex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"{}|\\^`\[\]（）()]+)/g;
+      let result = "";
+      let lastIdx = 0;
+
+      const formatPlainChunk = (chunk) => {
+        return esc(chunk).replace(/\*\*(.+?)\*\*/g, '<strong class="font-black text-black bg-[#FFE600]/45 px-1">$1</strong>');
+      };
+
+      let m;
+      while ((m = tokenRegex.exec(rawLine)) !== null) {
+        if (m.index > lastIdx) {
+          result += formatPlainChunk(rawLine.slice(lastIdx, m.index));
+        }
+        if (m[1] && m[2]) {
+          const cleanHref = safeExternalUrl(m[2]);
+          result += `<a href="${esc(cleanHref)}" target="_blank" rel="noopener noreferrer" class="text-[#001AFF] font-black underline underline-offset-2 break-all hover:bg-[#FFE600] transition">${esc(m[1])} ↗</a>`;
+        } else if (m[3]) {
+          const cleanHref = safeExternalUrl(m[3]);
+          result += `<a href="${esc(cleanHref)}" target="_blank" rel="noopener noreferrer" class="text-[#001AFF] font-bold underline underline-offset-2 break-all hover:bg-[#FFE600] transition">${esc(cleanHref)}</a>`;
+        }
+        lastIdx = tokenRegex.lastIndex;
+      }
+      if (lastIdx < rawLine.length) {
+        result += formatPlainChunk(rawLine.slice(lastIdx));
+      }
+      return result;
+    }
+
+    function formatArticleBodyHtml(rawText, ytId = "", title = "", excerpt = "") {
+      const optimized = optimizeArticleBodyText(rawText || "", title, excerpt);
+      const lines = optimized.split(/\r?\n/);
+      let html = "";
+      let listType = null; // "ul" | "ol" | null
+      const tocItems = [];
+      let secIdx = 0;
+
+      const closeList = () => {
+        if (listType === "ul") html += "</ul>";
+        if (listType === "ol") html += "</ol>";
+        listType = null;
+      };
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
         if (!line) {
-          if (inList) { html += "</ul>"; inList = false; }
+          closeList();
+          continue;
+        }
+
+        if (line === "---") {
+          closeList();
+          html += '<hr class="my-7 border-t-2 border-dashed border-zinc-300" />';
           continue;
         }
 
         // 「01:32 見どころ内容」形式のタイムスタンプ行を自動検出してチャプター化
         const tsMatch = line.match(/^(?:-\s*)?(\d{1,2}:\d{2}(?::\d{2})?)\s+(.+)$/);
         if (tsMatch) {
-          if (inList) { html += "</ul>"; inList = false; }
+          closeList();
           const timeLabel = tsMatch[1];
-          const caption = inlineBold(tsMatch[2]);
+          const caption = formatInlineArticleRichText(tsMatch[2]);
           const parts = timeLabel.split(":").map(Number);
           const sec = parts.length === 3
             ? parts[0] * 3600 + parts[1] * 60 + parts[2]
@@ -926,20 +1157,59 @@
         }
 
         if (line.startsWith("## ")) {
-          if (inList) { html += "</ul>"; inList = false; }
-          html += `<h3 class="text-lg sm:text-xl font-black text-black mt-8 mb-3 border-l-4 border-black pl-3"><span class="marker-yellow">${inlineBold(line.slice(3))}</span></h3>`;
-        } else if (line.startsWith("&gt; ")) {
-          if (inList) { html += "</ul>"; inList = false; }
-          html += `<blockquote class="bg-[#66F2FF]/25 border-2 border-black p-4 sm:p-5 my-5 text-sm sm:text-base font-bold text-black leading-relaxed">${inlineBold(line.slice(5))}</blockquote>`;
+          closeList();
+          const headingPlain = line.slice(3).trim();
+          const anchorId = `art-sec-${secIdx++}`;
+          tocItems.push({ id: anchorId, text: headingPlain });
+          html += `<h3 id="${anchorId}" class="scroll-mt-20 text-lg sm:text-xl font-black text-black leading-[1.6] mt-9 mb-3.5 border-l-4 border-black pl-3"><span class="marker-yellow">${esc(headingPlain)}</span></h3>`;
+        } else if (line.startsWith("### ")) {
+          closeList();
+          const subPlain = line.slice(4).trim();
+          html += `<h4 class="text-base sm:text-lg font-black text-black leading-[1.55] mt-6 mb-2.5 flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 bg-[#5CE1E6] border border-black shrink-0"></span><span>${esc(subPlain)}</span></h4>`;
+        } else if (line.startsWith("> ")) {
+          closeList();
+          html += `<blockquote class="bg-[#66F2FF]/20 border-2 border-black p-4 sm:p-5 my-5 text-sm sm:text-base font-bold text-black leading-relaxed">${formatInlineArticleRichText(line.slice(2))}</blockquote>`;
         } else if (line.startsWith("- ")) {
-          if (!inList) { html += '<ul class="list-disc pl-6 space-y-2 my-4 text-sm sm:text-base font-medium text-zinc-800">'; inList = true; }
-          html += `<li>${inlineBold(line.slice(2))}</li>`;
+          if (listType !== "ul") {
+            closeList();
+            html += '<ul class="list-disc pl-6 space-y-2 my-4 text-sm sm:text-base font-medium text-zinc-800 leading-relaxed">';
+            listType = "ul";
+          }
+          html += `<li>${formatInlineArticleRichText(line.slice(2))}</li>`;
+        } else if (/^\d+\.\s+/.test(line)) {
+          if (listType !== "ol") {
+            closeList();
+            html += '<ol class="list-decimal pl-6 space-y-2 my-4 text-sm sm:text-base font-medium text-zinc-800 leading-relaxed">';
+            listType = "ol";
+          }
+          html += `<li>${formatInlineArticleRichText(line.replace(/^\d+\.\s+/, ""))}</li>`;
         } else {
-          if (inList) { html += "</ul>"; inList = false; }
-          html += `<p class="text-sm sm:text-base font-medium text-zinc-800 leading-8 sm:leading-9 my-4">${inlineBold(line)}</p>`;
+          closeList();
+          html += `<p class="text-sm sm:text-base font-medium text-zinc-800 leading-8 sm:leading-9 my-4">${formatInlineArticleRichText(line)}</p>`;
         }
       }
-      if (inList) html += "</ul>";
+      closeList();
+
+      // 見出しが3つ以上ある長文解説記事では自動目次（CONTENTS）を上部に付与
+      if (tocItems.length >= 3 && optimized.length >= 650) {
+        const tocHtml = `
+          <nav aria-label="記事目次" class="bg-zinc-50 border-2 border-black p-4 sm:p-5 mb-7 space-y-2.5">
+            <p class="font-display font-black text-[11px] tracking-widest uppercase text-[#001AFF]">CONTENTS // 目次</p>
+            <ol class="space-y-1.5 text-xs sm:text-sm font-bold text-black list-decimal pl-5">
+              ${tocItems.map(item => `
+                <li>
+                  <button type="button" onclick="document.getElementById('${item.id}')?.scrollIntoView({ behavior: 'smooth', block: 'start' })"
+                    class="text-left hover:bg-[#FFE600] px-1 py-0.5 transition leading-snug">
+                    ${esc(item.text)}
+                  </button>
+                </li>
+              `).join("")}
+            </ol>
+          </nav>
+        `;
+        return tocHtml + html;
+      }
+
       return html;
     }
 
@@ -1068,18 +1338,55 @@
           </button>
           <div class="flex flex-wrap gap-2 w-full sm:w-auto">
             <button type="button" onclick="openVideoArchiveList()" class="flex-1 sm:flex-none bg-[#FF2E00] hover:brightness-95 text-white font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
-              VIDEO / 配信
+              VIDEO/動画
             </button>
-            <button type="button" onclick="switchView('magazine')" class="flex-1 sm:flex-none bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
-              MAGAZINE / 記事・配信
+            <button type="button" onclick="openMagazineArticleList()" class="flex-1 sm:flex-none bg-[#66F2FF] hover:bg-cyan-300 text-black font-black text-xs sm:text-sm px-4 sm:px-5 py-3 border-2 border-black transition whitespace-nowrap">
+              MAGAZINE/記事
             </button>
           </div>
         `;
       }
     }
+    function openPlaysMenu() {
+      state.selectedGenre = "すべて";
+      if (state.currentView !== "home") {
+        switchView("home");
+      } else {
+        renderGenres();
+        renderPlays();
+        document.getElementById("discover-anchor")?.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+
+    function openMagazineArticleList() {
+      state.selectedArticleCategory = "ALL";
+      switchView("magazine");
+    }
+
     function openVideoArchiveList() {
       state.selectedArticleCategory = "VIDEO";
       switchView("magazine");
+    }
+
+    function syncTopMenuActiveState() {
+      const isVideo = (state.currentView === "magazine" && state.selectedArticleCategory === "VIDEO");
+      const isMag = (state.currentView === "magazine" && state.selectedArticleCategory !== "VIDEO") || state.currentView === "article";
+      const isPlays = state.currentView === "home" || state.currentView === "creator" || state.currentView === "board";
+      const isMy = state.currentView === "mypage" || state.currentView === "admin";
+
+      const map = {
+        "top-menu-plays": isPlays,
+        "top-menu-magazine": isMag,
+        "top-menu-video": isVideo,
+        "top-menu-mypage": isMy
+      };
+      Object.entries(map).forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle("underline", active);
+        el.classList.toggle("decoration-2", active);
+        el.classList.toggle("underline-offset-4", active);
+      });
     }
 
     function jumpToOrganizerSetup() {
@@ -1087,8 +1394,8 @@
         openAuthModal("公演を掲載するには、まずログインまたは新規登録してください。");
         return;
       }
-      if (canManagePlays()) {
-        state.adminTab = "plays";
+      if (canAccessOrganizerPanel()) {
+        state.adminTab = canManagePlays() ? "plays" : "articles";
         switchView("admin");
       } else {
         switchView("mypage");
@@ -1294,19 +1601,21 @@
     }
 
     function updateHeaderUI() {
-      document.getElementById("nav-ticket-badge").textContent = state.tickets.length;
+      const badgeEl = document.getElementById("nav-ticket-badge");
+      if (badgeEl) badgeEl.textContent = state.tickets.length;
 
-      const authBtn = document.getElementById("nav-auth-btn");
-      const authBtnMobile = document.getElementById("nav-auth-btn-mobile");
+      const authBtns = [document.getElementById("nav-auth-btn"), document.getElementById("nav-auth-btn-sub")].filter(Boolean);
+      const adminBtns = [
+        document.getElementById("nav-admin"),
+        document.getElementById("nav-admin-sub"),
+        document.getElementById("mypage-admin-btn")
+      ].filter(Boolean);
       const logoutBtn = document.getElementById("logout-btn");
-      const adminBtn = document.getElementById("nav-admin");
       const emailEl = document.getElementById("mypage-user-email");
 
       if (state.user) {
-        authBtn.classList.add("hidden");
-        authBtn.classList.remove("md:inline-flex");
-        authBtnMobile.classList.add("hidden");
-        logoutBtn.classList.remove("hidden");
+        authBtns.forEach(b => b.classList.add("hidden"));
+        logoutBtn?.classList.remove("hidden");
         const vrcTag = state.profile?.is_verified ? " ｜ VRC本人確認済" : "";
         const roles = [];
         if (isAdminUser()) roles.push("サイト運営者");
@@ -1315,49 +1624,54 @@
           if (isWriterUser()) roles.push("公認ライター");
         }
         const roleLabel = roles.length > 0 ? `（${roles.join("・")}）` : "";
-        emailEl.textContent = "ログイン中: " + (state.user.email || "") + roleLabel + vrcTag;
+        if (emailEl) emailEl.textContent = "ログイン中: " + (state.user.email || "") + roleLabel + vrcTag;
       } else {
-        authBtn.classList.add("hidden", "md:inline-flex");
-        authBtnMobile.classList.remove("hidden");
-        logoutBtn.classList.add("hidden");
-        emailEl.textContent = "";
+        authBtns.forEach(b => b.classList.remove("hidden"));
+        logoutBtn?.classList.add("hidden");
+        if (emailEl) emailEl.textContent = "";
       }
 
       syncAdminTabButtonClasses();
 
       if (canAccessOrganizerPanel()) {
-        adminBtn.classList.remove("hidden");
         const heading = document.getElementById("admin-studio-heading");
         const badge = document.getElementById("admin-role-badge");
         const desc = document.getElementById("admin-role-desc");
+        let adminLabel = "主催者管理";
 
         if (isAdminUser()) {
-          adminBtn.textContent = "運営・主催管理";
-          heading.innerHTML = `<span class="marker-yellow">PORTAL ADMIN STUDIO</span>`;
-          badge.textContent = "SITE ADMIN（全公演・記事/Video・人物DB・本人確認）";
-          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE/Video管理・人物マスタ統合・本人確認を行えます。";
+          adminLabel = "運営・主催管理";
+          if (heading) heading.innerHTML = `<span class="marker-yellow">PORTAL ADMIN STUDIO</span>`;
+          if (badge) badge.textContent = "SITE ADMIN（全公演・記事/Video・人物DB・本人確認）";
+          if (desc) desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE/Video管理・人物マスタ統合・本人確認を行えます。";
         } else if (isOrganizerUser() && isWriterUser()) {
-          adminBtn.textContent = "主催・記事管理";
-          heading.innerHTML = `<span class="marker-yellow">CREATOR &amp; WRITER STUDIO</span>`;
-          badge.textContent = "主催者 ＋ 公認ライター";
-          desc.textContent = "あなたの主催公演のチケット・メール管理と、MAGAZINE記事・Videoアーカイブの執筆・編集を行えます。";
+          adminLabel = "主催・記事管理";
+          if (heading) heading.innerHTML = `<span class="marker-yellow">CREATOR &amp; WRITER STUDIO</span>`;
+          if (badge) badge.textContent = "主催者 ＋ 公認ライター";
+          if (desc) desc.textContent = "あなたの主催公演のチケット・メール管理と、MAGAZINE記事・Videoアーカイブの執筆・編集を行えます。";
         } else if (isWriterUser()) {
-          adminBtn.textContent = "記事入稿";
-          heading.innerHTML = `<span class="marker-cyan">WRITER STUDIO</span>`;
-          badge.textContent = "公認ライター（自分の記事・Videoを入稿）";
-          desc.textContent = "運営から指定された公認ライターとして、配信アーカイブ（Video）・特集・観劇レポートの執筆・公開を行えます。";
+          adminLabel = "記事入稿";
+          if (heading) heading.innerHTML = `<span class="marker-cyan">WRITER STUDIO</span>`;
+          if (badge) badge.textContent = "公認ライター（自分の記事・Videoを入稿）";
+          if (desc) desc.textContent = "運営から指定された公認ライターとして、配信アーカイブ（Video）・特集・観劇レポートの執筆・公開を行えます。";
         } else {
-          adminBtn.textContent = "主催者管理";
-          heading.innerHTML = `<span class="marker-yellow">ORGANIZER STUDIO</span>`;
-          badge.textContent = "主催者（自分の公演のみ）";
-          desc.textContent = "あなたが作成した公演の予約開始日時設定・席数管理・一斉メール送信・CSV出力を行えます。";
+          adminLabel = "主催者管理";
+          if (heading) heading.innerHTML = `<span class="marker-yellow">ORGANIZER STUDIO</span>`;
+          if (badge) badge.textContent = "主催者（自分の公演のみ）";
+          if (desc) desc.textContent = "あなたが作成した公演の予約開始日時設定・席数管理・一斉メール送信・CSV出力を行えます。";
         }
+
+        adminBtns.forEach(b => {
+          b.textContent = adminLabel;
+          b.classList.remove("hidden");
+        });
       } else {
-        adminBtn.classList.add("hidden");
+        adminBtns.forEach(b => b.classList.add("hidden"));
         if (state.currentView === "admin") {
           switchView("home");
         }
       }
+      syncTopMenuActiveState();
     }
 
     // =========================================================================
@@ -1741,7 +2055,10 @@
       ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== view);
       });
-      document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
+      document.getElementById("hero-section")?.classList.toggle("hidden", view !== "home");
+      document.getElementById("home-search-bar")?.classList.toggle("hidden", view !== "home");
+      document.getElementById("subpage-brand-bar")?.classList.toggle("hidden", view === "home");
+      syncTopMenuActiveState();
       const heroVideo = document.getElementById("hero-video");
       if (heroVideo && !heroVideo.classList.contains("hidden")) {
         if (view === "home" && !state.heroVideoPausedByUser) heroVideo.play?.().catch(() => {});
@@ -2145,7 +2462,10 @@
       ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "creator");
       });
-      document.getElementById("hero-section").classList.add("hidden");
+      document.getElementById("hero-section")?.classList.add("hidden");
+      document.getElementById("home-search-bar")?.classList.add("hidden");
+      document.getElementById("subpage-brand-bar")?.classList.remove("hidden");
+      syncTopMenuActiveState();
       const heroVideo = document.getElementById("hero-video");
       if (heroVideo && !heroVideo.classList.contains("hidden")) heroVideo.pause?.();
 
@@ -2271,7 +2591,7 @@
               `}
               <div class="space-y-1.5">
                 <p class="font-display font-black text-[10px] tracking-widest uppercase text-[#001AFF]">CREATOR / CAST PROFILE</p>
-                <h1 class="text-2xl sm:text-3xl font-black text-black leading-tight">
+                <h1 class="text-2xl sm:text-3xl font-black text-black leading-[1.5]">
                   <span class="marker-yellow">${esc(creator.display_name)}</span>
                 </h1>
                 ${creator.aliases.length > 0 ? `
@@ -2558,7 +2878,10 @@
       ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "article");
       });
-      document.getElementById("hero-section").classList.add("hidden");
+      document.getElementById("hero-section")?.classList.add("hidden");
+      document.getElementById("home-search-bar")?.classList.add("hidden");
+      document.getElementById("subpage-brand-bar")?.classList.remove("hidden");
+      syncTopMenuActiveState();
 
       renderArticlePage();
       window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
@@ -2668,7 +2991,7 @@
               <span class="text-xs font-bold text-zinc-500">｜ ${esc(art.author_name)}</span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-snug tracking-tight">
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-[1.58] sm:leading-[1.5] tracking-tight">
               <span class="marker-yellow">${esc(art.title)}</span>
             </h1>
 
@@ -2696,7 +3019,7 @@
             ` : ""}
 
             <div class="article-content">
-              ${formatArticleBodyHtml(art.body, ytId)}
+              ${formatArticleBodyHtml(art.body, ytId, art.title, art.excerpt)}
             </div>
 
             ${relatedPlay ? `
@@ -2833,6 +3156,7 @@
 
     function selectArticleCategory(catKey) {
       state.selectedArticleCategory = catKey;
+      syncTopMenuActiveState();
       renderArticleCategories();
       renderMagazineView();
     }
@@ -3047,7 +3371,7 @@
               <span class="text-[11px] sm:text-xs ${entryMeta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(entryMeta.label)}</span>
               <span class="text-[11px] sm:text-xs bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">料金: ${esc(play.price_label)}</span>
             </div>
-            <h2 class="text-lg sm:text-2xl font-black text-black mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
+            <h2 class="text-lg sm:text-2xl font-black text-black leading-[1.55] mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
             <p class="text-xs font-bold text-zinc-600 mt-1">${esc(play.troupe)} ｜ ${esc(formatDate(play.event_date))} 開演</p>
           </div>
           <button type="button" onclick="closePlayModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 whitespace-nowrap">× 閉じる</button>
@@ -4762,8 +5086,7 @@
 
         const bodyEl = document.getElementById("art-body");
         if (bodyEl && !bodyEl.value.trim()) {
-          const summaryPart = meta.description ? `${meta.description}\n\n` : "";
-          bodyEl.value = `${summaryPart}## 記事の全文を読む\nこの記事は **${serviceName}** で公開されています。下のリンクまたは元記事ボタンから全文をお読みいただけます。\n\n${targetUrl}`;
+          bodyEl.value = `## 記事の全文を読む\nこの記事は **${serviceName}** で公開されています。下のリンクまたは上部の元記事ボタンから全文をお読みいただけます。\n\n${targetUrl}`;
         }
 
         showToast(`${serviceName} から記事情報を取り込みました。内容を確認して保存してください。`);
@@ -4796,7 +5119,7 @@
       const source_service = external_url ? detectArticleSourceService(external_url) : "portal";
       const related_play_id = document.getElementById("art-related-play").value || null;
       const excerpt = document.getElementById("art-excerpt").value.trim();
-      const body = document.getElementById("art-body").value.trim();
+      const body = optimizeArticleBodyText(document.getElementById("art-body").value.trim(), title, excerpt);
       const is_featured = isAdminUser()
         ? Boolean(document.getElementById("art-featured")?.checked)
         : Boolean(editing?.is_featured);
@@ -5175,8 +5498,14 @@
               </div>
 
               <div>
-                <label class="block text-xs font-black text-black mb-1">記事本文・配信ダイジェスト（必須）</label>
-                <p class="text-[11px] font-bold text-zinc-500 mb-1.5">※ <code>## 見出し</code>、<code>**太字**</code>、<code>- 箇条書き</code>、<code>&gt; 引用</code>、および <code>01:32 チャプター名</code>（動画ジャンプ連動）が使えます。</p>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                  <label class="block text-xs font-black text-black">記事本文・配信ダイジェスト（必須 ※保存時に題字被り・書式を自動最適化）</label>
+                  <button type="button" onclick="autoOptimizeAdminArticleForm()"
+                    class="bg-[#66F2FF] hover:bg-[#FFE600] border border-black text-black text-[11px] font-black px-2.5 py-1 transition">
+                    書式・見出し重複を今すぐ整形
+                  </button>
+                </div>
+                <p class="text-[11px] font-bold text-zinc-500 mb-1.5">※ <code>## 大見出し</code>、<code>### 小見出し</code>、<code>**太字**</code>、<code>- 箇条書き</code>、<code>1. 番号リスト</code>、<code>&gt; 引用</code>、<code>01:32 チャプター名</code> が使えます。</p>
                 <textarea id="art-body" rows="9" required placeholder="## ダイジェスト&#10;配信の概要...&#10;&#10;## 見どころチャプター&#10;01:32 オープニング&#10;08:21 作品が生まれたきっかけ"
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2.5 text-sm font-medium text-black focus:outline-none">${esc(editing?.body || "")}</textarea>
               </div>
@@ -6422,6 +6751,17 @@
     // 初期起動
     async function init() {
       document.getElementById("footer-contact-link").href = safeExternalUrl(CONTACT_LINK);
+      const corpUrl = safeExternalUrl(CORPORATE_SITE_URL);
+      ["corporate-logo-link-hero", "corporate-logo-link-sub", "footer-corporate-link"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.href = corpUrl;
+      });
+      if (CORPORATE_LOGO_URL) {
+        ["corporate-logo-hero", "corporate-logo-sub"].forEach(id => {
+          const img = document.getElementById(id);
+          if (img) img.src = CORPORATE_LOGO_URL;
+        });
+      }
       const calImg = document.getElementById("monthly-calendar-img");
       if (calImg) {
         calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
