@@ -35,23 +35,38 @@
       font-family: "Montserrat", "Noto Sans JP", sans-serif;
     }
     .marker-yellow {
-      background: #FFE600;
+      background: linear-gradient(transparent 10%, #FFE600 10%, #FFE600 90%, transparent 90%);
       color: #111111;
-      padding: 0.02em 0.32em;
+      padding: 0 0.3em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-cyan {
-      background: #5CE1E6;
+      background: linear-gradient(transparent 10%, #5CE1E6 10%, #5CE1E6 90%, transparent 90%);
       color: #111111;
-      padding: 0.02em 0.32em;
+      padding: 0 0.3em;
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
     .marker-pink {
-      background: #FF77E9;
+      background: linear-gradient(transparent 10%, #FF77E9 10%, #FF77E9 90%, transparent 90%);
       color: #111111;
-      padding: 0.02em 0.32em;
+      padding: 0 0.3em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .title-safe {
+      line-height: 1.68 !important;
+      word-break: auto-phrase;
+      overflow-wrap: anywhere;
+    }
+    .card-title-safe {
+      line-height: 1.56 !important;
+      word-break: auto-phrase;
+      overflow-wrap: anywhere;
+    }
+    .group:hover .card-hover-marker {
+      background: linear-gradient(transparent 10%, #FFE600 10%, #FFE600 90%, transparent 90%);
       box-decoration-break: clone;
       -webkit-box-decoration-break: clone;
     }
@@ -209,7 +224,7 @@
             <span>VR THEATER CULTURE MEDIA &amp; TICKET</span>
           </div>
 
-          <h1 class="text-3xl sm:text-5xl md:text-6xl font-black leading-[1.28] tracking-tight">
+          <h1 class="title-safe text-3xl sm:text-5xl md:text-6xl font-black tracking-tight">
             <span class="marker-yellow">VRの劇場へ、</span><br />
             <span class="text-white">今夜飛び込もう。</span>
           </h1>
@@ -342,7 +357,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">MONTHLY SCHEDULE // POWERED BY WONDER NOTE</p>
-            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
+            <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
               <span class="marker-pink">MONTHLY CALENDAR // 今月の予定表</span>
             </h2>
           </div>
@@ -369,7 +384,7 @@
         <div class="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p id="home-recommended-sub" class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">PERSONALIZED PICKS // BASED ON YOUR ACTIVITY</p>
-            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
+            <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-0.5">
               <span class="marker-cyan">RECOMMENDED FOR YOU // あなたへのおすすめ</span>
             </h2>
           </div>
@@ -381,7 +396,7 @@
       <div class="space-y-4 sm:space-y-5">
         <div class="space-y-2">
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black leading-snug">
+            <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black">
               <span class="marker-yellow">UPCOMING SHOWS // FLYER GALLERY</span>
             </h2>
             <span class="text-[11px] sm:text-xs font-bold text-zinc-500">チラシをタップして詳細・予約へ（全20ジャンル）</span>
@@ -398,7 +413,7 @@
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // VIDEO ARCHIVES &amp; REPORTS</p>
-            <h2 class="font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
+            <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
               <span class="marker-cyan">LATEST MAGAZINE &amp; VIDEO</span>
             </h2>
           </div>
@@ -421,7 +436,7 @@
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
         <div>
           <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL &amp; STREAM ARCHIVE</p>
-          <h2 class="font-display font-black text-2xl sm:text-4xl text-black mt-1">
+          <h2 class="title-safe font-display font-black text-2xl sm:text-4xl text-black mt-1">
             <span class="marker-cyan">MAGAZINE &amp; VIDEO</span>
           </h2>
           <p class="text-xs font-bold text-zinc-600 mt-1.5">『VR演劇の今がわかるラジオ』などの配信アーカイブ（Video）、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
@@ -924,19 +939,70 @@
         .toLowerCase()
         .replace(/^#+\s*/, "")
         .replace(/\*\*/g, "")
-        .replace(/[\s　「」『』【】（）()\[\]｜|・:：!！?？,、.。〜～\-—_]/g, "");
+        .replace(/[\s　「」『』【】（）()\[\]〈〉《》｜|・:：!！?？,、.。〜～\-—_\/]/g, "");
+    }
+
+    function calcTextSimilarity(a, b) {
+      const s1 = normalizeCompareText(a);
+      const s2 = normalizeCompareText(b);
+      if (!s1 || !s2) return 0;
+      if (s1 === s2) return 1;
+      const minLen = Math.min(s1.length, s2.length);
+      const maxLen = Math.max(s1.length, s2.length);
+      if (minLen >= 8 && (s1.includes(s2) || s2.includes(s1))) {
+        return Math.max(0.76, minLen / maxLen);
+      }
+      if (s1.length < 2 || s2.length < 2) return 0;
+      const bg1 = new Map();
+      for (let i = 0; i < s1.length - 1; i++) {
+        const g = s1.slice(i, i + 2);
+        bg1.set(g, (bg1.get(g) || 0) + 1);
+      }
+      let inter = 0;
+      for (let i = 0; i < s2.length - 1; i++) {
+        const g = s2.slice(i, i + 2);
+        const c = bg1.get(g) || 0;
+        if (c > 0) {
+          inter++;
+          bg1.set(g, c - 1);
+        }
+      }
+      return (2 * inter) / ((s1.length - 1) + (s2.length - 1));
+    }
+
+    function optimizeArticleTitleText(rawTitle) {
+      let t = String(rawTitle || "").trim();
+      t = t.replace(/^#+\s*/, "").replace(/\*\*(.+?)\*\*/g, "$1").replace(/\*\*/g, "");
+      t = t.replace(/\s*[｜|\-]\s*(?:note（ノート）|note|YouTube|VR THEATER PORTAL|VR THEATER MAGAZINE)\s*$/i, "");
+      t = t.replace(/\s{2,}/g, " ").trim();
+      // 同一フレーズが「A：A」や「A - A」のように二重になっている題字を自動解消
+      const splitMatch = t.match(/^(.{6,}?)\s*[：:|｜\-—]\s*(.{6,})$/);
+      if (splitMatch && calcTextSimilarity(splitMatch[1], splitMatch[2]) >= 0.8) {
+        t = splitMatch[1].length >= splitMatch[2].length ? splitMatch[1].trim() : splitMatch[2].trim();
+      }
+      return t;
+    }
+
+    function getAdaptiveArticleTitleClass(title) {
+      const len = Array.from(String(title || "")).length;
+      if (len <= 22) return "title-safe text-2xl sm:text-3xl md:text-4xl font-black text-black tracking-tight";
+      if (len <= 36) return "title-safe text-xl sm:text-2xl md:text-3xl font-black text-black tracking-tight";
+      if (len <= 52) return "title-safe text-lg sm:text-xl md:text-2xl font-black text-black tracking-tight";
+      return "title-safe text-base sm:text-lg md:text-xl font-black text-black tracking-tight";
     }
 
     function optimizeArticleBodyText(rawBody, title = "", excerpt = "") {
       if (!rawBody) return "";
-      const normTitle = normalizeCompareText(title);
+      const cleanTitle = optimizeArticleTitleText(title);
+      const normTitle = normalizeCompareText(cleanTitle);
       const normExcerpt = normalizeCompareText(excerpt);
 
       const rawLines = String(rawBody).replace(/\r\n?/g, "\n").split("\n");
       const cleaned = [];
-      let seenContent = false;
+      let contentParagraphCount = 0;
       let lastHeadingNorm = "";
       let seenFootnoteHeading = false;
+      const seenMajorHeadings = [];
 
       for (let i = 0; i < rawLines.length; i++) {
         let line = rawLines[i].trim();
@@ -965,16 +1031,19 @@
           const normH = normalizeCompareText(hText);
           if (!normH) continue;
 
-          // 冒頭で記事タイトルと同じ題字（# タイトル / ## タイトル）が繰り返されていたら自動除去
-          if (!seenContent && normTitle && (
+          // 記事序盤（最初の1段落以内）でタイトルと重複・酷似している見出し（# / ## / ### すべて）を自動除去
+          if (contentParagraphCount <= 1 && normTitle && (
             normH === normTitle
-            || (level === 1 && (normH.includes(normTitle) || normTitle.includes(normH)))
+            || calcTextSimilarity(hText, cleanTitle) >= 0.64
           )) {
             continue;
           }
 
-          // 連続する同一見出しの重複を除去
-          if (normH === lastHeadingNorm) {
+          // 直前の見出しまたは記事内の既存大見出しと酷似している重複見出しを除去
+          if (lastHeadingNorm && (normH === lastHeadingNorm || calcTextSimilarity(normH, lastHeadingNorm) >= 0.85)) {
+            continue;
+          }
+          if (level <= 2 && seenMajorHeadings.some(prev => prev === normH || (normH.length >= 8 && calcTextSimilarity(normH, prev) >= 0.88))) {
             continue;
           }
 
@@ -982,26 +1051,27 @@
           const isFootnoteH = /^(?:掲載情報|本記事の掲載情報)/.test(hText);
           if (isFootnoteH) {
             if (seenFootnoteHeading) {
-              // 既に同種の案内セクションがある場合は以降をスキップ
               break;
             }
             seenFootnoteHeading = true;
           }
 
           lastHeadingNorm = normH;
+          if (level <= 2) seenMajorHeadings.push(normH);
           const prefix = level >= 3 ? "### " : "## ";
           if (cleaned.length > 0 && cleaned[cleaned.length - 1] !== "") cleaned.push("");
           cleaned.push(prefix + hText);
           continue;
         }
 
-        // 冒頭1行目がプレーンテキストのまま記事タイトルやリード文と丸被りしていたら自動除去
-        if (!seenContent) {
-          const normLine = normalizeCompareText(line);
-          if (normTitle && normLine === normTitle) {
+        // 冒頭でプレーンテキストや太字行のまま記事タイトルやリード文と被っていたら自動除去
+        if (contentParagraphCount === 0) {
+          const strippedLine = line.replace(/^\*\*(.+)\*\*$/, "$1").replace(/^title\s*[:：]\s*/i, "").trim();
+          const normLine = normalizeCompareText(strippedLine);
+          if (normTitle && (normLine === normTitle || (strippedLine.length <= 120 && calcTextSimilarity(strippedLine, cleanTitle) >= 0.68))) {
             continue;
           }
-          if (normExcerpt && normExcerpt.length >= 20 && normLine === normExcerpt) {
+          if (normExcerpt && normExcerpt.length >= 18 && (normLine === normExcerpt || calcTextSimilarity(strippedLine, excerpt) >= 0.75)) {
             continue;
           }
         }
@@ -1022,7 +1092,7 @@
           }
         }
 
-        seenContent = true;
+        contentParagraphCount++;
         lastHeadingNorm = "";
         cleaned.push(line);
       }
@@ -1036,10 +1106,12 @@
       const excerptEl = document.getElementById("art-excerpt");
       const bodyEl = document.getElementById("art-body");
       if (!bodyEl) return;
-      const before = bodyEl.value;
-      const after = optimizeArticleBodyText(before, titleEl?.value || "", excerptEl?.value || "");
+      if (titleEl && titleEl.value.trim()) {
+        titleEl.value = optimizeArticleTitleText(titleEl.value);
+      }
+      const after = optimizeArticleBodyText(bodyEl.value, titleEl?.value || "", excerptEl?.value || "");
       bodyEl.value = after;
-      showToast("記事本文の見出し重複・書式を自動最適化しました。");
+      showToast("題字・見出し重複・本文書式を自動最適化しました。");
     }
 
     function formatInlineArticleRichText(rawLine) {
@@ -1132,11 +1204,11 @@
           const headingPlain = line.slice(3).trim();
           const anchorId = `art-sec-${secIdx++}`;
           tocItems.push({ id: anchorId, text: headingPlain });
-          html += `<h3 id="${anchorId}" class="scroll-mt-20 text-lg sm:text-xl font-black text-black leading-[1.6] mt-9 mb-3.5 border-l-4 border-black pl-3"><span class="marker-yellow">${esc(headingPlain)}</span></h3>`;
+          html += `<h3 id="${anchorId}" class="title-safe scroll-mt-20 text-lg sm:text-xl font-black text-black mt-9 mb-3.5 border-l-4 border-black pl-3"><span class="marker-yellow">${esc(headingPlain)}</span></h3>`;
         } else if (line.startsWith("### ")) {
           closeList();
           const subPlain = line.slice(4).trim();
-          html += `<h4 class="text-base sm:text-lg font-black text-black leading-[1.55] mt-6 mb-2.5 flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 bg-[#5CE1E6] border border-black shrink-0"></span><span>${esc(subPlain)}</span></h4>`;
+          html += `<h4 class="title-safe text-base sm:text-lg font-black text-black mt-6 mb-2.5 flex items-center gap-2"><span class="inline-block w-2.5 h-2.5 bg-[#5CE1E6] border border-black shrink-0"></span><span>${esc(subPlain)}</span></h4>`;
         } else if (line.startsWith("> ")) {
           closeList();
           html += `<blockquote class="bg-[#66F2FF]/20 border-2 border-black p-4 sm:p-5 my-5 text-sm sm:text-base font-bold text-black leading-relaxed">${formatInlineArticleRichText(line.slice(2))}</blockquote>`;
@@ -2703,7 +2775,7 @@
               `}
               <div class="space-y-1.5">
                 <p class="font-display font-black text-[10px] tracking-widest uppercase text-[#001AFF]">CREATOR / CAST PROFILE</p>
-                <h1 class="text-2xl sm:text-3xl font-black text-black leading-[1.5]">
+                <h1 class="title-safe text-2xl sm:text-3xl font-black text-black">
                   <span class="marker-yellow">${esc(creator.display_name)}</span>
                 </h1>
                 ${creator.aliases.length > 0 ? `
@@ -3049,8 +3121,8 @@
       } else if (art.video_url && /^https:\/\//i.test(art.video_url)) {
         mediaHeaderHtml = `
           ${cover ? `
-            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="w-full max-h-[480px] object-cover" />
+            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden p-2 sm:p-3">
+              <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="max-w-full max-h-[480px] w-auto h-auto object-contain" />
             </div>
           ` : ""}
           <div class="border-b-2 border-black bg-zinc-950 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
@@ -3065,8 +3137,8 @@
           </div>`;
       } else if (cover) {
         mediaHeaderHtml = `
-          <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-            <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="w-full max-h-[520px] object-cover" />
+          <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden p-2 sm:p-3">
+            <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="max-w-full max-h-[520px] w-auto h-auto object-contain" />
           </div>`;
       }
 
@@ -3105,8 +3177,8 @@
               <span class="text-xs font-bold text-zinc-500">｜ ${esc(art.author_name)}</span>
             </div>
 
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-[1.58] sm:leading-[1.5] tracking-tight">
-              <span class="marker-yellow">${esc(art.title)}</span>
+            <h1 class="${getAdaptiveArticleTitleClass(optimizeArticleTitleText(art.title))}">
+              <span class="marker-yellow">${esc(optimizeArticleTitleText(art.title))}</span>
             </h1>
 
             ${art.excerpt ? `
@@ -3193,48 +3265,50 @@
     function buildArticleCardHtml(art) {
       const cat = getArticleCategoryMeta(art.category);
       const ytId = extractYouTubeId(art.video_url);
-      const cover = safeImageUrl(art.cover_url) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
+      const cleanCover = safeImageUrl(art.cover_url);
+      const cover = cleanCover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
+      const isYtAutoThumb = !cleanCover && Boolean(ytId);
       const isVideo = art.category === "VIDEO" || Boolean(art.video_url);
       const hasExternal = Boolean(art.external_url && /^https?:\/\//i.test(art.external_url));
       const sourceLabel = art.source_service && art.source_service !== "portal" ? art.source_service : "外部記事";
       const accent = genreBgColor(art.category);
       const href = getArticleShareUrl(art.id);
+      const displayTitle = optimizeArticleTitleText(art.title);
 
       return `
         <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
           <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
             ${cover ? `
-              <img src="${esc(cover)}" alt="${esc(art.title)}" loading="lazy" decoding="async"
-                class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              ${isYtAutoThumb ? `
+                <img src="${esc(cover)}" alt="${esc(displayTitle)}" loading="lazy" decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+              ` : `
+                <img src="${esc(cover)}" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                  class="absolute inset-0 w-full h-full object-cover blur-sm scale-110 opacity-45 pointer-events-none" />
+                <img src="${esc(cover)}" alt="${esc(displayTitle)}" loading="lazy" decoding="async"
+                  class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
+              `}
             ` : `
               <div class="p-4 text-center select-none flex flex-col items-center justify-center">
                 <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "VIDEO" : art.category)}</span>
                 <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">VR THEATER MAGAZINE</span>
               </div>
             `}
-            <span class="absolute top-2.5 left-2.5 ${cat.badge} border border-black text-[10px] font-black px-2 py-0.5">
-              ${esc(cat.label)}
-            </span>
-            ${art.is_featured ? `
-              <span class="absolute top-2.5 right-2.5 bg-black text-[#FFE600] text-[10px] font-display font-black px-2 py-0.5">PICKUP</span>
-            ` : ""}
-            ${isVideo && cover ? `
-              <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[10px] font-display font-black px-2 py-0.5">
-                ARCHIVE
-              </span>
-            ` : hasExternal ? `
-              <span class="absolute bottom-2.5 right-2.5 bg-[#66F2FF] text-black border border-black text-[10px] font-black px-2 py-0.5">
-                ${esc(sourceLabel)}
-              </span>
-            ` : ""}
           </div>
 
           <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
             <div>
-              <p class="text-[11px] font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} ｜ ${esc(art.author_name)}</p>
-              <h3 class="text-sm sm:text-base font-black text-black leading-snug mt-1.5">
-                <span class="group-hover:bg-[#FFE600] transition">${esc(art.title)}</span>
+              <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                <span class="${cat.badge} border border-black text-[10px] font-black px-2 py-0.5 leading-none">${esc(cat.label)}</span>
+                ${art.is_featured ? `<span class="bg-black text-[#FFE600] text-[10px] font-display font-black px-2 py-0.5 leading-none">PICKUP</span>` : ""}
+                ${isVideo && cover ? `<span class="bg-zinc-900 text-[#FFE600] text-[10px] font-display font-black px-2 py-0.5 leading-none">ARCHIVE</span>` : ""}
+                ${!isVideo && hasExternal ? `<span class="bg-[#66F2FF] text-black border border-black text-[10px] font-black px-2 py-0.5 leading-none">${esc(sourceLabel)}</span>` : ""}
+                <span class="text-[11px] font-bold text-zinc-500 ml-auto">${esc(formatShortDate(art.published_at))}</span>
+              </div>
+              <h3 class="card-title-safe text-sm sm:text-base font-black text-black">
+                <span class="card-hover-marker transition">${esc(displayTitle)}</span>
               </h3>
+              <p class="text-[11px] font-bold text-zinc-500 mt-1">${esc(art.author_name)}</p>
               <p class="text-xs font-medium text-zinc-600 leading-relaxed mt-2 line-clamp-3">${esc(art.excerpt || art.body)}</p>
             </div>
             <div class="pt-1 text-xs font-black text-[#001AFF] flex items-center justify-between gap-2">
@@ -3485,7 +3559,7 @@
               <span class="text-[11px] sm:text-xs ${entryMeta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(entryMeta.label)}</span>
               <span class="text-[11px] sm:text-xs bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">料金: ${esc(play.price_label)}</span>
             </div>
-            <h2 class="text-lg sm:text-2xl font-black text-black leading-[1.55] mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
+            <h2 class="title-safe text-lg sm:text-2xl font-black text-black mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
             <p class="text-xs font-bold text-zinc-600 mt-1">${esc(play.troupe)} ｜ ${esc(formatDate(play.event_date))} 開演</p>
           </div>
           <button type="button" onclick="closePlayModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 whitespace-nowrap">× 閉じる</button>
@@ -3704,7 +3778,7 @@
         <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-4">
             <div>
-              <h2 class="text-base sm:text-lg font-black text-black"><span class="marker-yellow">${esc(play.title)} // 感想戦ボード</span></h2>
+              <h2 class="title-safe text-base sm:text-lg font-black text-black"><span class="marker-yellow">${esc(play.title)} // 感想戦ボード</span></h2>
               <p class="text-xs font-bold text-zinc-500 mt-1">完全匿名・ネタバレ解禁エリア（投稿者IDは公開されません）</p>
             </div>
             <button type="button" onclick="lockBoard('${esc(play.id)}')" class="text-[11px] bg-zinc-100 hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1 font-black">
@@ -5218,6 +5292,72 @@
       }
     }
 
+    function findDuplicateTitleArticleIds(articlesList) {
+      const dupIds = new Set();
+      for (let i = 0; i < articlesList.length; i++) {
+        for (let j = i + 1; j < articlesList.length; j++) {
+          const a = articlesList[i];
+          const b = articlesList[j];
+          if (calcTextSimilarity(a.title, b.title) >= 0.78) {
+            dupIds.add(a.id);
+            dupIds.add(b.id);
+          }
+        }
+      }
+      return dupIds;
+    }
+
+    async function batchOptimizeAllAdminArticles() {
+      if (!canManageArticles() || state.adminArticles.length === 0) return;
+      const btn = document.getElementById("batch-opt-articles-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "全記事を最適化中...";
+      }
+
+      // 古い記事から順にタイトル重複もチェックし、完全一致する題字があれば日付・媒体で自動区別
+      const ordered = [...state.adminArticles].sort(
+        (a, b) => new Date(a.published_at || 0).getTime() - new Date(b.published_at || 0).getTime()
+      );
+      const usedNormTitles = new Map();
+      let updatedCount = 0;
+
+      for (const art of ordered) {
+        let nextTitle = optimizeArticleTitleText(art.title);
+        const normT = normalizeCompareText(nextTitle);
+        if (normT && usedNormTitles.has(normT)) {
+          const dateTag = formatShortDate(art.published_at);
+          const srcTag = (art.source_service && art.source_service !== "portal") ? art.source_service : "";
+          const suffix = srcTag ? `（${srcTag}・${dateTag}）` : `（${dateTag}更新）`;
+          if (!nextTitle.includes(suffix)) {
+            nextTitle = `${nextTitle}${suffix}`.slice(0, 100);
+          }
+        }
+        usedNormTitles.set(normalizeCompareText(nextTitle), art.id);
+
+        const nextBody = optimizeArticleBodyText(art.body || "", nextTitle, art.excerpt || "");
+        if (nextTitle !== art.title || nextBody !== (art.body || "")) {
+          const { error } = await sb
+            .from("articles")
+            .update({ title: nextTitle, body: nextBody })
+            .eq("id", art.id);
+          if (!error) updatedCount++;
+        }
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "既存記事の題字・書式を一括最適化";
+      }
+
+      await refreshAll();
+      if (updatedCount > 0) {
+        showToast(`${updatedCount} 件の記事の題字被り・本文書式を自動最適化して保存しました。`);
+      } else {
+        showToast("すべての記事がすでに最適化済みです。");
+      }
+    }
+
     async function reloadAdminArticles() {
       await loadAdminBaseData();
       renderAdmin();
@@ -5240,7 +5380,7 @@
         : null;
 
       const defaultAuthor = state.profile?.vrchat_display_name || "VR THEATER 編集部";
-      const title = document.getElementById("art-title")?.value.trim() || "";
+      const title = optimizeArticleTitleText(document.getElementById("art-title")?.value.trim() || "");
       const category = document.getElementById("art-category").value;
       const author_name = document.getElementById("art-author").value.trim() || defaultAuthor;
       const cover_url = document.getElementById("art-cover-url").value.trim();
@@ -5510,6 +5650,7 @@
           </div>
         ` : "";
 
+        const dupTitleIds = findDuplicateTitleArticleIds(state.adminArticles);
         const draftArticles = [...state.adminArticles]
           .filter(a => !a.is_published)
           .sort((a, b) => new Date(b.created_at || b.published_at || 0).getTime() - new Date(a.created_at || a.published_at || 0).getTime());
@@ -5533,10 +5674,16 @@
                   毎日 08:00（個別解説記事）と日曜 09:00（週次まとめ記事）に GitHub Actions が自動収集・執筆した下書きがここに届きます。内容を確認して「公開する」を押すと MAGAZINE/記事 に掲載されます。
                 </p>
               </div>
-              <button type="button" onclick="reloadAdminArticles()"
-                class="self-start sm:self-auto bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2.5 border-2 border-black whitespace-nowrap transition">
-                下書きを再読み込み
-              </button>
+              <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+                <button type="button" id="batch-opt-articles-btn" onclick="batchOptimizeAllAdminArticles()"
+                  class="bg-[#FFE600] hover:bg-yellow-300 text-black text-xs font-black px-3.5 py-2.5 border-2 border-black whitespace-nowrap transition">
+                  既存記事の題字・書式を一括最適化
+                </button>
+                <button type="button" onclick="reloadAdminArticles()"
+                  class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2.5 border-2 border-black whitespace-nowrap transition">
+                  下書きを再読み込み
+                </button>
+              </div>
             </div>
 
             ${draftArticles.length === 0 ? `
@@ -5553,6 +5700,7 @@
                       <div class="space-y-1 min-w-0">
                         <div class="flex flex-wrap items-center gap-1.5">
                           <span class="text-[10px] bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">公開待ち下書き</span>
+                          ${dupTitleIds.has(a.id) ? `<span class="text-[10px] bg-[#FF2E00] border border-black text-white px-2 py-0.5 font-black">類似・重複題字あり</span>` : ""}
                           <span class="text-[10px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
                           ${a.external_url ? `<span class="text-[10px] bg-[#66F2FF] text-black border border-black px-2 py-0.5 font-black">${esc(a.source_service || "外部連携")}</span>` : ""}
                           ${hasYt ? `<span class="text-[10px] bg-zinc-900 text-[#FFE600] px-2 py-0.5 font-black">YouTube連動</span>` : ""}
@@ -5756,6 +5904,7 @@
                           ${a.is_published ? "公開中" : "下書き"}
                         </span>
                         <span class="text-[11px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
+                        ${dupTitleIds.has(a.id) ? `<span class="text-[11px] bg-[#FF2E00] border border-black text-white px-2 py-0.5 font-black">類似・重複題字あり</span>` : ""}
                         ${a.external_url ? `<span class="text-[11px] bg-[#66F2FF] text-black border border-black px-2 py-0.5 font-black">${esc(a.source_service || "外部連携")}</span>` : ""}
                         ${hasYt ? `<span class="text-[11px] bg-zinc-900 text-[#FFE600] px-2 py-0.5 font-black">YouTube連動済</span>` : a.video_url ? `<span class="text-[11px] bg-zinc-800 text-white px-2 py-0.5 font-black">外部配信URL</span>` : ""}
                         ${a.is_featured ? `<span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">PICKUP</span>` : ""}
