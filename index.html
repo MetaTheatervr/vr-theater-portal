@@ -408,41 +408,94 @@
         <div id="plays-grid" class="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6"></div>
       </div>
 
-      <!-- メディア・配信アーカイブピックアップセクション -->
+      <!-- メディア（読み物記事）ピックアップセクション -->
       <div class="border-t-2 border-black pt-10 sm:pt-12 space-y-5 sm:space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // VIDEO ARCHIVES &amp; REPORTS</p>
+            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#001AFF]">CULTURE MEDIA // EDITORIAL &amp; REPORTS</p>
             <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
-              <span class="marker-cyan">LATEST MAGAZINE &amp; VIDEO</span>
+              <span class="marker-cyan">LATEST MAGAZINE // 最新記事</span>
             </h2>
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="openVideoArchiveList()" class="bg-[#FF2E00] hover:brightness-95 text-white text-xs font-black px-3.5 py-2 border-2 border-black transition">
-              VIDEO/動画
-            </button>
-            <button type="button" onclick="openMagazineArticleList()" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
-              MAGAZINE/記事 →
-            </button>
-          </div>
+          <button type="button" onclick="openMagazineArticleList()" class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 border-2 border-black transition">
+            MAGAZINE/記事 一覧へ →
+          </button>
         </div>
 
         <div id="home-articles-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
       </div>
+
+      <!-- 動画・ラジオ配信アーカイブピックアップセクション -->
+      <div class="border-t-2 border-black pt-10 sm:pt-12 space-y-5 sm:space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p class="font-display font-black text-[10px] sm:text-[11px] tracking-widest uppercase text-[#FF2E00]">STREAM &amp; RADIO // VIDEO ARCHIVES</p>
+            <h2 class="title-safe font-display font-black text-xl sm:text-2xl md:text-3xl tracking-tight text-black mt-1">
+              <span class="marker-yellow">LATEST VIDEO &amp; RADIO // 配信アーカイブ</span>
+            </h2>
+          </div>
+          <button type="button" onclick="openVideoArchiveList()" class="bg-[#FF2E00] hover:brightness-95 text-white text-xs font-black px-4 py-2 border-2 border-black transition">
+            VIDEO/動画・放送回一覧へ →
+          </button>
+        </div>
+
+        <div id="home-videos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"></div>
+      </div>
     </section>
 
-    <!-- ================= MAGAZINE（記事・Videoアーカイブ一覧）画面 ================= -->
-   <!-- ================= VIDEO（配信・ラジオアーカイブ専用）画面 ================= -->
+    <!-- ================= MAGAZINE（読み物記事専用）画面 ================= -->
+    <section id="view-magazine" class="hidden space-y-6 sm:space-y-8">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
+        <div>
+          <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL &amp; REVIEWS</p>
+          <h2 class="title-safe font-display font-black text-2xl sm:text-4xl text-black mt-1">
+            <span class="marker-cyan">MAGAZINE // 特集・レポート・記事</span>
+          </h2>
+          <p class="text-xs font-bold text-zinc-600 mt-1.5">劇団インタビュー、観劇レポート、注目トピック解説、初心者ガイドなどの読み物記事をお届けします（動画・ラジオ配信は VIDEO/動画 タブに掲載）。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button type="button" id="mag-admin-shortcut-btn" onclick="state.adminTab = 'articles'; switchView('admin');"
+            class="hidden text-xs font-black bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-3.5 py-2 transition">
+            AI下書き確認・記事管理を開く →
+          </button>
+          <button type="button" onclick="openVideoArchiveList()" class="text-xs font-black bg-[#FF2E00] hover:brightness-95 text-white border-2 border-black px-3.5 py-2 transition">
+            VIDEO/動画 へ →
+          </button>
+          <button type="button" onclick="switchView('home')" class="text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-4 py-2 transition">
+            ← PLAYS/公演 へ
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-3">
+        <input
+          id="article-search-input"
+          type="text"
+          oninput="debouncedRenderMagazine()"
+          placeholder="記事タイトル・劇団名・キーワードで検索..."
+          class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
+        />
+        <div id="article-category-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div id="magazine-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
+    </section>
+
+    <!-- ================= VIDEO（動画・ラジオ配信アーカイブ専用）画面 ================= -->
     <section id="view-video" class="hidden space-y-8 sm:space-y-10">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
         <div>
-          <p class="font-display font-black text-xs tracking-widest uppercase text-[#FF2E00]">STREAM &amp; RADIO ARCHIVE</p>
+          <p class="font-display font-black text-xs tracking-widest uppercase text-[#FF2E00]">VR THEATER STREAM &amp; RADIO ARCHIVE</p>
           <h2 class="title-safe font-display font-black text-2xl sm:text-4xl text-black mt-1">
             <span class="marker-yellow">VIDEO // 配信・ラジオアーカイブ</span>
           </h2>
-          <p class="text-xs font-bold text-zinc-600 mt-1.5">公演映像・配信動画アーカイブと、『VR演劇の今がわかるラジオ』全放送回バックナンバーを検索・視聴できます。</p>
+          <p class="text-xs font-bold text-zinc-600 mt-1.5">公演映像・配信動画アーカイブと、毎週金曜21時『VR演劇の今がわかるラジオ』全放送回バックナンバーを検索・視聴できます。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button type="button" id="vid-admin-shortcut-btn" onclick="state.adminTab = 'articles'; switchView('admin');"
+            class="hidden text-xs font-black bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-3.5 py-2 transition">
+            動画入稿・管理を開く →
+          </button>
           <a href="https://www.youtube.com/@VRCStream/live" target="_blank" rel="noopener noreferrer"
             class="text-xs font-black bg-[#FF2E00] hover:brightness-95 text-white border-2 border-black px-3.5 py-2 transition">
             VRC放送局 YouTube Live ↗
@@ -453,67 +506,80 @@
         </div>
       </div>
 
-      <!-- 検索バー（動画カード＆ラジオ放送回を横断検索） -->
-      <div class="flex flex-col sm:flex-row gap-3">
+      <div class="flex flex-col sm:flex-row gap-2.5">
         <input
           id="video-search-input"
           type="text"
-          oninput="renderVideoView()"
+          oninput="debouncedRenderVideo()"
           placeholder="動画タイトル・回番号（例: 83）・ゲスト名・劇団名・作品名で検索..."
           class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
         />
         <button type="button" onclick="refreshVisibleThumbnailsNow()"
           class="px-4 py-2.5 text-xs font-black bg-black hover:bg-[#001AFF] text-white border-2 border-black whitespace-nowrap transition">
-          サムネイル表示を最新化
+          サムネ表示を最新化
         </button>
       </div>
 
-      <!-- 1. ポータル登録済みの動画アーカイブ（VIDEO記事） -->
-      <div class="space-y-4">
-        <div class="flex items-center justify-between gap-2">
+      <!-- 1. ポータル登録済みの動画アーカイブ -->
+      <div id="video-portal-section" class="space-y-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
           <h3 class="title-safe font-display font-black text-lg sm:text-2xl text-black">
-            <span class="marker-cyan">FEATURED VIDEOS // 動画アーカイブ</span>
+            <span class="marker-cyan">VIDEO ARCHIVES // 動画アーカイブ</span>
           </h3>
+          <span id="video-portal-count" class="text-xs font-bold text-zinc-500"></span>
         </div>
         <div id="video-archive-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
       </div>
 
-      <!-- 2. 『VR演劇の今がわかるラジオ』バックナンバー一覧 -->
+      <!-- 2. 『VR演劇の今がわかるラジオ』放送回バックナンバー（全84回） -->
       <div class="border-t-2 border-black pt-8 space-y-5">
-        <div class="pop-card bg-white p-4 sm:p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="pop-card bg-white p-4 sm:p-6 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b-2 border-black pb-4">
             <div>
               <p class="font-display font-black text-[11px] uppercase tracking-wider text-[#001AFF]">WEEKLY RADIO // EVERY FRIDAY 21:00 JST</p>
-              <h3 class="title-safe text-lg sm:text-2xl font-black text-black mt-0.5">
-                <span class="marker-pink">『VR演劇の今がわかるラジオ』放送回バックナンバー</span>
+              <h3 class="title-safe text-xl sm:text-2xl font-black text-black mt-0.5">
+                <span class="marker-pink">『VR演劇の今がわかるラジオ』放送回まとめ</span>
               </h3>
+              <p class="text-xs font-medium text-zinc-700 mt-1.5 leading-relaxed">
+                MC：癒色えも（@ishiki_emo）。毎週金曜21:00よりVRC放送局（YouTube / VRChat内設置ワールド）にて生放送。第1回（2024年6月）から第83回（2026年12月）＋番外編までの全84回分を収録しています。
+              </p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <a href="https://www.youtube.com/@VRCStream/live" target="_blank" rel="noopener noreferrer"
+                class="text-xs font-black bg-[#FF2E00] hover:brightness-95 text-white border-2 border-black px-3 py-2 transition">
+                VRC放送局 ↗
+              </a>
               <a href="https://marshmallow-qa.com/1h1tzhboa6amc23" target="_blank" rel="noopener noreferrer"
-                class="text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black border-2 border-black px-3 py-1.5 transition">
+                class="text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black border-2 border-black px-3 py-2 transition">
                 お便り（マシュマロ） ↗
               </a>
               <a href="https://x.com/ishiki_emo" target="_blank" rel="noopener noreferrer"
-                class="text-xs font-black bg-white hover:bg-zinc-100 text-black border-2 border-black px-3 py-1.5 transition">
+                class="text-xs font-black bg-white hover:bg-zinc-100 text-black border-2 border-black px-3 py-2 transition">
                 MC：癒色えも X ↗
               </a>
             </div>
           </div>
-          <p class="text-xs font-medium text-zinc-700 leading-relaxed">
-            毎週金曜21:00よりVRC放送局（YouTube / VRChat内設置ワールド）にて生放送。各回をクリックするとゲスト情報・主な話題・MCや出演者の振り返りポスト・アーカイブ視聴リンクが開きます。
-          </p>
-          <div class="flex flex-wrap items-center gap-2 pt-1">
+
+          <div class="flex flex-wrap items-center gap-2">
             <div id="radio-year-chips" class="flex flex-wrap gap-1.5"></div>
-            <label class="inline-flex items-center gap-1.5 text-xs font-black text-black ml-auto cursor-pointer">
-              <input id="radio-only-playable" type="checkbox" onchange="renderVideoView()" class="accent-black w-4 h-4" />
-              <span>視聴・録音URLありのみ</span>
-            </label>
+            <div class="flex flex-wrap items-center gap-2.5 ml-auto">
+              <label class="inline-flex items-center gap-1.5 text-xs font-black text-black cursor-pointer">
+                <input id="radio-only-playable" type="checkbox" onchange="renderVideoView()" class="accent-black w-4 h-4" />
+                <span>動画・録音・関連リンクありのみ</span>
+              </label>
+              <select id="radio-sort-order" onchange="renderVideoView()" class="bg-zinc-50 border-2 border-black px-2.5 py-1.5 text-xs font-black text-black focus:outline-none">
+                <option value="new">新しい順</option>
+                <option value="old">古い順（第1回〜）</option>
+              </select>
+              <span id="radio-episodes-count" class="text-xs font-black text-zinc-600"></span>
+            </div>
           </div>
         </div>
 
         <div id="radio-episodes-list" class="space-y-3"></div>
       </div>
     </section>
+
     <!-- ================= 記事・Video詳細ページ（独立フルページ遷移） ================= -->
     <section id="view-article" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
       <div id="article-page-container"></div>
@@ -805,8 +871,14 @@
       adminEmailLogs: [],
       adminBoardPosts: [],
       adminLoading: false,
-      heroVideoPausedByUser: false
+      heroVideoPausedByUser: false,
+      radioYearFilter: "all",
+      openRadioPlayers: {},
+      thumbRefreshToken: "",
+      liveOgpCheckedIds: {}
     };
+
+    const RADIO_EPISODES = [{"no": "1", "date": "2024-06-21", "wd": "金", "title": "第1回（スペース初回）", "guest": "ぬこぽつ", "gx": "@2nc_p", "topic": "記念すべき第一回。VR演劇の魅力について掘り下げ、振り返りでは「ファントムイメージ」という言葉がこの回で生まれたと紹介された。", "arch": "https://x.com/i/spaces/1OyKAWWjjeyJb", "ann": "M1802992407447036231", "react": "いいね43 / RT28 / 引用5 / 表示11415", "pf": "Xスペース", "quotes": [{"who": "癒色えも", "text": "記念すべき第一回、無事終了いたしました。VR演劇の素敵なところについて沢山お話を聞かせていただきました。「ファントムイメージ」なんて新しい言葉も爆誕っ", "url": "ishiki_emo/status/1804138376607731773"}]}, {"no": "2", "date": "2024-06-28", "wd": "金", "title": "第2回", "guest": "こばじぃ", "topic": "リアルでもVRでも俳優として活動するこばじぃさんを招き、現役俳優ならではの視点からVR演劇を語った回。", "ann": "M1806251131351580857", "react": "いいね16 / RT10 / 引用3 / 表示6779", "pf": "Xスペース"}, {"no": "3", "date": "2024-07-05", "wd": "金", "title": "第3回「ひとり芝居の魅力とは」", "guest": "ノロメカ（「劇個みのはな」主宰）", "topic": "「劇個みのはな」主宰のノロメカさんを迎え、ひとり芝居ならではの魅力と表現を深掘り。", "arch": "https://x.com/i/spaces/1yoKMwPrPDYJQ", "ann": "M1809059628434575459", "react": "いいね19 / RT13 / 引用5 / 表示7006", "pf": "Xスペース"}, {"no": "4", "date": "2024-07-12", "wd": "金", "title": "第4回「ダンスから演劇へ」", "guest": "ともよろう（VRマクベス・マクベス役）", "gx": "@tomoyorou", "topic": "「ダンスから演劇へ」をテーマに、VRマクベスでマクベス役を務めたともよろうさんの表現に迫る。", "ann": "M1811241505333416158", "react": "いいね15 / RT7 / 引用3 / 表示5863", "pf": "Xスペース"}, {"no": "5", "date": "2024-07-19", "wd": "金", "title": "第5回「Clusterから登場」", "guest": "える（劇団四頭筋 主宰）", "topic": "clusterから劇団四頭筋主宰のえるさんが登場。「ありがとうの応酬」「MR（マッスルリアリティ）舞台エンターテイメント」など名言が飛び交った回。", "arch": "https://youtube.com/live/npq2iA1juPo?feature=share", "ann": "M1814133061488963675", "react": "いいね14 / RT12 / 引用4 / 表示5517", "pf": "YouTubeライブ（個別枠）", "quotes": [{"who": "癒色えも", "text": "「ありがとうの応酬」「MR（マッスルリアリティ）舞台エンターテイメント」などなど、名言飛び交う楽しいラジオでした。", "url": "ishiki_emo/status/1814285818682655017"}]}, {"no": "6", "date": "2024-08-16", "wd": "金", "title": "第6回", "guest": "もちはむ / おじはむ", "topic": "多彩な活動を展開するもちはむ/おじはむさんを迎えた回。放送後、MCより「回を重ねるごとにVR演劇に対する解像度が上がっている」と振り返られた。", "arch": "https://youtube.com/live/aTCh849iJCw?feature=share", "ann": "M1824279930521223531", "react": "いいね15 / RT6 / 引用3 / 表示6016", "pf": "YouTubeライブ（個別枠）"}, {"no": "7", "date": "2024-08-23", "wd": "金", "title": "第7回", "guest": "猫日和きゃりこ（CALICO／晴れときどき猫団）", "gx": "@calico_biyori", "topic": "体験型VR演劇「晴れときどき猫団」代表の猫日和きゃりこさんを迎え、「演劇にコンプレックスすらある団長が目指すイマーシブ演劇」をテーマにトーク。", "arch": "https://www.youtube.com/live/l2l5kyOj3yw", "ann": "M1826182461656830459", "react": "いいね23 / RT9 / 引用7 / 表示10947", "pf": "YouTubeライブ（個別枠）", "quotes": [{"who": "猫日和きゃりこ", "text": "出演させていただきました！コメント欄にも団員がお騒がせいたしました！演劇にコンプレックスすらある団長が目指す演劇？！アーカイブもぜひ！", "url": "calico_biyori/status/1827018310434898037"}]}, {"no": "8", "date": "2024-08-30", "wd": "金", "title": "第8回", "guest": "maropi工房（maropi、せたあさみ）", "gx": "@maropi_kunka / @setasami073 / @maropi_kobo", "topic": "新作公演目前のVR劇団maropi工房より、maropiさんと急遽同行したせたあさみさんが出演。", "arch": "https://youtube.com/live/PpqacEr7i4A?feature=share", "ann": "M1828628572195459184", "react": "いいね15 / RT9 / 引用5 / 表示6888", "pf": "YouTubeライブ（個別枠）"}, {"no": "9", "date": "2024-09-13", "wd": "金", "title": "第9回", "guest": "めどう（VRアクター／『明後日は終末』）", "topic": "『明後日は終末』が話題のVRアクター・めどうさんを迎え、VR演劇にかける情熱と課題を仲間と解決するバイタリティを深掘り。翌週からのVRC放送局移行も案内された。", "arch": "https://youtube.com/live/TyZHHNEbYQU?feature=share", "ann": "M1833700151086706855", "react": "いいね26 / RT11 / 引用4 / 表示6650", "pf": "YouTubeライブ（個別枠）", "quotes": [{"who": "癒色えも", "text": "めどうさんの、VR演劇にかける情熱と課題に対し仲間と力を合わせて解決するバイタリティ、こだわりをたくさんお伺いいたしました。来週はなんと、VRC放送局からの生放送になります", "url": "ishiki_emo/status/1834591460127338717"}]}, {"no": "10", "date": "2024-09-20", "wd": "金", "title": "第10回（VRC放送局進出 第1回）", "guest": "ともよろう", "gx": "@tomoyorou", "topic": "VRC放送局への移行後初回（VRChat内からも視聴可能に）。アンテナ感度の広さ・好奇心の強さ・毎日のストレッチ習慣など、ともよろうさんの活動源泉に迫る。", "arch": "https://www.youtube.com/live/b--tLUWojOQ?si=tjc9hc53zjRdtVXI", "ann": "M1836959299270234524", "react": "いいね15 / RT6 / 引用3 / 表示5373", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第10回「VR演劇の今がわかるラジオ」VRC放送局進出 第一回でした。アンテナ感度が広く、好奇心が強く、毎日のストレッチが力となっているともよろうさんから沢山のお話を伺いました", "url": "ishiki_emo/status/1837120424255312031"}]}, {"no": "11", "date": "2024-09-27", "wd": "金", "title": "第11回", "guest": "八柳木のない（VR劇団moment）", "topic": "八柳木のないさんのVR演劇との出会いや今後の展望、VR劇団momentの新作について。", "ann": "M1839119066528891343", "react": "いいね18 / RT8 / 引用4 / 表示7464", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第11回終了いたしました。八柳木のないさんのVR演劇との出会いやこれから、そして劇団momentの新作についてお伺いいたしました", "url": "ishiki_emo/status/1839652549554553073"}]}, {"no": "12", "date": "2024-10-11", "wd": "金", "title": "第12回", "guest": "yamagoo", "topic": "物語をダンスで表現するyamagooさんを迎え、最先端の身体・空間表現への挑戦について聞いた回。", "ann": "M1844301858455666778", "react": "いいね13 / RT7 / 引用4 / 表示7348", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第12回でした。物語をダンスで表現されるyamagooさん。今後も最先端でいろんな表現に挑戦していきたいとのこと、楽しみです", "url": "ishiki_emo/status/1844736900164431924"}]}, {"no": "13", "date": "2024-10-25", "wd": "金", "title": "第13回", "guest": "naclar（VR劇団moment）", "topic": "VR演劇を始めるまでの経緯や今後挑戦したいことに加え、『Robotics Summer』で演じた役のアバターや動きも実演披露された。", "ann": "M1849277322144477407", "react": "いいね18 / RT12 / 引用5 / 表示8291", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第13回目はなっくらーさんをお迎えしてお話うかがいました。VR演劇を始められるまでの経緯やこれからやってみたいことのお話に加え、「Robotics Summer」で演じられた役のアバターや動きまで見せていただきました", "url": "ishiki_emo/status/1849797110280901027"}]}, {"no": "14", "date": "2024-11-01", "wd": "金", "title": "第14回", "guest": "ふわら・ゆら", "topic": "ふわら・ゆらさんをゲストに迎えた回。ウシヲポートをはじめとしたVRChat内設置ワールドおよびYouTubeでの視聴が案内された。", "ann": "M1851821408600334735", "react": "いいね21 / RT14 / 引用3 / 表示8358", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "15", "date": "2024-11-15", "wd": "金", "title": "第15回", "guest": "青春コネクト（2名）", "topic": "青春コネクトのお二人をゲストに迎えた回。", "ann": "M1856893284913938926", "react": "いいね13 / RT6 / 引用2 / 表示2096", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "16", "date": "2024-11-22", "wd": "金", "title": "第16回", "guest": "VR演劇ハムレット 出演者3名", "topic": "VR演劇ハムレットに出演する3名を迎え、演劇トークに加えて舞台衣装も披露された回。", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第16回終了いたしました。VR演劇ハムレットに出演されます3名のみなさまにお話伺ってまいりました。演劇のお話はもちろん、お衣装も披露してくださいました。", "url": "ishiki_emo/status/1859949933929123879"}]}, {"no": "17", "date": "2024-11-29", "wd": "金", "title": "第17回", "guest": "沈黙静寂（原作/脚本）、改札口西口（演者）／『言葉売りの少女』", "gx": "@be_quiet_w0n", "topic": "A-Literary Works.のVR演劇『言葉売りの少女』公演中日の出演。原作/脚本の沈黙静寂さんと演者の改札口西口さんが制作背景を語った。", "ann": "M1862058857482056083", "react": "いいね14 / RT9 / 引用4 / 表示7028", "pf": "VRC放送局（YouTube / VRChat内）", "relNote": "https://note.com/aliteray_works/n/n11a30427db57"}, {"no": "18", "date": "2024-12-06", "wd": "金", "title": "第18回", "guest": "百貨戦隊DMレンジャー（「金曜日はぶいちゃ!」コラボ）", "topic": "「金曜日はぶいちゃ!」とのコラボ企画として、百貨戦隊DMレンジャーの皆さんを招いた回。", "ann": "M1864504976300757104", "react": "いいね12 / RT5 / 引用3 / 表示9928", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "19", "date": "2025-01-10", "wd": "金", "title": "第19回", "guest": "執事けけ（劇団テアドルチェ／cluster）", "topic": "clusterで活動中の劇団テアドルチェより、執事けけさんを迎えた2025年最初の放送回。", "ann": "M1877188546055864771", "react": "いいね31 / RT12 / 引用3 / 表示5641", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "20", "date": "2025-01-17", "wd": "金", "title": "第20回", "guest": "ききょうぱんだ（#ネコシンデレラ 開幕直前）", "topic": "#ネコシンデレラ 開幕直前のききょうぱんださんを迎えた回。", "ann": "M1879725269591736439", "react": "いいね25 / RT14 / 引用4 / 表示8214", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "21", "date": "2025-01-24", "wd": "金", "title": "第21回", "guest": "劇団セイオワ", "topic": "劇団セイオワのみなさんを迎えた回。", "ann": "M1882261983052882291", "react": "いいね29 / RT20 / 引用5 / 表示12272", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "22", "date": "2025-02-14", "wd": "金", "title": "第22回", "guest": "まとまよ（2名）", "topic": "まとまよのお二人を迎えた回。", "ann": "M1889962729295032761", "react": "いいね19 / RT4 / 引用6 / 表示11716", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "23", "date": "2025-02-21", "wd": "金", "title": "第23回", "guest": "嘩劇エト、七宮ソウ（ミュージカルショー The phantom of tha opera）", "topic": "開幕迫るミュージカルショーより、嘩劇エトさんと七宮ソウさんを迎えた回。", "ann": "M1892509621484499017", "react": "いいね25 / RT11 / 引用4 / 表示25819", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "24", "date": "2025-03-07", "wd": "金", "title": "第24回", "guest": "VRCお笑い道場", "topic": "VRCお笑い道場の皆さんを迎えた回。", "ann": "M1897482269578944850", "react": "いいね18 / RT7 / 引用2 / 表示6813", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "25", "date": "2025-03-14", "wd": "金", "title": "第25回", "guest": "斜田章大（廃墟文藝部）", "topic": "廃墟文藝部の斜田章大さんを迎えた回。", "ann": "M1900018980850458951", "react": "いいね27 / RT16 / 引用5 / 表示13289", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "26", "date": "2025-03-21", "wd": "金", "title": "第26回", "guest": "SuzuQui、なほろ（maropi工房）", "topic": "maropi工房よりSuzuQuiさん、なほろさんを迎えた回。", "ann": "M1902555708303822920", "react": "いいね15 / RT5 / 引用5 / 表示6509", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "27", "date": "2025-03-28", "wd": "金", "title": "第27回", "guest": "ききょうぱんだ、ゆめ心中（ぱんだ歌劇団『美女と野獣』）", "topic": "ぱんだ歌劇団『美女と野獣』本番前夜。観客もみんなで薔薇になれる参加演出や歌の見どころが紹介された。", "ann": "M1905092411740536893", "react": "いいね31 / RT10 / 引用7 / 表示9264", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "ききょうぱんださん、ゆめ心中さん、貴重なお話ありがとうございました。ぱんだ歌劇団さんの「美女と野獣」公演は明日21時から。お客さんもみんなで薔薇になれたり、素敵な歌や演出もご用意されているとのこと", "url": "ishiki_emo/status/1905605820202775005"}]}, {"no": "28", "date": "2025-04-25", "wd": "金", "title": "第28回", "guest": "Miyabi（JaMstudio）", "topic": "JaMstudioよりMiyabiさんを迎えた回。", "ann": "M1915239278931779736", "react": "いいね32 / RT16 / 引用6 / 表示8151", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "29", "date": "2025-05-16", "wd": "金", "title": "第29回", "guest": "VR劇団ユアクト", "gx": "@yuactvr", "topic": "劇王Virtualにかけた思いやチームワークを深掘り。MCとして劇王を見届けた感想も伝えられた。", "ann": "M1922806681412456713", "react": "いいね24 / RT10 / 引用6 / 表示7959", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR劇団ユアクトさんの、今回劇王Virtualにかけた思い、みなさまのチームワーク、様々なお話伺いました", "url": "ishiki_emo/status/1923365774552392153"}, {"who": "VR劇団ユアクト", "text": "出演させていただきありがとうございました。癒色えもさんより劇王でMCとしてご覧いただいていた感想などもいただき大変嬉しかったです。配信でコメントをいただいた方々にも本当に感謝です", "url": "yuactvr/status/1923404140731904397"}]}, {"no": "30", "date": "2025-05-23", "wd": "金", "title": "第30回", "guest": "VRラップミュージカル『三文オペラ』のみなさん（にゃこ、せびる ほか）", "topic": "熱量の高いVRラップミュージカルの試みを紹介。終盤にはリクエストに応えてにゃこさんとせびるさんが「ラップで告知」を披露。", "ann": "M1925386132155769084", "react": "いいね15 / RT9 / 引用3 / 表示9469", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "とても熱量高い試みについて、お話お伺いできました。そして終盤には私からの無茶ぶりで「ラップで告知」をにゃこさんとせびるさんに披露いただきました", "url": "ishiki_emo/status/1925899075871748565"}]}, {"no": "31", "date": "2025-06-13", "wd": "金", "title": "第31回", "guest": "劇団テアドルチェ", "topic": "6/22公演『ラプンツェルと3人の姫』に向けて、役作りや公演期間で役が代わる大変さ・経験値などを語った回。", "ann": "M1933003512822313455", "react": "いいね20 / RT9 / 引用3 / 表示5194", "pf": "VRC放送局（YouTube / VRChat内）", "relNote": "https://note.com/ishiki_emo/n/n93be0362a08e", "quotes": [{"who": "癒色えも", "text": "劇団テアドルチェのみなさまにお話うかがいました。いよいよ来週末22日に迫った公演「ラプンツェルと3人の姫」。役について、公演期間で役が代わる大変さや経験値について、などなどお話いただきました", "url": "ishiki_emo/status/1933510203108176063"}]}, {"no": "32", "date": "2025-06-20", "wd": "金", "title": "第32回", "guest": "瑠璃茉莉 / Ruly（古今亭佑輔）", "topic": "落語家の瑠璃茉莉 / Ruly（古今亭佑輔）さんを迎え、VRChatでの落語文化、リアルとVRでの違い・感触・課題、演出やアバターのこだわりを深掘り。", "ann": "M1935532994535841949", "react": "いいね20 / RT13 / 引用2 / 表示7670", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "落語家の瑠璃茉莉/Ruly（古今亭佑輔）さんをお迎えしてVRChatでの落語文化についてお話お伺いいたしました。リアルとVRでの落語の違い・感触・課題感、演出やアバターのこだわり、ワールド巡りで回られている和ホラーワールドなどなど", "url": "ishiki_emo/status/1936046878019535348"}]}, {"no": "33", "date": "2025-07-11", "wd": "金", "title": "第33回", "guest": "Lu-nyan、むせんぢる／『Wing Run』", "topic": "「舞台は総合芸術」をテーマに翌日開幕の『Wing Run』の取り組み、ダンサー視点で体験した演劇表現について。", "ann": "M1943505538303824144", "react": "いいね19 / RT12 / 引用7 / 表示10445", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "舞台は総合芸術！その中でも多くの取り組みが重なりありかけ合わさった舞台「Wing Run」よりLu-nyanさんとむぜんぢるさんをお迎えし、ダンサー視点で体験した演劇、その中での表現など", "url": "ishiki_emo/status/1943662675319517546"}]}, {"no": "番外", "date": "2025-07-25", "wd": "金", "title": "番外：2023年上演『VR演劇 真夏の夜の夢』放送", "guest": "作品アーカイブ特別放送", "topic": "2023年上演の『VR演劇 真夏の夜の夢』を放送した特別回。", "ann": "M1948707449344852341", "react": "いいね6 / RT0 / 引用1 / 表示1142", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "34", "date": "2025-08-02", "wd": "土", "title": "第34回", "guest": "ミコミコト（オートレースVR演劇『ビヨンド・ザ・ブルー』）", "topic": "オートレースVR演劇『ビヨンド・ザ・ブルー』よりミコミコトさんを迎えた回。", "ann": "M1951115683292463396", "react": "いいね10 / RT2 / 引用4 / 表示6945", "pf": "VRC放送局（YouTube / VRChat内）"}, {"no": "35", "date": "2025-08-08", "wd": "金", "title": "第35回", "guest": "鈴木あいれ（オートレースVR演劇『ビヨンド・ザ・ブルー』演出）", "topic": "前週に続く『ビヨンド・ザ・ブルー』連続特集。演出のこだわり、演劇への姿勢、出演者への思い入れを語った。", "ann": "M1953290006937911669", "react": "いいね14 / RT5 / 引用3 / 表示4874", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "あいれさんのこだわりや演劇に対する姿勢、今回の選手みなさまへの思い入れ、演出のこだわりなどなど、語っていただきました", "url": "ishiki_emo/status/1953805311447277739"}]}, {"no": "36", "date": "2025-08-22", "wd": "金", "title": "第36回", "guest": "ガスブロ、蒼樹リト、己調／『深海×（シンカイカケル）』演出", "topic": "VR演劇オムニバス公演『深海×』の演出3名が登場。作品・苦労・稽古・こだわりが三者三様に語られた回。", "ann": "M1958363434233298948", "react": "いいね24 / RT14 / 引用9 / 表示10408", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR演劇オムニバス公演『深海×』より演出の3名をお迎えいたしました。作品も苦労も稽古もこだわりも「三者三様」という言葉がぴったりな、たいへんエモいお話がうかがえました", "url": "ishiki_emo/status/1958902693508059621"}]}, {"no": "37", "date": "2025-08-29", "wd": "金", "title": "第37回", "guest": "まとまよ（2名）、yamagoo（演出）／『VRミュージカルwish ～Generalprobe～』", "topic": "ロングラン中の『VRミュージカルwish ～Generalprobe～』の裏話や作品のこだわり・思いを聞いた回。", "ann": "M1960900160113844727", "react": "いいね17 / RT7 / 引用6 / 表示9105", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "まとまよのお二人と演出のyamagooさんをお迎えして、みなさまの、今回の舞台のちょっとした裏話や作品のこだわり、思いなどお話いただきました", "url": "ishiki_emo/status/1961418986870239492"}]}, {"no": "38", "date": "2025-09-05", "wd": "金", "title": "第38回", "guest": "maropi、執事けけ／maropi工房『間取りズム』", "gx": "@maropi_kunka", "topic": "開幕直前の『間取りズム』より、「コメディ全振り」の作風やPRワールド「maropi不動産」についてトーク。", "ann": "M1963436870672814513", "react": "いいね12 / RT6 / 引用4 / 表示4754", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "来週開幕の「間取りズム」からmaropiさんと執事けけさんをお迎えしてお話うかがいました。「コメディ全振り」「PRワールドのmaropi不動産」についてのお話から、お二人の「間取りズム」までもお話いただきました", "url": "ishiki_emo/status/1963952208661418471"}]}, {"no": "39", "date": "2025-09-12", "wd": "金", "title": "第39回", "guest": "Nobart、七彩式部（劇団コネクトクルー）", "topic": "アート×演劇×バイタリティをテーマに劇団コネクトクルーの活動とフリンジ公演予定を紹介。", "ann": "M1965973582116266415", "react": "いいね13 / RT8 / 引用7 / 表示9033", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "劇団コネクトクルーさんよりNobartさん、七彩式部さんをお迎えしてお送りいたしました。アート×演劇×バイタリティのパワーを感じました。", "url": "ishiki_emo/status/1966487385811919086"}]}, {"no": "40", "date": "2025-09-19", "wd": "金", "title": "第40回", "guest": "板付いたつき（座長）、ふりる（副座長）／VR劇団 纏愚連-TenGuRen-", "topic": "旗揚げ公演を翌週に控えた纏愚連より、リアル演劇経験も持つ正副座長コンビが楽しく深い演劇論を展開。", "ann": "M1968510290258989433", "react": "いいね15 / RT9 / 引用4 / 表示8826", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR劇団 纏愚連 -TenGuRen-さんより座長の板付 いたつきさんと、副座長のふりるさんをお迎えしてお話うかがいました。リアルでも演劇経験のあるお二人のお話は、楽しいものから深いものまで", "url": "ishiki_emo/status/1969024813273407557"}]}, {"no": "41", "date": "2025-09-26", "wd": "金", "title": "第41回", "guest": "あるま、いいなおちか、冷凍みかん／キカイな妹がいる『確率』プロジェクト", "gx": "@cold_mikan0508", "topic": "10/3・10/4公演に向けた多くのこだわりと、和気あいあいとした座組の雰囲気を紹介。", "ann": "M1971137606047105170", "react": "いいね19 / RT8 / 引用4 / 表示6284", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第41回目は『キカイ妹おはよぅ』プロジェクトのみなさまをお迎えいたしました。次回公演は10月3日、4日。とても多くのこだわりや、みなさまの和気あいあいとした雰囲気が素敵でした", "url": "ishiki_emo/status/1971563037242118176"}]}, {"no": "42", "date": "2025-10-03", "wd": "金", "title": "第42回", "guest": "マキナ・クローバー、Nipper（VRChat即興劇練習会）", "topic": "VRChat即興劇練習会の取り組みを紹介し、番組内でMC自身も即興劇に実戦チャレンジした回。", "ann": "M1973583727864291511", "react": "いいね9 / RT4 / 引用5 / 表示6838", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VRChat即興劇練習会さんより、マキナ・クローバーさんとNipperさんをお迎えしてお話うかがいました。なんと実際に私も即興劇に挑戦することにっ。とっても楽しかったです。", "url": "ishiki_emo/status/1974102696014872964"}]}, {"no": "43", "date": "2025-10-10", "wd": "金", "title": "第43回", "guest": "七宮ソウ、ちくわこ（VRのエンクラ）", "topic": "「青春」を味わえると話題の公演『銀幕の天使』（全4回公演）の見どころを紹介。", "ann": "M1976120437550743812", "react": "いいね15 / RT10 / 引用4 / 表示8617", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VRのエンクラさんより七宮ソウさん、ちくわこさんをお迎えしてお話伺ってまいりました。「青春」を味わえると噂の公演「銀幕の天使」は全4回公演予定とのこと", "url": "ishiki_emo/status/1976635292703707632"}]}, {"no": "44", "date": "2025-10-17", "wd": "金", "title": "第44回", "guest": "蒼樹リト（VRインプロユニット インフィニティ）", "topic": "インプロ（即興劇）の魅力と、VR空間ならではの仕掛けについてたっぷり語られた回。", "ann": "M1978657155390837000", "react": "いいね7 / RT2 / 引用6 / 表示6074", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VRインプロ（即興劇）ユニット インフィニティさんより蒼樹リトさんをお迎えしてお話うかがいました。インプロの魅力、たっぷり語って頂きました。VRならではの仕掛けもあり、これは本当に楽しみです", "url": "ishiki_emo/status/1979175203826733257"}]}, {"no": "45", "date": "2025-10-24", "wd": "金", "title": "第45回", "guest": "唐 辛子、冷凍みかん（VR演劇【キリ】）", "topic": "リアルとは、虚構とは、そのオモテウラ。VRと演劇・観劇をめぐる哲学的で深い対話。", "ann": "M1981193864082768382", "react": "いいね6 / RT2 / 引用4 / 表示4744", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR演劇【キリ】より、唐 辛子（から つらこ）さんと冷凍みかんさんにお話うかがいました。リアルとは、虚構とは、そのオモテウラ。VRと演劇、そして観劇の哲学的とも言える深いお話を聞くことができました…！", "url": "ishiki_emo/status/1981708947909460128"}]}, {"no": "46", "date": "2025-11-14", "wd": "金", "title": "第46回（演劇祭 前々夜祭／告知争奪！GIGAS決戦）", "guest": "VRのエンクラ、VR劇団ユアクト、呪われ海賊チーム、インフィニティ、纏愚連、Dramapiaアクターズスクール 各代表者", "topic": "演劇祭の前々夜祭特別回。各出演団体の代表者が告知権をかけて「GIGAS」で激突した人気回。", "ann": "M1988804021084451253", "react": "いいね46 / RT27 / 引用16 / 表示25559", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "各出演団体の代表のみなさまで告知権を争っていただきました。熱い戦いでございました。", "url": "ishiki_emo/status/1989320598947025301"}]}, {"no": "47", "date": "2025-12-05", "wd": "金", "title": "第47回", "guest": "バーチャルバンド「ばけNeko」（2名）", "topic": "二人の仲の良さや信頼関係、12/7 Dramapiaでのワンマンライブについて。", "ann": "M1996414160314470740", "react": "いいね16 / RT7 / 引用3 / 表示8227", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "バーチャルバンド「ばけNeko」のお二人にお話うかがいました。お二人の仲の良さ、信頼関係がとっても伝わってまいりました。明後日のワンマンライブ、みなさま是非ご参加を", "url": "ishiki_emo/status/1996928037120889151"}]}, {"no": "48", "date": "2025-12-12", "wd": "金", "title": "第48回", "guest": "演劇団FREEDOM（2名）", "topic": "リアル演劇を初めて見た衝撃からVR劇団を立ち上げ、わずか4ヶ月で初公演（12/14）を実現した行動力に迫る。", "ann": "M1998950884244332585", "react": "いいね10 / RT7 / 引用2 / 表示3655", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "明後日に初公演を控えている演劇団FREEDOMさんのお二人をお迎えして、お話伺いました。リアル演劇を初めてみた衝撃からそのままVR劇団を作られてわずか4ヶ月で初公演！そんなまさに「フリーダム」なお二人", "url": "ishiki_emo/status/1999466927203533277"}]}, {"no": "49", "date": "2026-01-09", "wd": "金", "title": "第49回（2026年最初の放送）", "guest": "やまとしょうへい、電気（きけや）", "topic": "2026年最初の放送。「声」を活かした活動「きけや」の舞台と、VRで声を届ける表現について。", "ann": "M2008735349736976702", "react": "いいね8 / RT5 / 引用3 / 表示5515", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "今年最初のラジオでした。やまとしょうへいさん×電気さんによる「声」を活かした活動「きけや」さんについて、今回の舞台も含めお話お伺いいたしました。", "url": "ishiki_emo/status/2009615694720303325"}]}, {"no": "50", "date": "2026-01-16", "wd": "金", "title": "第50回（『鹿』同時視聴／劇王Virtual説明）", "guest": "警戒ブロオドキャストCHERRY（警戒ちゃん）", "gx": "@Keikai_Gumin", "topic": "番組50回記念。劇王Virtual初代優勝作品『鹿』を同時視聴し、新年度の劇王Virtual概要も案内（同時視聴企画のため動画アーカイブなし・出演者レポートnoteあり）。", "ann": "M2011634454935335083", "react": "いいね25 / RT12 / 引用3 / 表示8089", "pf": "VRC放送局（同時視聴特番）", "relNote": "https://note.com/keikai_gumin/n/n0cb16ab46d7f"}, {"no": "51", "date": "2026-01-23", "wd": "金", "title": "第51回", "guest": "めどう、せたあさみ／『ましろ小劇場 脚本のつどい』", "gx": "@setasami073", "topic": "『ましろ小劇場 脚本のつどい』主催のめどうさんとせたあさみさんを迎え、イベントワールドに集まった脚本の多彩さを紹介。", "ann": "M2014171164646772825", "react": "いいね18 / RT9 / 引用2 / 表示5503", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "『ましろ小劇場 脚本のつどい』主催のめどうさんと、せたあさみさんをお迎えして、たくさんお話お伺いいたしました。実際のイベントワールドで、脚本の数に驚いたり", "url": "ishiki_emo/status/2014684840373977098"}]}, {"no": "52", "date": "2026-02-27", "wd": "金", "title": "第52回", "guest": "雅にゃこ、ユミル・トレーシー（雅縁寝子座）", "topic": "好きを全力で叫ぶ雅にゃこさん、大学生役がリアルすぎると話題のユミル・トレーシーさんを迎え、3/7・3/8本番公演に向けてトーク。", "ann": "M2026854746448126075", "react": "いいね24 / RT12 / 引用3 / 表示7398", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "雅縁寝子座より、好きを全力で叫ぶ雅にゃこさん、大学生役がリアルすぎると話題のユミル・トレーシーさんをお迎えして、お話伺いました。座組の雰囲気がとっても素敵。本番公演は3月7日・8日", "url": "ishiki_emo/status/2027369209316217150"}]}, {"no": "53", "date": "2026-03-06", "wd": "金", "title": "第53回", "guest": "己調（みつき）、syake_plot／『ライラト・アル＝カマル』", "topic": "舞台『ライラト・アル＝カマル』の稽古やこだわり、VR空間ならではの殺陣の苦労について深掘り。", "ann": "M2029391456570376248", "react": "いいね15 / RT12 / 引用2 / 表示3127", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "「ライラト・アル＝カマル」より己調（みつき）さんと、syake_plotさんをお迎えして今回の舞台や稽古、苦労、メロ…などなどについてお話お伺いいたしました。や～…VRでの殺陣には本当に苦労があるんですね…！", "url": "ishiki_emo/status/2029910796386586987"}]}, {"no": "54", "date": "2026-03-13", "wd": "金", "title": "第54回", "guest": "板付いたつき、よつば。（VR劇団 纏愚連-TenGuRen-）", "topic": "中国古典を和風ファンタジーコメディーにリビルドした『三宝刀奇譚』公演に向けたトーク。", "ann": "M2031928170010591411", "react": "いいね11 / RT6 / 引用5 / 表示6461", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR劇団 纏愚連-TenGuRen-さんより板付いたつきさんと、よつば。さんをお迎えしました。中国古典が和風ファンタジーコメディーにリビルドされた「三宝刀奇譚」いよいよ再来週末！必見です", "url": "ishiki_emo/status/2032474050640089224"}]}, {"no": "55", "date": "2026-03-27", "wd": "金", "title": "第55回", "guest": "はぎりんぬ、流歌／『S高原から』", "topic": "VRの舞台は今回が初めてというお二人を迎え、翌週木曜の本番に向けた稽古の様子を聞いた回。", "ann": "M2037001599856394344", "react": "いいね14 / RT10 / 引用7 / 表示6000", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第55回でした。「S高原から」よりはぎりんぬさんと流歌さんをお迎えして、お話伺いました。VRの舞台は今回が始めてというお二人。来週の木曜には本番！", "url": "ishiki_emo/status/2037515192058433586"}]}, {"no": "56", "date": "2026-04-03", "wd": "金", "title": "第56回", "guest": "Nobart、恋々／『OKEANOS DESCENT -光を失わないために-』", "topic": "飛空船に乗って異世界を冒険するVRアトラクション×演劇『OKEANOS DESCENT』の唯一無二の体験を紹介。", "ann": "M2039538320456241275", "react": "いいね24 / RT12 / 引用5 / 表示10985", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "Nobartさん、恋々さんをお迎えしてお話伺ってまいりました。飛空船に乗って異世界を冒険するVRアトラクション×演劇。唯一無二の体験", "url": "ishiki_emo/status/2040056293067755662"}]}, {"no": "57", "date": "2026-04-10", "wd": "金", "title": "第57回（第2回劇王Virtual 組合抽選会 生中継）", "guest": "第2回劇王Virtual 出場9団体（組合抽選会 生中継）", "topic": "第2回劇王Virtualの組み合わせ抽選会を生中継。個性豊かな9団体が3つのブロックに分かれる瞬間を配信。", "ann": "M2042444965473906854", "react": "いいね25 / RT22 / 引用6 / 表示5135", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第2回！劇王Virtual 組合せ抽選会の生中継でした。個性豊かな9団体が3つのブロックに分かれて戦うことになります。どの団体さんもやるきに満ち溢れていらっしゃいました", "url": "ishiki_emo/status/2042594261850558642"}]}, {"no": "58", "date": "2026-04-24", "wd": "金", "title": "第58回", "guest": "七宮ソウ、もちいーたー、とーる、maropi（遠隔）／『鹿 The VR MUSICAL』", "gx": "@maropi_kunka", "topic": "初代劇王優勝作のミュージカル化『鹿 The VR MUSICAL』より、オーディションや稽古、リアルの鹿との意外な繋がりなどをトーク。", "ann": "M2047148458436345923", "react": "いいね22 / RT16 / 引用5 / 表示6520", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "七宮ソウさん、もちいーたーさん、とーるさん、そして遠隔地よりmaropiさんに出演頂きました。オーディションや稽古のお話、リアルの鹿との以外な繋がり等など、とても楽しいお話を伺えました", "url": "ishiki_emo/status/2047662957086245367"}]}, {"no": "59", "date": "2026-05-01", "wd": "金", "title": "第59回", "guest": "ちくわこ、U-kki（VR演劇研究会／『マリオネット法廷』）", "topic": "5/21公演『マリオネット法廷』に向けて、熱量高いトークとYouTubeコメント欄との掛け合いが盛り上がった回。", "ann": "M2049685180042907783", "react": "いいね21 / RT8 / 引用6 / 表示7989", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR演劇研究会より、ちくわこさんとU-kkiさんをお迎えして5/21から公演の「マリオネット法廷」について、お話伺いました。とっても熱量高いお二人の「大先生」のお話と、Youtubeコメントの掛け合いも楽しかったですね", "url": "ishiki_emo/status/2050209184982122966"}]}, {"no": "60", "date": "2026-05-08", "wd": "金", "title": "第60回（第2回劇王Virtual 政権放送）", "guest": "第2回劇王Virtual 出場団体による政権放送", "topic": "翌日開催の第2回劇王Virtualに向けた出場団体アピール特番。観客投票で勝敗が決まる大会の見どころを紹介。", "ann": "M2052229435823391052", "react": "いいね30 / RT20 / 引用11 / 表示12360", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "いよいよ明日に迫った、第2回劇王Virtual 出場団体による政権放送が行われました。劇王Virtualは、観客のみなさまの投票で勝敗が決まります。みなさま、ぜひ、清き一票を", "url": "ishiki_emo/status/2052733051252420685"}]}, {"no": "61", "date": "2026-05-15", "wd": "金", "title": "第61回", "guest": "れみ～！（Method ZERO 主宰・講師）", "topic": "本格演技ワークショップ『Method ZERO「あなたの人生は、最高の台本だ。」』。俳優歴15年・VRChat歴2ヶ月で飛び込んだ経緯を紹介。", "ann": "M2054758607716294832", "react": "いいね9 / RT2 / 引用1 / 表示2814", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "主宰・講師のれみ～！さんをお迎えしてお話伺ってまいりました。俳優歴15年、VRChat歴ニか月、VR演劇に触れたのがなんと2週間前だそう", "url": "ishiki_emo/status/2055273202713338092"}]}, {"no": "62", "date": "2026-05-22", "wd": "金", "title": "第62回", "guest": "プランドヴィー（第2回劇王Virtual 優勝団体）", "topic": "第2回劇王Virtual優勝団体・プランドヴィーを迎え、皆が支え合い良い循環が巡るチームワークの秘訣を聞いた回。", "ann": "M2057295323077500952", "react": "いいね28 / RT16 / 引用8 / 表示10415", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第2回劇王Virtual優勝団体、プランドヴィーのみなさまをお迎えしてお話伺いました。本当に素敵なチームで…皆が皆を支え合い、良い循環が巡る、大変エモいみなさまでした", "url": "ishiki_emo/status/2057811703442874489"}]}, {"no": "63", "date": "2026-05-29", "wd": "金", "title": "第63回", "guest": "ミーアはニャーとなく。（第2回劇王Virtual決勝進出／メンバー4名）", "topic": "メンバー4名全員がDramapiaアクターズスクール3期生。劇王や稽古の思い出、メンバー同士の絆を語った回。", "ann": "M2059832038350532708", "react": "いいね23 / RT13 / 引用6 / 表示5105", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "ミーアはニャーとなく。のメンバー4名をお迎えしてお話お伺いいたしました。なんと全員がDramapiaアクターズスクール3期生！Virtual劇王や稽古の思い出など、熱くエモいお話を沢山聞けました", "url": "ishiki_emo/status/2060379081901011040"}]}, {"no": "64", "date": "2026-06-05", "wd": "金", "title": "第64回", "guest": "ねるクリエイト（第2回劇王Virtual決勝進出）", "topic": "第2回劇王Virtual決勝進出「ねるクリエイト」を迎え、「奇跡の座組」と呼ばれた相互リスペクトと関係性を深掘り。", "ann": "M2062368746115678714", "react": "いいね12 / RT9 / 引用5 / 表示6022", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "第2回 劇王Virtual 決勝進出された「ねるクリエイト」のみなさまをお迎えして、お話お伺いしました。奇跡の座組、相互に好循環できる関係性、お互いのリスペクトなどなど…本当に素敵なお話を沢山", "url": "ishiki_emo/status/2062886419480375711"}]}, {"no": "65", "date": "2026-06-12", "wd": "金", "title": "第65回", "guest": "ヒユキ、ラタキア／一人芝居『破壊検査』", "topic": "一人芝居『破壊検査』から役者のヒユキさんと演出のラタキアさんを迎え、VRでの一人芝居づくりを深く語り合った回。", "ann": "M2064905499343229150", "react": "いいね13 / RT7 / 引用3 / 表示4139", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "一人芝居「破壊検査」から、役者のヒユキさんと演出のラタキアさんをお迎えしてお話伺いました。とっっっても深イイお話、何度も頷きながら聞かせて頂きました", "url": "ishiki_emo/status/2065418952252252490"}]}, {"no": "66", "date": "2026-06-26", "wd": "金", "title": "第66回", "guest": "七彩式部、壹-ichi-、てんま（劇団コネクトクルー）", "topic": "Vketの展示スペースでの公演というユニークな試みと抽選応募について紹介。", "ann": "M2069978901091385850", "react": "いいね14 / RT6 / 引用4 / 表示6207", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "劇団コネクトクルーより七彩式部さん、壹-ichi-さん、てんまさんにお越し頂きました。Vketの展示スペースでの講演という、とてもユニークな試み。抽選応募は明後日からとのこと", "url": "ishiki_emo/status/2070493813718786068"}]}, {"no": "67", "date": "2026-07-03", "wd": "金", "title": "第67回", "guest": "沈黙静寂（VRC路上演劇部／A-Literary Works.）", "gx": "@be_quiet_w0n", "topic": "リアルな「路上感」とVRでの「路上感」。Publicの新宿ライブストリートで上演して分かった発見を共有。", "ann": "M2072515616733266008", "react": "いいね9 / RT6 / 引用2 / 表示6069", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "沈黙静寂さんをお迎えしてお話うかがってまいりました。リアルな「路上感」と、VRでの「路上感」。それがパブリックの新宿ライブストリートで行われたこと。非常に興味深い視点が満載でした。これは流行る…！", "url": "ishiki_emo/status/2073030066859294780"}]}, {"no": "68", "date": "2026-07-17", "wd": "金", "title": "第68回", "guest": "ジュリアス／『なんてったって探偵譚』", "topic": "翌日・翌々日に上演される『なんてったって探偵譚』の見どころを紹介。", "ann": "M2077590922297315504", "react": "いいね4 / RT3 / 引用2 / 表示3338", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "「なんてったって探偵譚」より、ジュリアスさんをお迎えしてお話伺ってまいりました。明日明後日の公演ですっ！ゆるっと気楽に、観に行きましょうね", "url": "ishiki_emo/status/2078103830299083098"}]}, {"no": "69", "date": "2026-08-21", "wd": "金", "title": "第69回", "guest": "VRインプロユニット インフィニティ", "topic": "放送翌日が本番。2割の台本と8割の即興、観客からの働きかけで物語が大きく変わる「コンセプトインプロ」の魅力に迫る。", "ann": "M2090272623225700615", "react": "いいね19 / RT10 / 引用5 / 表示9636", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "いよいよ明日本番を迎えられる「VRインプロユニット インフィニティ」のみなさまをお迎えして、お話お伺いいたしました。2割の台本と8割の即興。インプロって本当に楽しそう", "url": "ishiki_emo/status/2090795896770539753"}]}, {"no": "70", "date": "2026-08-28", "wd": "金", "title": "第70回", "guest": "『壁、ホットコーラと』のみなさん", "topic": "番組70回。ソーシャルVR特有の喪失や「同じで異なるものを見る体験」を描く『壁、ホットコーラと』への思いと今後の展望。", "ann": "M2092809333730115610", "react": "いいね14 / RT8 / 引用1 / 表示2810", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "いよいよ来週末公演の「壁、ホットコーラと」のみなさまをお迎えしてお話伺いました。みなさまポジティブでかつ熱量の高いお話…！作品に対する思いや今後の展望など、沢山おうかがいできました", "url": "ishiki_emo/status/2093323181436367042"}]}, {"no": "71", "date": "2026-09-04", "wd": "金", "title": "第71回", "guest": "まお（役者・ナレーター／朗読）", "topic": "VR演劇・朗読で活躍するまおさんを迎え、「敷居は低く、でも奥が深い」朗読表現の魅力を深掘り。", "ann": "M2095346042921271386", "react": "いいね10 / RT6 / 引用2 / 表示4638", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR演劇、朗読で活躍されているまおさんをお迎えしてお話伺いました。朗読……聞けば聞くほど敷居は低く、でも奥が深い…！思わず私も挑戦したくなっちゃう程、お話に引き込まれました", "url": "ishiki_emo/status/2095863535633076388"}]}, {"no": "72", "date": "2026-09-11", "wd": "金", "title": "第72回", "guest": "とらいあくと（『立花タカシの一分間』出演者）", "topic": "思春期の記憶を軸にした翌週公演『立花タカシの一分間』の見どころと「とらいあくと魂」に迫る。", "ann": "M2097882755094712528", "react": "いいね24 / RT6 / 引用6 / 表示9568", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "いよいよ来週公演の「立花タカシの一分間」に出演される、とらいあくとのみなさまをお迎えしてお話お伺いいたしました。みなさまの「とらいあくと」魂、存分に感じました", "url": "ishiki_emo/status/2098399655499551174"}]}, {"no": "73", "date": "2026-09-18", "wd": "金", "title": "第73回", "guest": "ふわらゆら（VR劇団ユアクト／#VRCエピソード舞台化）", "topic": "シルバーウィーク企画「#VRCエピソード舞台化」。VRChatでの実体験エピソードを元にした舞台づくりを紹介。", "ann": "M2100419478185984171", "react": "いいね12 / RT7 / 引用2 / 表示3063", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "シルバーウィークを飾る素敵な企画 #VRCエピソード舞台化 VR劇団ユアクトのふわらゆらさんをゲストにお話伺ってまいりました。VRCでのエピソードを元に舞台となった作品、楽しみですね", "url": "ishiki_emo/status/2100933742865084570"}]}, {"no": "74（推定）", "date": "2026-09-25", "wd": "金", "title": "第74回（推定）／とらいあくと『立花タカシの一分間』アーカイブ放送", "guest": "とらいあくと『立花タカシの一分間』世界最速アーカイブ上映", "topic": "とらいあくと『立花タカシの一分間』の一夜限り世界最速アーカイブ上映回。", "ann": "M2103046787577548939", "react": "いいね31 / RT15 / 引用6 / 表示5935", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "なんと、「立花タカシの一分間」のアーカイブ上映です。世界最速上映とのこと！？ほんとにほんとに、お見逃しなく", "url": "ishiki_emo/status/2103342818504937565"}]}, {"no": "75", "date": "2026-10-02", "wd": "金", "title": "第75回", "guest": "神威ユウキ（団長）、Blackburn（副団長）／声の劇団『蒼い月と猫』", "gx": "@_Yuuki_k_ / @Blabun_ver3D / @VRC_aoneko", "topic": "コンセプトの軸の強さと劇団ワールド、正規団員募集の案内。配信中のトラブルも落ち着いた進行で乗り切った回。", "ann": "M2105492905918070893", "react": "いいね14 / RT8 / 引用3 / 表示5070", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "声の劇団 蒼い月と猫のみなさまをお迎えしてお話うかがいました。ほんっっっとにコンセプトの軸が強く、劇団のワールドも本当に素敵でした。正規団員の募集も始まるとのことで、気になる方は是非", "url": "ishiki_emo/status/2106007155556163829"}]}, {"no": "76", "date": "2026-10-09", "wd": "金", "title": "第76回", "guest": "はねの縹（VR劇団はなたば 主宰）", "topic": "ラジオ初出演となるエネルギッシュな主宰・はねの縹さんを迎え、これからVR演劇に挑戦したい人に向けたメッセージを発信。", "ann": "M2108029617814511670", "react": "いいね20 / RT12 / 引用2 / 表示3682", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR劇団はなたば より、はねの縹さんをお迎えしてお話うかがいました。や～～～すっごいエネルギッシュな方！VR演劇に挑戦したいと少しでも思ったみなさま、まずは、はねの縹の元へどうぞっ", "url": "ishiki_emo/status/2108544701049815530"}]}, {"no": "77", "date": "2026-10-30", "wd": "金", "title": "第77回", "guest": "はむちーず（ロミオ役）、Nipper（パリス伯爵役）／「あの人＆あの人」", "topic": "登場人物が全員「アホ」なロミオとジュリエットというユニークな脚色と本番の見どころを紹介。", "ann": "M2115639774329577522", "react": "いいね5 / RT5 / 引用2 / 表示2228", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "登場人物、全員「アホ」なロミオとジュリエット！？「あの人＆あの人」よりロミオ役のはむちーずさん、パリス伯爵役のNipperさんをお迎えして、お話お伺いいたしました。もう、聞けば聞くほど本番が楽しみになります", "url": "ishiki_emo/status/2116155096388268460"}]}, {"no": "78", "date": "2026-11-06", "wd": "金", "title": "第78回（番外編）", "guest": "MCBattle DOGSFIGHT 出場のラッパーのみなさん", "topic": "番外編。ラップ・MCバトルとは何か、三者三様なバトルスタイル、向き合い方や普段の練習について。", "ann": "M2118184025118388502", "react": "いいね5 / RT4 / 引用2 / 表示1928", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "なんと今回はラッパーのみなさまをお迎えして、お話お伺いいたしました。三者三様なラップ、バトルのスタイルに圧倒！ラップバトルがどういうものかといった所から、普段の練習は？などなど", "url": "ishiki_emo/status/2118692601981481046"}]}, {"no": "79", "date": "2026-11-13", "wd": "金", "title": "第79回（番外編）", "guest": "tomo3、福井柚華（Inferno Liberta）", "topic": "番外編。VRChat発のハードコアパンクバンド Inferno Libertaを迎え、海外も巻き込んだ日曜朝のライブ公演を紹介。", "ann": "M2120713198475305417", "react": "いいね9 / RT6 / 引用5 / 表示2326", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "今回も番外編・次の日曜朝に行われる公演を控えていらっしゃる Inferno Libertaさんよりtomo3ちゃん、福井柚華さんをお迎えして、お話お伺いいたしました。海外も巻き込んだ公演、必見ですよっ", "url": "ishiki_emo/status/2121228895391518959"}]}, {"no": "80", "date": "2026-11-20", "wd": "金", "title": "第80回", "guest": "アディン・ヨハネ（バーチャルダイスパーティ）", "topic": "VRChatのTRPG・ボードゲームの祭典「バーチャルダイスパーティ（#VDP2026）」会場からの出張放送。VR演劇とVRアナログゲームの親和性を探る。", "ann": "M2123249927132262680", "react": "いいね4 / RT2 / 引用2 / 表示1723", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "VR演劇とVRアナログゲーム。その親和性になるほどと納得でした", "url": "ishiki_emo/status/2123793062623404250"}]}, {"no": "81", "date": "2026-12-04", "wd": "金", "title": "第81回", "guest": "Dramapiaアクターズスクール4期生チーム「Cue:Re（きゅうり）」", "gx": "@ActorsSchool_4", "topic": "フレッシュな舞台チーム「Cue:Re」を迎え、アクターズスクールメンバーの結束力の高さと卒業公演を紹介。", "ann": "M2128323340989514068", "react": "いいね29 / RT20 / 引用11 / 表示5917", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "アクターズスクールの皆様、本当にみんな仲良しで結束力高いんですよね～！ 私まで刺激を受けられます。再来週に迫った公演、お楽しみに", "url": "ishiki_emo/status/2128838815523705225"}, {"who": "アクターズスクール4期生 広報", "text": "本日は #VR演劇の今がわかるラジオ に Cue:Reチームが出演させていただきます", "url": "ActorsSchool_4/status/2128776728067944458"}]}, {"no": "82", "date": "2026-12-11", "wd": "金", "title": "第82回", "guest": "真夜中にお菓子、まおい、たくや（Dramapiaアクターズスクール4期生「華麗なるメゾンズ」）", "gx": "@maomao_mamao / @takuya999vr / @ActorsSchool_4", "topic": "翌日開幕の公演『メゾン薄壁』直前出演。メゾンズの名前の由来やチームの魅力に迫る1時間。", "ann": "M2130860072527900697", "react": "いいね22 / RT11 / 引用8 / 表示4677", "pf": "VRC放送局（YouTube / VRChat内）", "quotes": [{"who": "癒色えも", "text": "明日から『メゾン薄壁』公演ですよ～～～！お見逃し無くっ！", "url": "ishiki_emo/status/2131378923401523578"}, {"who": "まおい", "text": "もう一度言います！ メゾンズの舞台はカレーです！！ じっくりコトコト作りました！", "url": "maomao_mamao/status/2131530180112089413"}]}, {"no": "83", "date": "2026-12-25", "wd": "金", "title": "第83回（2026年最終放送）", "guest": "梅純、suneemon、フジバヤシ（ぼっしーくらふと／『いせこん』）", "gx": "@boshicraft / @ujMinHmhd387549 / @fuzibayasiiiii", "topic": "2026年最後のクリスマス放送。全席満席で上演を終えたVR演劇『いせこん〜勇者35歳 婚活クエスト受注中〜』制作メンバーを迎え、脚本・ワールド・演出それぞれの視点から振り返った。", "ann": "M2135933501262160079", "react": "いいね15 / RT9 / 引用4 / 表示2210", "pf": "VRC放送局（YouTube / VRChat内）", "relVideo": "https://www.youtube.com/watch?v=CE-Z-AhKJAQ", "relVideoLabel": "関連公演映像：『いせこん』千秋楽アーカイブ", "quotes": [{"who": "癒色えも", "text": "脚本・ワールド・演出それぞれの視点からのお話はとてもおもしろく、熱量感じました。ありがとうございました！ いせこん、アーカイブありますのでみなさま要チェックですよ～！", "url": "ishiki_emo/status/2136450285430276411"}, {"who": "ぼっしーくらふと公式", "text": "本日21時から #VR演劇の今がわかるラジオ に #いせこん メンバー出演いたします。是非ごらんください！", "url": "boshicraft/status/2136314227334000766"}]}];
 
     const ERROR_MESSAGES = {
       NOT_AUTHENTICATED: "ログインが必要です。",
@@ -951,6 +1023,159 @@
     }
 
     // YouTube URL解析 ＆ チャプター秒数ジャンプ再生
+    function isVideoItem(art) {
+      if (!art) return false;
+      if (art.category === "VIDEO") return true;
+      return Boolean(art.video_url && String(art.video_url).trim() && !art.external_url);
+    }
+
+    function extractYouTubeIdFromThumb(url) {
+      if (!url) return "";
+      const m = String(url).match(/(?:ytimg\.com|img\.youtube\.com)\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//i);
+      return m ? m[1] : "";
+    }
+
+    function isYouTubeHostedThumb(url) {
+      return Boolean(extractYouTubeIdFromThumb(url));
+    }
+
+    function getThumbCacheBustKey() {
+      const hourKey = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, "");
+      return state.thumbRefreshToken ? `${hourKey}_${state.thumbRefreshToken}` : hourKey;
+    }
+
+    function getFreshYouTubeThumbUrl(ytId, quality = "maxresdefault") {
+      if (!ytId) return "";
+      return `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/${quality}.jpg?v=${encodeURIComponent(getThumbCacheBustKey())}`;
+    }
+
+    function appendExternalThumbCacheBust(cleanUrl) {
+      if (!cleanUrl) return "";
+      if (cleanUrl.includes("/storage/v1/object/public/")) return cleanUrl;
+      if (/(?:Signature=|X-Amz-|Expires=|token=|sig=)/i.test(cleanUrl)) return cleanUrl;
+      const key = getThumbCacheBustKey();
+      return cleanUrl + (cleanUrl.includes("?") ? "&" : "?") + `_tv=${encodeURIComponent(key)}`;
+    }
+
+    function resolveArticleCoverInfo(art) {
+      const ytId = extractYouTubeId(art?.video_url) || extractYouTubeIdFromThumb(art?.cover_url);
+      const cleanCover = safeImageUrl(art?.cover_url);
+      const isCustomNonYtCover = Boolean(cleanCover && !isYouTubeHostedThumb(cleanCover));
+
+      if (isCustomNonYtCover) {
+        return { url: appendExternalThumbCacheBust(cleanCover), ytId: "", isYtAutoThumb: false };
+      }
+      if (ytId) {
+        return { url: getFreshYouTubeThumbUrl(ytId, "maxresdefault"), ytId, isYtAutoThumb: true };
+      }
+      return { url: "", ytId: "", isYtAutoThumb: false };
+    }
+
+    async function fetchLatestExternalOgpImage(targetUrl) {
+      if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return "";
+      try {
+        const bustTarget = targetUrl + (targetUrl.includes("?") ? "&" : "?") + `_cb=${Date.now()}`;
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(bustTarget)}&force=true`);
+        const json = await res.json();
+        const imgUrl = json?.data?.image?.url || "";
+        if (json?.status === "success" && /^https:\/\//i.test(imgUrl)) return imgUrl;
+      } catch (_) {}
+      try {
+        const proxyRes = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`);
+        const proxyJson = await proxyRes.json();
+        if (proxyJson?.contents) {
+          const doc = new DOMParser().parseFromString(proxyJson.contents, "text/html");
+          const og = doc.querySelector('meta[property="og:image"]')?.getAttribute("content")?.trim()
+            || doc.querySelector('meta[name="twitter:image"]')?.getAttribute("content")?.trim() || "";
+          if (/^https:\/\//i.test(og)) return og;
+        }
+      } catch (_) {}
+      return "";
+    }
+
+    async function syncSingleArticleThumbnailLive(articleId, forceCheck = false) {
+      if (!articleId) return false;
+      if (!forceCheck && state.liveOgpCheckedIds[articleId]) return false;
+      state.liveOgpCheckedIds[articleId] = true;
+
+      const art = state.articles.find(a => a.id === articleId) || state.adminArticles.find(a => a.id === articleId);
+      if (!art) return false;
+      if (art.cover_url && art.cover_url.includes("/storage/v1/object/public/")) return false;
+
+      let freshCover = "";
+      const ytId = extractYouTubeId(art.video_url) || extractYouTubeIdFromThumb(art.cover_url);
+      if (ytId) {
+        freshCover = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${Date.now()}`;
+      } else if (art.external_url && /^https?:\/\//i.test(art.external_url)) {
+        freshCover = await fetchLatestExternalOgpImage(art.external_url);
+      }
+
+      if (!freshCover || freshCover === art.cover_url) return false;
+
+      state.articles.forEach(a => { if (a.id === articleId) a.cover_url = freshCover; });
+      state.adminArticles.forEach(a => { if (a.id === articleId) a.cover_url = freshCover; });
+
+      if (sb && canManageArticles()) {
+        const canWrite = isAdminUser() || (state.user && art.author_id === state.user.id);
+        if (canWrite) {
+          await sb.from("articles").update({ cover_url: freshCover }).eq("id", articleId);
+        }
+      }
+      return true;
+    }
+
+    function handleSmartThumbLoad(img) {
+      if (!img) return;
+      const ytId = img.dataset.ytId || "";
+      if (ytId && img.naturalWidth > 0 && img.naturalWidth <= 120 && !img.dataset.ytFallbackDone) {
+        img.dataset.ytFallbackDone = "1";
+        img.src = getFreshYouTubeThumbUrl(ytId, "hqdefault");
+        return;
+      }
+      if (img.classList.contains("hero-card-main-img")) {
+        adaptHeroCardImage(img);
+      }
+    }
+
+    async function handleSmartThumbError(img) {
+      if (!img) return;
+      const ytId = img.dataset.ytId || "";
+      if (ytId && !img.dataset.ytFallbackDone) {
+        img.dataset.ytFallbackDone = "1";
+        img.src = getFreshYouTubeThumbUrl(ytId, "hqdefault");
+        return;
+      }
+      const artId = img.dataset.articleId || "";
+      if (artId && !img.dataset.ogpRetried) {
+        img.dataset.ogpRetried = "1";
+        const changed = await syncSingleArticleThumbnailLive(artId, true);
+        if (changed) {
+          const art = state.articles.find(a => a.id === artId) || state.adminArticles.find(a => a.id === artId);
+          const resolved = resolveArticleCoverInfo(art);
+          if (resolved.url) {
+            img.src = resolved.url;
+            return;
+          }
+        }
+      }
+      if (img.classList.contains("hero-card-main-img")) {
+        handleHeroCardImageError(img);
+      } else {
+        img.classList.add("hidden");
+      }
+    }
+
+    function refreshVisibleThumbnailsNow() {
+      state.thumbRefreshToken = String(Date.now());
+      state.liveOgpCheckedIds = {};
+      renderHeroFlyerBackdrop();
+      renderHomeArticles();
+      if (state.currentView === "magazine") renderMagazineView();
+      if (state.currentView === "video") renderVideoView();
+      if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
+      showToast("サムネイルキャッシュを破棄して最新画像を再読み込みしました。");
+    }
+
     function extractYouTubeId(url) {
       if (!url) return "";
       try {
@@ -1418,29 +1643,28 @@
         .filter(item => item.url)
         .slice(0, 16);
 
-      // 2. 動画アーカイブ＆記事サムネイル
+      // 2. 動画アーカイブ＆記事サムネイル（常に最新サムネイルを解決）
       const videoItems = [];
       const articleItems = [];
       (state.articles || []).forEach(a => {
-        const ytId = extractYouTubeId(a.video_url);
-        const cleanCover = safeImageUrl(a.cover_url);
-        const url = cleanCover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
-        if (!url) return;
+        const coverInfo = resolveArticleCoverInfo(a);
+        if (!coverInfo.url) return;
 
-        const isVideo = a.category === "VIDEO" || Boolean(a.video_url);
+        const isVideo = isVideoItem(a);
         const catMeta = getArticleCategoryMeta(a.category);
         if (isVideo) {
           if (videoItems.length < 8) {
             videoItems.push({
               kind: "video",
               id: a.id,
-              title: a.title,
-              url,
+              title: optimizeArticleTitleText(a.title),
+              url: coverInfo.url,
+              ytId: coverInfo.ytId,
               badge: "VIDEO",
               badgeCls: "bg-[#FF2E00] text-white",
               subLabel: a.author_name || "VIDEO ARCHIVE",
               subCls: "text-[#FFE600]",
-              isYtThumb: !cleanCover && Boolean(ytId)
+              isYtThumb: coverInfo.isYtAutoThumb
             });
           }
         } else if (articleItems.length < 8) {
@@ -1448,13 +1672,14 @@
           articleItems.push({
             kind: "article",
             id: a.id,
-            title: a.title,
-            url,
+            title: optimizeArticleTitleText(a.title),
+            url: coverInfo.url,
+            ytId: coverInfo.ytId,
             badge: "MAGAZINE",
             badgeCls: "bg-[#66F2FF] text-black",
             subLabel: `${srcPrefix}${catMeta.label || "記事"}`,
             subCls: "text-[#66F2FF]",
-            isYtThumb: false
+            isYtThumb: coverInfo.isYtAutoThumb
           });
         }
       });
@@ -1507,8 +1732,10 @@
             <div class="hero-card-img-box w-full h-full overflow-hidden flex items-center justify-center">
               <img src="${esc(item.url)}" alt="${esc(item.title)}" decoding="async"
                 data-yt-thumb="${item.isYtThumb ? "1" : "0"}"
-                onload="adaptHeroCardImage(this)"
-                onerror="handleHeroCardImageError(this)"
+                data-yt-id="${esc(item.ytId || "")}"
+                data-article-id="${item.kind !== "play" ? esc(item.id) : ""}"
+                onload="handleSmartThumbLoad(this)"
+                onerror="handleSmartThumbError(this)"
                 class="hero-card-main-img w-full h-full object-cover block" />
             </div>
             <div class="hero-card-poster-caption hidden shrink-0 px-2.5 sm:px-3 pt-1.5 pb-2.5 sm:pb-3 bg-gradient-to-t from-black/90 via-black/70 to-transparent space-y-0.5">
@@ -1585,18 +1812,20 @@
     }
 
     function openMagazineArticleList() {
-      state.selectedArticleCategory = "ALL";
+      if (state.selectedArticleCategory === "VIDEO") state.selectedArticleCategory = "ALL";
       switchView("magazine");
     }
 
     function openVideoArchiveList() {
-      state.selectedArticleCategory = "VIDEO";
-      switchView("magazine");
+      switchView("video");
     }
 
     function syncTopMenuActiveState() {
-      const isVideo = (state.currentView === "magazine" && state.selectedArticleCategory === "VIDEO");
-      const isMag = (state.currentView === "magazine" && state.selectedArticleCategory !== "VIDEO") || state.currentView === "article";
+      const currentArt = state.currentView === "article"
+        ? (state.articles.find(a => a.id === state.currentArticleId) || state.adminArticles.find(a => a.id === state.currentArticleId))
+        : null;
+      const isVideo = state.currentView === "video" || (state.currentView === "article" && isVideoItem(currentArt));
+      const isMag = state.currentView === "magazine" || (state.currentView === "article" && !isVideoItem(currentArt));
       const isPlays = state.currentView === "home" || state.currentView === "creator" || state.currentView === "board";
       const isMy = state.currentView === "mypage" || state.currentView === "admin";
 
@@ -1777,6 +2006,12 @@
       _magSearchTimer = setTimeout(() => renderMagazineView(), 140);
     }
 
+    let _vidSearchTimer = null;
+    function debouncedRenderVideo() {
+      clearTimeout(_vidSearchTimer);
+      _vidSearchTimer = setTimeout(() => renderVideoView(), 140);
+    }
+
     // 権限判定ヘルパー（運営者 / 主催者 / 指定ライター）
     function isAdminUser() {
       return Boolean(state.user && state.profile?.is_admin);
@@ -1899,6 +2134,8 @@
       }
       const magAdminBtn = document.getElementById("mag-admin-shortcut-btn");
       if (magAdminBtn) magAdminBtn.classList.toggle("hidden", !canManageArticles());
+      const vidAdminBtn = document.getElementById("vid-admin-shortcut-btn");
+      if (vidAdminBtn) vidAdminBtn.classList.toggle("hidden", !canManageArticles());
       syncTopMenuActiveState();
     }
 
@@ -1979,6 +2216,7 @@
         renderHeroFlyerBackdrop();
         renderHomeArticles();
         if (state.currentView === "magazine") renderMagazineView();
+        if (state.currentView === "video") renderVideoView();
         if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
       }
     }
@@ -2069,6 +2307,7 @@
       renderPlays();
       renderHomeArticles();
       if (state.currentView === "magazine") renderMagazineView();
+      if (state.currentView === "video") renderVideoView();
       if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
       if (state.currentView === "creator" && state.currentCreatorId) renderCreatorPage();
       if (state.currentView === "mypage") renderMyPage();
@@ -2284,7 +2523,7 @@
       const prevView = state.currentView;
       state.currentView = view;
 
-      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+      ["home", "magazine", "video", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== view);
       });
       document.getElementById("hero-section")?.classList.toggle("hidden", view !== "home");
@@ -2316,6 +2555,7 @@
 
       if (view === "home") { renderRecommendedPlays(); renderPlays(); renderHomeArticles(); }
       if (view === "magazine") { renderArticleCategories(); renderMagazineView(); }
+      if (view === "video") { renderVideoView(); }
       if (view === "article") { renderArticlePage(); }
       if (view === "creator") { renderCreatorPage(); }
       if (view === "mypage") renderMyPage();
@@ -2678,7 +2918,7 @@
       }
 
       if (state.currentView !== "creator") {
-        state.creatorReturnView = ["home", "magazine", "mypage", "admin"].includes(state.currentView)
+        state.creatorReturnView = ["home", "magazine", "video", "mypage", "admin"].includes(state.currentView)
           ? state.currentView
           : "home";
       }
@@ -2691,7 +2931,7 @@
         syncUrlParam("creator", creatorId, true);
       }
 
-      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+      ["home", "magazine", "video", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "creator");
       });
       document.getElementById("hero-section")?.classList.add("hidden");
@@ -3093,10 +3333,11 @@
         return;
       }
 
+      const defaultBack = isVideoItem(art) ? "video" : "magazine";
       if (state.currentView !== "article") {
-        state.articleReturnView = (state.currentView === "home" || state.currentView === "magazine" || state.currentView === "admin")
+        state.articleReturnView = ["home", "magazine", "video", "admin"].includes(state.currentView)
           ? state.currentView
-          : "magazine";
+          : defaultBack;
       }
 
       state.currentArticleId = articleId;
@@ -3107,7 +3348,7 @@
         syncUrlParam("article", articleId, true);
       }
 
-      ["home", "magazine", "article", "creator", "board", "mypage", "admin"].forEach(v => {
+      ["home", "magazine", "video", "article", "creator", "board", "mypage", "admin"].forEach(v => {
         document.getElementById("view-" + v)?.classList.toggle("hidden", v !== "article");
       });
       document.getElementById("hero-section")?.classList.add("hidden");
@@ -3119,6 +3360,16 @@
 
       renderArticlePage();
       window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
+
+      // 外部連携記事（note等）のサムネイルが元サイト側で更新されている場合にバックグラウンドで自動検知・反映
+      if (art.external_url && !isVideoItem(art)) {
+        syncSingleArticleThumbnailLive(articleId, false).then(changed => {
+          if (changed && state.currentView === "article" && state.currentArticleId === articleId) {
+            renderArticlePage();
+            renderHeroFlyerBackdrop();
+          }
+        });
+      }
     }
 
     function renderArticlePage() {
@@ -3140,20 +3391,26 @@
         return;
       }
 
+      const isVideo = isVideoItem(art);
       const cat = getArticleCategoryMeta(art.category);
       const ytId = extractYouTubeId(art.video_url);
-      const cover = safeImageUrl(art.cover_url);
+      const coverInfo = resolveArticleCoverInfo(art);
+      const cover = coverInfo.url;
       const hasExternal = Boolean(art.external_url && /^https?:\/\//i.test(art.external_url));
       const sourceLabel = art.source_service && art.source_service !== "portal" ? art.source_service : "外部ブログ";
       const relatedPlay = art.related_play_id
         ? (state.plays.find(p => p.id === art.related_play_id) || state.adminPlays.find(p => p.id === art.related_play_id))
         : null;
-      const otherArticles = state.articles.filter(a => a.id !== art.id).slice(0, 3);
+      const otherArticles = state.articles
+        .filter(a => a.id !== art.id && isVideoItem(a) === isVideo)
+        .slice(0, 3);
       const returnLabel = state.articleReturnView === "home"
-        ? "← PLAYS / 公演へ戻る"
+        ? "← PLAYS/公演 へ戻る"
         : state.articleReturnView === "admin"
         ? "← 記事・Video管理へ戻る"
-        : "← MAGAZINE / 記事・配信へ戻る";
+        : state.articleReturnView === "video"
+        ? "← VIDEO/動画 へ戻る"
+        : "← MAGAZINE/記事 へ戻る";
 
       let mediaHeaderHtml = "";
       if (ytId) {
@@ -3170,7 +3427,10 @@
         mediaHeaderHtml = `
           ${cover ? `
             <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden p-2 sm:p-3">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="max-w-full max-h-[480px] w-auto h-auto object-contain" />
+              <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async"
+                data-yt-id="${esc(coverInfo.ytId)}" data-article-id="${esc(art.id)}"
+                onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
+                class="max-w-full max-h-[480px] w-auto h-auto object-contain" />
             </div>
           ` : ""}
           <div class="border-b-2 border-black bg-zinc-950 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
@@ -3186,7 +3446,10 @@
       } else if (cover) {
         mediaHeaderHtml = `
           <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden p-2 sm:p-3">
-            <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="max-w-full max-h-[520px] w-auto h-auto object-contain" />
+            <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async"
+              data-yt-id="${esc(coverInfo.ytId)}" data-article-id="${esc(art.id)}"
+              onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
+              class="max-w-full max-h-[520px] w-auto h-auto object-contain" />
           </div>`;
       }
 
@@ -3197,10 +3460,15 @@
               class="inline-flex items-center gap-1 text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2 transition">
               ${esc(returnLabel)}
             </button>
-            ${state.articleReturnView !== "magazine" ? `
-              <button type="button" onclick="switchView('magazine')"
+            ${isVideo && state.articleReturnView !== "video" ? `
+              <button type="button" onclick="openVideoArchiveList()"
+                class="inline-flex items-center gap-1 text-xs font-black bg-[#FF2E00] hover:brightness-95 text-white border-2 border-black px-3.5 py-2 transition">
+                VIDEO/動画 一覧
+              </button>
+            ` : (!isVideo && state.articleReturnView !== "magazine") ? `
+              <button type="button" onclick="openMagazineArticleList()"
                 class="inline-flex items-center gap-1 text-xs font-black bg-[#66F2FF] hover:bg-cyan-300 border-2 border-black px-3.5 py-2 transition">
-                MAGAZINE / 記事・配信
+                MAGAZINE/記事 一覧
               </button>
             ` : ""}
           </div>
@@ -3295,10 +3563,10 @@
         ${otherArticles.length > 0 ? `
           <div class="pt-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="font-display font-black text-lg sm:text-xl text-black">
-                <span class="marker-cyan">MORE ARTICLES &amp; VIDEOS // あわせてチェック</span>
+              <h2 class="title-safe font-display font-black text-lg sm:text-xl text-black">
+                <span class="${isVideo ? 'marker-yellow' : 'marker-cyan'}">${isVideo ? 'MORE VIDEOS // 他の動画アーカイブ' : 'MORE ARTICLES // あわせて読みたい記事'}</span>
               </h2>
-              <button type="button" onclick="switchView('magazine')" class="text-xs font-black text-[#001AFF] hover:underline">
+              <button type="button" onclick="${isVideo ? 'openVideoArchiveList()' : 'openMagazineArticleList()'}" class="text-xs font-black text-[#001AFF] hover:underline">
                 一覧へ →
               </button>
             </div>
@@ -3311,15 +3579,13 @@
     }
 
     function buildArticleCardHtml(art) {
-      const cat = getArticleCategoryMeta(art.category);
-      const ytId = extractYouTubeId(art.video_url);
-      const cleanCover = safeImageUrl(art.cover_url);
-      const cover = cleanCover || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
-      const isYtAutoThumb = !cleanCover && Boolean(ytId);
-      const isVideo = art.category === "VIDEO" || Boolean(art.video_url);
+      const isVideo = isVideoItem(art);
+      const cat = isVideo ? ARTICLE_CATEGORIES.VIDEO : getArticleCategoryMeta(art.category);
+      const coverInfo = resolveArticleCoverInfo(art);
+      const cover = coverInfo.url;
       const hasExternal = Boolean(art.external_url && /^https?:\/\//i.test(art.external_url));
       const sourceLabel = art.source_service && art.source_service !== "portal" ? art.source_service : "外部記事";
-      const accent = genreBgColor(art.category);
+      const accent = genreBgColor(isVideo ? "VIDEO" : art.category);
       const href = getArticleShareUrl(art.id);
       const displayTitle = optimizeArticleTitleText(art.title);
 
@@ -3327,19 +3593,23 @@
         <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
           <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
             ${cover ? `
-              ${isYtAutoThumb ? `
+              ${coverInfo.isYtAutoThumb ? `
                 <img src="${esc(cover)}" alt="${esc(displayTitle)}" loading="lazy" decoding="async"
+                  data-yt-id="${esc(coverInfo.ytId)}" data-article-id="${esc(art.id)}"
+                  onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
                   class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
               ` : `
                 <img src="${esc(cover)}" alt="" aria-hidden="true" loading="lazy" decoding="async"
                   class="absolute inset-0 w-full h-full object-cover blur-sm scale-110 opacity-45 pointer-events-none" />
                 <img src="${esc(cover)}" alt="${esc(displayTitle)}" loading="lazy" decoding="async"
+                  data-yt-id="${esc(coverInfo.ytId)}" data-article-id="${esc(art.id)}"
+                  onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
                   class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
               `}
             ` : `
               <div class="p-4 text-center select-none flex flex-col items-center justify-center">
                 <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "VIDEO" : art.category)}</span>
-                <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">VR THEATER MAGAZINE</span>
+                <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">${isVideo ? "VR THEATER VIDEO" : "VR THEATER MAGAZINE"}</span>
               </div>
             `}
           </div>
@@ -3368,30 +3638,77 @@
       `;
     }
 
+    function buildRadioBacknumberSpotlightCardHtml() {
+      const latestEp = RADIO_EPISODES[RADIO_EPISODES.length - 1];
+      return `
+        <button type="button" onclick="openVideoArchiveList()" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
+          <div class="relative aspect-[16/9] border-b-2 border-black bg-zinc-950 p-4 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
+              <span class="bg-[#FF2E00] text-white border border-black text-[10px] font-black px-2 py-0.5 leading-none">RADIO ARCHIVE</span>
+              <span class="bg-[#FFE600] text-black border border-black text-[10px] font-display font-black px-2 py-0.5 leading-none">全${RADIO_EPISODES.length}回収録</span>
+            </div>
+            <div class="space-y-1">
+              <p class="text-[10px] font-display font-black tracking-widest uppercase text-[#66F2FF]">WEEKLY TALK STREAM // MC 癒色えも</p>
+              <p class="title-safe text-base sm:text-lg font-black text-white group-hover:text-[#FFE600] transition">『VR演劇の今がわかるラジオ』放送回バックナンバー</p>
+            </div>
+          </div>
+          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <p class="text-[11px] font-bold text-zinc-500">最新収録：第${esc(latestEp.no)}回（${esc(latestEp.date)}）</p>
+              <h3 class="card-title-safe text-sm sm:text-base font-black text-black mt-1">
+                <span class="card-hover-marker transition">第1回〜第83回＋番外編のゲスト・話題・アーカイブを一括検索</span>
+              </h3>
+              <p class="text-xs font-medium text-zinc-600 leading-relaxed mt-2 line-clamp-3">
+                最新回ゲスト：${esc(latestEp.guest)}。回番号・劇団名・出演者名・放送年から過去の配信記録や視聴リンクをすぐ探せます。
+              </p>
+            </div>
+            <div class="pt-1 text-xs font-black text-[#FF2E00]">
+              OPEN RADIO ARCHIVE →
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
     function renderHomeArticles() {
-      const grid = document.getElementById("home-articles-grid");
-      if (!grid) return;
-      if (state.articles.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ公開されている記事はありません。</div>`;
-        return;
+      const artGrid = document.getElementById("home-articles-grid");
+      const vidGrid = document.getElementById("home-videos-grid");
+
+      const readingArticles = state.articles.filter(a => !isVideoItem(a));
+      const videoArticles = state.articles.filter(a => isVideoItem(a));
+
+      if (artGrid) {
+        if (readingArticles.length === 0) {
+          artGrid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ公開されている読み物記事はありません。</div>`;
+        } else {
+          artGrid.innerHTML = readingArticles.slice(0, 3).map(buildArticleCardHtml).join("");
+        }
       }
-      grid.innerHTML = state.articles.slice(0, 3).map(buildArticleCardHtml).join("");
+
+      if (vidGrid) {
+        const cards = videoArticles.slice(0, 2).map(buildArticleCardHtml);
+        cards.push(buildRadioBacknumberSpotlightCardHtml());
+        vidGrid.innerHTML = cards.join("");
+      }
     }
 
     function renderArticleCategories() {
       const wrap = document.getElementById("article-category-list");
       if (!wrap) return;
-      wrap.innerHTML = Object.entries(ARTICLE_CATEGORIES).map(([key, meta]) => {
-        const active = state.selectedArticleCategory === key;
-        return `<button type="button" onclick="selectArticleCategory('${esc(key)}')"
-          class="px-3.5 py-2 text-xs font-black whitespace-nowrap border-2 border-black transition ${
-            active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
-          }">${esc(meta.label)}</button>`;
-      }).join("");
+      if (state.selectedArticleCategory === "VIDEO") state.selectedArticleCategory = "ALL";
+      wrap.innerHTML = Object.entries(ARTICLE_CATEGORIES)
+        .filter(([key]) => key !== "VIDEO")
+        .map(([key, meta]) => {
+          const active = state.selectedArticleCategory === key;
+          return `<button type="button" onclick="selectArticleCategory('${esc(key)}')"
+            class="px-3.5 py-2 text-xs font-black whitespace-nowrap border-2 border-black transition ${
+              active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
+            }">${esc(meta.label)}</button>`;
+        }).join("");
     }
 
     function selectArticleCategory(catKey) {
-      state.selectedArticleCategory = catKey;
+      state.selectedArticleCategory = catKey === "VIDEO" ? "ALL" : catKey;
       syncTopMenuActiveState();
       renderArticleCategories();
       renderMagazineView();
@@ -3402,20 +3719,291 @@
       if (!grid) return;
       const q = (document.getElementById("article-search-input")?.value || "").trim().toLowerCase();
       const filtered = state.articles.filter(a => {
+        if (isVideoItem(a)) return false;
         const matchCat = state.selectedArticleCategory === "ALL" || a.category === state.selectedArticleCategory;
         const matchQ = !q
           || a.title.toLowerCase().includes(q)
-          || a.excerpt.toLowerCase().includes(q)
-          || a.body.toLowerCase().includes(q)
-          || a.author_name.toLowerCase().includes(q);
+          || (a.excerpt || "").toLowerCase().includes(q)
+          || (a.body || "").toLowerCase().includes(q)
+          || (a.author_name || "").toLowerCase().includes(q);
         return matchCat && matchQ;
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-sm font-bold text-zinc-500">条件に一致する記事・配信アーカイブが見つかりませんでした。</div>`;
+        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-sm font-bold text-zinc-500">条件に一致する読み物記事が見つかりませんでした（配信・動画は上の「VIDEO/動画」メニューからご覧いただけます）。</div>`;
         return;
       }
       grid.innerHTML = filtered.map(buildArticleCardHtml).join("");
+    }
+
+    function selectRadioYear(yearKey) {
+      state.radioYearFilter = yearKey;
+      renderVideoView();
+    }
+
+    function toggleRadioInlinePlayer(epKey, ytId, event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!ytId) return;
+      if (state.openRadioPlayers[epKey]) {
+        delete state.openRadioPlayers[epKey];
+      } else {
+        state.openRadioPlayers[epKey] = ytId;
+      }
+      renderVideoView();
+    }
+
+    function formatGuestXLinksHtml(gxText) {
+      if (!gxText) return '<span class="text-zinc-500">未確認</span>';
+      return esc(gxText).replace(/@([a-zA-Z0-9_]{1,20})/g, '<a href="https://x.com/$1" target="_blank" rel="noopener noreferrer" class="text-[#001AFF] font-black underline hover:bg-[#FFE600]">@$1 ↗</a>');
+    }
+
+    function renderVideoView() {
+      const vidGrid = document.getElementById("video-archive-grid");
+      const vidSection = document.getElementById("video-portal-section");
+      const vidCountEl = document.getElementById("video-portal-count");
+      const yearChipsEl = document.getElementById("radio-year-chips");
+      const epListEl = document.getElementById("radio-episodes-list");
+      const epCountEl = document.getElementById("radio-episodes-count");
+      if (!vidGrid || !epListEl) return;
+
+      const rawQ = (document.getElementById("video-search-input")?.value || "").trim();
+      const qLower = rawQ.toLowerCase();
+      const terms = rawQ.normalize("NFKC").toLowerCase().split(/\s+/).filter(Boolean);
+
+      const allVideos = state.articles.filter(a => isVideoItem(a));
+      const filteredVideos = allVideos.filter(a => {
+        if (!qLower) return true;
+        return a.title.toLowerCase().includes(qLower)
+          || (a.excerpt || "").toLowerCase().includes(qLower)
+          || (a.body || "").toLowerCase().includes(qLower)
+          || (a.author_name || "").toLowerCase().includes(qLower);
+      });
+
+      if (vidCountEl) {
+        vidCountEl.textContent = allVideos.length > 0 ? `${filteredVideos.length}件の動画` : "";
+      }
+
+      if (allVideos.length === 0) {
+        vidSection?.classList.add("hidden");
+      } else {
+        vidSection?.classList.remove("hidden");
+        if (filteredVideos.length === 0) {
+          vidGrid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-6 text-center text-xs font-bold text-zinc-500">検索キーワードに一致する個別動画カードはありません（下のラジオ放送回まとめもあわせて検索しています）。</div>`;
+        } else {
+          vidGrid.innerHTML = filteredVideos.map(buildArticleCardHtml).join("");
+        }
+      }
+
+      const years = ["2026", "2025", "2024"];
+      if (yearChipsEl) {
+        const chipDefs = [
+          { key: "all", label: `すべて (${RADIO_EPISODES.length})` },
+          ...years.map(y => ({
+            key: y,
+            label: `${y}年 (${RADIO_EPISODES.filter(e => e.date.startsWith(y)).length})`
+          }))
+        ];
+        yearChipsEl.innerHTML = chipDefs.map(c => {
+          const active = state.radioYearFilter === c.key;
+          return `<button type="button" onclick="selectRadioYear('${esc(c.key)}')"
+            class="px-3 py-1.5 text-xs font-black border-2 border-black whitespace-nowrap transition ${
+              active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
+            }">${esc(c.label)}</button>`;
+        }).join("");
+      }
+
+      const onlyPlayable = Boolean(document.getElementById("radio-only-playable")?.checked);
+      const sortOrder = document.getElementById("radio-sort-order")?.value || "new";
+
+      let matchedEpisodes = RADIO_EPISODES.filter(ep => {
+        if (state.radioYearFilter !== "all" && !ep.date.startsWith(state.radioYearFilter)) return false;
+        const hasPlayableOrLink = Boolean(
+          (ep.arch && ep.arch.startsWith("http"))
+          || (ep.relVideo && ep.relVideo.startsWith("http"))
+          || (ep.relNote && ep.relNote.startsWith("http"))
+        );
+        if (onlyPlayable && !hasPlayableOrLink) return false;
+        if (terms.length === 0) return true;
+
+        const epLabel = ep.no === "番外" ? "番外" : ep.no.includes("推定") ? "第74回（推定）" : `第${ep.no}回`;
+        const hay = [
+          epLabel, ep.no, ep.date, ep.title || "", ep.guest || "", ep.gx || "",
+          ep.topic || "", ep.pf || "",
+          (ep.quotes || []).map(qt => `${qt.who} ${qt.text}`).join(" ")
+        ].join(" ").normalize("NFKC").toLowerCase();
+        const noDigits = String(ep.no).replace(/[^\d]/g, "");
+
+        return terms.every(t => {
+          if (/^\d+$/.test(t)) return noDigits === String(Number(t)) || hay.includes(t);
+          const m = t.match(/^第?(\d+)回$/);
+          if (m) return noDigits === String(Number(m[1]));
+          return hay.includes(t);
+        });
+      });
+
+      if (sortOrder === "new") {
+        matchedEpisodes = matchedEpisodes.slice().reverse();
+      }
+
+      if (epCountEl) {
+        epCountEl.textContent = `${matchedEpisodes.length} / 全${RADIO_EPISODES.length}回`;
+      }
+
+      if (matchedEpisodes.length === 0) {
+        epListEl.innerHTML = `<div class="bg-white border-2 border-black p-10 text-center text-sm font-bold text-zinc-500">条件に一致する放送回が見つかりませんでした。キーワードや年フィルタを変更してみてください。</div>`;
+        return;
+      }
+
+      let html = "";
+      let lastYear = "";
+
+      matchedEpisodes.forEach(ep => {
+        const y = ep.date.slice(0, 4);
+        if (y !== lastYear) {
+          html += `
+            <div class="pt-4 pb-1 flex items-center gap-3">
+              <span class="bg-black text-[#FFE600] font-display font-black text-xs px-3 py-1 border-2 border-black">${esc(y)}年 放送回</span>
+              <div class="flex-1 border-t-2 border-dashed border-zinc-300"></div>
+            </div>`;
+          lastYear = y;
+        }
+
+        const epKey = `${ep.date}_${ep.no}`;
+        const isSpecial = ep.no === "番外" || ep.no.includes("推定");
+        const epLabel = ep.no === "番外" ? "番外編" : ep.no.includes("推定") ? "第74回（推定）" : `第${ep.no}回`;
+        const subTitle = (ep.title && ep.title !== `第${ep.no}回` && ep.title !== epLabel) ? ep.title : "";
+        const archUrl = (ep.arch && ep.arch.startsWith("http")) ? ep.arch : "";
+        const relVideoUrl = (ep.relVideo && ep.relVideo.startsWith("http")) ? ep.relVideo : "";
+        const primaryVideoUrl = archUrl && extractYouTubeId(archUrl) ? archUrl : (relVideoUrl && extractYouTubeId(relVideoUrl) ? relVideoUrl : "");
+        const ytId = extractYouTubeId(primaryVideoUrl);
+        const ytThumb = ytId ? getFreshYouTubeThumbUrl(ytId, "hqdefault") : "";
+        const isPlayerOpen = Boolean(ytId && state.openRadioPlayers[epKey]);
+        const annUrl = ep.ann ? (ep.ann.startsWith("M") ? `https://x.com/MetaTheater_VR/status/${ep.ann.slice(1)}` : ep.ann) : "";
+
+        html += `
+          <details class="pop-card bg-white overflow-hidden group" ${isPlayerOpen || terms.length > 0 ? "open" : ""}>
+            <summary class="list-none cursor-pointer p-4 sm:p-5 hover:bg-[#FFE600]/15 transition flex flex-col md:flex-row md:items-center gap-3 sm:gap-4">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 text-xs font-display font-black border-2 border-black ${isSpecial ? "bg-[#FF77E9] text-black" : "bg-[#FFE600] text-black"}">
+                  ${esc(epLabel)}
+                </span>
+                <span class="text-xs font-mono font-bold text-zinc-600">${esc(ep.date)}（${esc(ep.wd)}）</span>
+                ${ytId ? `<span class="text-[10px] bg-[#FF2E00] text-white border border-black px-2 py-0.5 font-black">YouTube視聴可</span>`
+                  : archUrl ? `<span class="text-[10px] bg-black text-[#FFE600] border border-black px-2 py-0.5 font-black">スペース録音あり</span>`
+                  : ep.relNote ? `<span class="text-[10px] bg-[#66F2FF] text-black border border-black px-2 py-0.5 font-black">関連noteあり</span>`
+                  : ""}
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1">
+                <p class="card-title-safe text-sm sm:text-base font-black text-black">
+                  ${esc(ep.guest)}
+                  ${subTitle ? `<span class="ml-1.5 text-xs font-bold text-[#001AFF]">— ${esc(subTitle)}</span>` : ""}
+                </p>
+                <p class="text-xs font-medium text-zinc-600 line-clamp-2">${esc(ep.topic)}</p>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0 self-end md:self-center">
+                ${ytThumb ? `
+                  <img src="${esc(ytThumb)}" alt="${esc(epLabel)}" loading="lazy" decoding="async"
+                    data-yt-id="${esc(ytId)}"
+                    onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
+                    class="w-24 aspect-video object-cover border-2 border-black bg-black hidden sm:block" />
+                ` : ""}
+                <span class="text-[11px] font-black bg-zinc-100 group-hover:bg-[#FFE600] border-2 border-black px-2.5 py-1 whitespace-nowrap transition">
+                  詳細
+                </span>
+              </div>
+            </summary>
+
+            <div class="border-t-2 border-black p-4 sm:p-6 bg-zinc-50 space-y-4">
+              ${ytId ? `
+                <div class="space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2 bg-zinc-950 text-white p-3.5 border-2 border-black">
+                    <div class="space-y-0.5">
+                      <p class="text-[10px] font-display font-black uppercase text-[#FFE600]">${esc(ep.relVideoLabel || "YOUTUBE STREAM ARCHIVE")}</p>
+                      <p class="text-xs font-bold">ページ内で再生、またはYouTubeで直接開けます</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="toggleRadioInlinePlayer('${esc(epKey)}', '${esc(ytId)}', event)"
+                        class="bg-[#FFE600] hover:bg-white text-black text-xs font-black px-3.5 py-2 border-2 border-black transition">
+                        ${isPlayerOpen ? "プレイヤーを閉じる" : "この場で動画再生"}
+                      </button>
+                      <a href="${esc(safeExternalUrl(primaryVideoUrl))}" target="_blank" rel="noopener noreferrer"
+                        class="bg-[#FF2E00] hover:brightness-95 text-white text-xs font-black px-3.5 py-2 border-2 border-black transition">
+                        YouTubeで開く ↗
+                      </a>
+                    </div>
+                  </div>
+                  ${isPlayerOpen ? `
+                    <div class="aspect-video w-full border-2 border-black bg-black">
+                      <iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?autoplay=1&rel=0"
+                        title="${esc(epLabel)}" class="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+                    </div>
+                  ` : ""}
+                </div>
+              ` : ""}
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white border-2 border-black p-4 space-y-2 text-xs">
+                  <p class="font-display font-black text-[10px] uppercase tracking-wider text-[#001AFF]">EPISODE DATA // 放送情報</p>
+                  <p><span class="font-black text-black">放送回：</span>${esc(ep.title || epLabel)}</p>
+                  <p><span class="font-black text-black">放送日：</span>${esc(ep.date)}（${esc(ep.wd)}）21:00 JST</p>
+                  <p><span class="font-black text-black">ゲスト：</span><span class="font-bold text-zinc-900">${esc(ep.guest)}</span></p>
+                  <p><span class="font-black text-black">ゲストX：</span>${formatGuestXLinksHtml(ep.gx)}</p>
+                  <p><span class="font-black text-black">配信枠：</span>${esc(ep.pf || "VRC放送局（YouTube / VRChat内）")}</p>
+                  ${ep.react ? `<p><span class="font-black text-black">告知反響：</span><span class="text-zinc-600">${esc(ep.react)}</span></p>` : ""}
+                  <p class="pt-1 text-zinc-800 font-medium leading-relaxed border-t border-dashed border-zinc-300">${esc(ep.topic)}</p>
+
+                  <div class="flex flex-wrap gap-2 pt-2">
+                    ${archUrl && !ytId ? `
+                      <a href="${esc(safeExternalUrl(archUrl))}" target="_blank" rel="noopener noreferrer"
+                        class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-3 py-1.5 border-2 border-black transition">
+                        Xスペース録音を開く ↗
+                      </a>
+                    ` : ""}
+                    ${ep.relNote ? `
+                      <a href="${esc(safeExternalUrl(ep.relNote))}" target="_blank" rel="noopener noreferrer"
+                        class="bg-[#66F2FF] hover:bg-cyan-300 text-black text-xs font-black px-3 py-1.5 border-2 border-black transition">
+                        関連・出演レポ note ↗
+                      </a>
+                    ` : ""}
+                    ${annUrl ? `
+                      <a href="${esc(safeExternalUrl(annUrl))}" target="_blank" rel="noopener noreferrer"
+                        class="bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 border-2 border-black transition">
+                        告知ポストを見る ↗
+                      </a>
+                    ` : ""}
+                  </div>
+                </div>
+
+                <div class="bg-white border-2 border-black p-4 space-y-2.5 text-xs">
+                  <p class="font-display font-black text-[10px] uppercase tracking-wider text-[#001AFF]">HIGHLIGHTS &amp; REACTIONS // 振り返り・反応</p>
+                  ${(ep.quotes && ep.quotes.length > 0) ? ep.quotes.map(qt => {
+                    const qUrl = qt.url ? (qt.url.startsWith("http") ? qt.url : `https://x.com/${qt.url}`) : "";
+                    return `
+                      <blockquote class="bg-[#66F2FF]/15 border border-black p-3 space-y-1">
+                        <p class="font-medium text-zinc-900 leading-relaxed">「${esc(qt.text)}」</p>
+                        <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-zinc-600">
+                          <span>— ${esc(qt.who)}</span>
+                          ${qUrl ? `<a href="${esc(safeExternalUrl(qUrl))}" target="_blank" rel="noopener noreferrer" class="text-[#001AFF] font-black underline">元ポスト ↗</a>` : ""}
+                        </div>
+                      </blockquote>`;
+                  }).join("") : `
+                    <p class="text-zinc-500 font-medium py-4">この回の振り返りポスト抜粋は未収録です。告知ポストリンクから当時の案内を確認できます。</p>
+                  `}
+                </div>
+              </div>
+            </div>
+          </details>
+        `;
+      });
+
+      epListEl.innerHTML = html;
     }
 
     // =========================================================================
@@ -3673,7 +4261,7 @@
                 <a href="${esc(getArticleShareUrl(a.id))}" onclick="closePlayModal(); return handleArticleLinkClick(event, '${esc(a.id)}')"
                   class="w-full text-left bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2.5 text-xs font-black text-black flex justify-between items-center gap-2 transition">
                   <span class="line-clamp-1">${esc(a.title)}</span>
-                  <span class="whitespace-nowrap text-[#001AFF]">${a.category === "VIDEO" || a.video_url ? "視聴する →" : "記事を読む →"}</span>
+                  <span class="whitespace-nowrap text-[#001AFF]">${isVideoItem(a) ? "視聴する →" : "記事を読む →"}</span>
                 </a>
               `).join("")}
             </div>
@@ -5355,6 +5943,81 @@
       return dupIds;
     }
 
+    async function refreshEditingArticleThumbnail() {
+      const videoUrl = document.getElementById("art-video-url")?.value.trim() || "";
+      const extUrl = document.getElementById("art-external-url")?.value.trim() || document.getElementById("art-import-url")?.value.trim() || "";
+      const coverEl = document.getElementById("art-cover-url");
+      const statusEl = document.getElementById("art-cover-status");
+      if (!coverEl) return;
+
+      const ytId = extractYouTubeId(videoUrl) || extractYouTubeIdFromThumb(coverEl.value);
+      if (ytId) {
+        state.thumbRefreshToken = String(Date.now());
+        const freshYt = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${state.thumbRefreshToken}`;
+        coverEl.value = freshYt;
+        updateImagePreview(freshYt, "art-cover-preview-wrap", "art-cover-preview-img");
+        if (statusEl) statusEl.textContent = "YouTubeの最新サムネイルを再取得しました。「変更を保存する」を押すと確定します。";
+        showToast("YouTubeの最新サムネイルをセットしました。");
+        return;
+      }
+
+      if (extUrl && /^https?:\/\//i.test(extUrl)) {
+        if (statusEl) statusEl.textContent = "元記事ページから最新サムネイルを再取得中...";
+        const latestImg = await fetchLatestExternalOgpImage(extUrl);
+        if (latestImg) {
+          coverEl.value = latestImg;
+          updateImagePreview(latestImg, "art-cover-preview-wrap", "art-cover-preview-img");
+          if (statusEl) statusEl.textContent = "最新サムネイルを再取得しました。「変更を保存する」を押すと確定します。";
+          showToast("元記事から最新のサムネイル画像を再取得しました。");
+        } else {
+          if (statusEl) statusEl.textContent = "";
+          showToast("元記事からサムネイル画像を取得できませんでした。", true);
+        }
+        return;
+      }
+
+      showToast("YouTube URLまたは連携元の外部ブログ記事URLを入力してから実行してください。", true);
+    }
+
+    async function refreshAllExistingArticleThumbnails() {
+      if (!canManageArticles() || state.adminArticles.length === 0) return;
+      const btn = document.getElementById("batch-refresh-thumbs-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "サムネを再取得中...";
+      }
+
+      state.thumbRefreshToken = String(Date.now());
+      state.liveOgpCheckedIds = {};
+      let updatedCount = 0;
+
+      for (const art of state.adminArticles) {
+        if (art.cover_url && art.cover_url.includes("/storage/v1/object/public/")) continue;
+
+        let nextCover = "";
+        const ytId = extractYouTubeId(art.video_url) || extractYouTubeIdFromThumb(art.cover_url);
+
+        if (ytId) {
+          nextCover = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${state.thumbRefreshToken}`;
+        } else if (art.external_url && /^https?:\/\//i.test(art.external_url)) {
+          nextCover = await fetchLatestExternalOgpImage(art.external_url);
+        }
+
+        if (nextCover && nextCover !== art.cover_url) {
+          const { error } = await sb.from("articles").update({ cover_url: nextCover }).eq("id", art.id);
+          if (!error) updatedCount++;
+        }
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "既存記事のサムネを一括最新化";
+      }
+
+      await refreshAll();
+      showToast(`既存記事・アーカイブ ${updatedCount} 件のサムネイルを最新状態に更新しました。`);
+    }
+
     async function batchOptimizeAllAdminArticles() {
       if (!canManageArticles() || state.adminArticles.length === 0) return;
       const btn = document.getElementById("batch-opt-articles-btn");
@@ -5723,6 +6386,10 @@
                 </p>
               </div>
               <div class="flex flex-wrap gap-2 self-start sm:self-auto">
+                <button type="button" id="batch-refresh-thumbs-btn" onclick="refreshAllExistingArticleThumbnails()"
+                  class="bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3.5 py-2.5 border-2 border-black whitespace-nowrap transition">
+                  既存記事のサムネを一括最新化
+                </button>
                 <button type="button" id="batch-opt-articles-btn" onclick="batchOptimizeAllAdminArticles()"
                   class="bg-[#FFE600] hover:bg-yellow-300 text-black text-xs font-black px-3.5 py-2.5 border-2 border-black whitespace-nowrap transition">
                   既存記事の題字・書式を一括最適化
@@ -5866,10 +6533,16 @@
                     <label class="block text-xs font-black text-black">アイキャッチ画像（任意・横長16:9推奨・5MB以下）</label>
                     <p class="text-[11px] font-medium text-zinc-600">※note等から自動取り込みした場合やYouTube URLを入力した場合は自動でセットされます。</p>
                   </div>
-                  <label class="inline-flex items-center justify-center bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 cursor-pointer whitespace-nowrap transition">
-                    <span>画像ファイルを選択</span>
-                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadImageToStorage(event, 'art-cover-url', 'art-cover-status', 'art-cover-preview-wrap', 'art-cover-preview-img', 'article')" class="hidden" />
-                  </label>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="refreshEditingArticleThumbnail()"
+                      class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black text-xs font-black px-3 py-1.5 whitespace-nowrap transition">
+                      元URL / YouTubeから最新サムネ再取得
+                    </button>
+                    <label class="inline-flex items-center justify-center bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 cursor-pointer whitespace-nowrap transition">
+                      <span>画像ファイルを選択</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="uploadImageToStorage(event, 'art-cover-url', 'art-cover-status', 'art-cover-preview-wrap', 'art-cover-preview-img', 'article')" class="hidden" />
+                    </label>
+                  </div>
                 </div>
                 <input id="art-cover-url" type="url" value="${esc(coverVal)}"
                   oninput="updateImagePreview(this.value, 'art-cover-preview-wrap', 'art-cover-preview-img')"
