@@ -104,6 +104,9 @@
     .hero-flyer-flow {
       animation: heroFlyerFlow 48s linear infinite;
     }
+    .hero-flyer-flow:hover {
+      animation-play-state: paused;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#FFE600] selection:text-black">
@@ -179,7 +182,7 @@
       <!-- 2. 動画の上にかける暗幕（フライヤーを浮き立たせる） -->
       <div class="absolute inset-0 z-[2] bg-zinc-950/50 pointer-events-none"></div>
 
-      <!-- 3. 登録済み公演フライヤー（動画より手前・クリック可能） -->
+    <!-- 3. 登録済み公演フライヤー（クリック可能） -->
       <div id="hero-flyer-backdrop" class="hidden absolute inset-0 z-[5] overflow-hidden opacity-90">
         <div class="w-full h-full -rotate-2 scale-105 flex items-center">
           <div id="hero-flyer-track" class="hero-flyer-flow flex items-center gap-5 h-full w-max"></div>
@@ -198,7 +201,7 @@
         ❚❚ VIDEO PAUSE
       </button>
 
-      <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 md:pb-14 pointer-events-none">
+   <div class="relative z-10 max-w-6xl w-full mx-auto px-4 pt-16 sm:pt-20 pb-8 sm:pb-12 md:pb-14 pointer-events-none">
         <div class="max-w-3xl space-y-4 sm:space-y-5 pointer-events-auto">
           <div class="inline-flex items-center gap-2 bg-white text-black text-[10px] sm:text-[11px] font-display font-black px-2.5 sm:px-3 py-1 uppercase tracking-wider border-2 border-black">
             <span class="w-2 h-2 rounded-full bg-[#FF2E00] animate-ping shrink-0"></span>
@@ -952,13 +955,39 @@ function renderHeroFlyerBackdrop() {
       if (!wrap || !track) return;
 
       const posters = state.plays
-        .map(p => ({ title: p.title, url: safeImageUrl(p.poster_url) }))
+        .map(p => ({ id: p.id, title: p.title, url: safeImageUrl(p.poster_url) }))
         .filter(p => p.url);
 
       if (posters.length === 0) {
         wrap.classList.add("hidden");
         return;
       }
+
+      // ページを開くたびにランダム順にシャッフル
+      for (let i = posters.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [posters[i], posters[j]] = [posters[j], posters[i]];
+      }
+
+      // 公演数が少なくても途切れないよう最低8枚分に拡張して2周繋げる
+      const base = [];
+      while (base.length < Math.max(8, posters.length)) {
+        base.push(...posters);
+      }
+      const loopItems = [...base, ...base];
+
+      track.innerHTML = loopItems.map(item => `
+        <button type="button" onclick="openPlayModal('${esc(item.id)}')" title="${esc(item.title)} の詳細・予約を開く"
+          class="group relative h-[72%] aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none">
+          <img src="${esc(item.url)}" alt="${esc(item.title)}" loading="lazy" class="w-full h-full object-cover" />
+          <span class="opacity-0 group-hover:opacity-100 absolute inset-x-0 bottom-0 bg-black/85 text-[#FFE600] text-[11px] font-black px-2 py-1.5 text-left line-clamp-2 transition-opacity">
+            ${esc(item.title)} →
+          </span>
+        </button>
+      `).join("");
+
+      wrap.classList.remove("hidden");
+    }
 
       // ページを開くたびにランダム順にシャッフル
       for (let i = posters.length - 1; i > 0; i--) {
