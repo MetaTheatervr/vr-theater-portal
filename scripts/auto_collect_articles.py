@@ -47,19 +47,75 @@ def strip_emojis(text: str) -> str:
 def _norm_compare(s: str) -> str:
     s = re.sub(r"^#+\s*", "", str(s or "").lower())
     s = s.replace("**", "")
-    return re.sub(r"[\s　「」『』【】（）()\[\]｜|・:：!！?？,、.。〜～\-—_]", "", s)
+    return re.sub(r"[\s　「」『』【】（）()\[\]〈〉《》｜|・:：!！?？,、.。〜～\-—_/]", "", s)
+
+
+def calc_text_similarity(a: str, b: str) -> float:
+    s1 = _norm_compare(a)
+    s2 = _norm_compare(b)
+    if not s1 or not s2:
+        return 0.0
+    if s1 == s2:
+        return 1.0
+    min_len = min(len(s1), len(s2))
+    max_len = max(len(s1), len(s2))
+    if min_len >= 8 and (s1 in s2 or s2 in s1):
+        return max(0.76, min_len / max_len)
+    if len(s1) < 2 or len(s2) < 2:
+        return 0.0
+    bg1: dict[str, int] = {}
+    for i in range(len(s1) - 1):
+        g = s1[i : i + 2]
+        bg1[g] = bg1.get(g, 0) + 1
+    inter = 0
+    for i in range(len(s2) - 1):
+        g = s2[i : i + 2]
+        c = bg1.get(g, 0)
+        if c > 0:
+            inter += 1
+            bg1[g] = c - 1
+    return (2.0 * inter) / ((len(s1) - 1) + (len(s2) - 1))
+
+
+def optimize_title_text(raw_title: str) -> str:
+    t = strip_emojis(raw_title)
+    t = re.sub(r"^#+\s*", "", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"\1", t).replace("**", "")
+    t = re.sub(r"\s*[｜|\-]\s*(?:note（ノート）|note|YouTube|VR THEATER PORTAL|VR THEATER MAGAZINE)\s*$", "", t, flags=re.I)
+    t = re.sub(r"\s{2,}", " ", t).strip()
+    m = re.match(r"^(.{6,}?)\s*[：:|｜\-—]\s*(.{6,})$", t)
+    if m and calc_text_similarity(m.group(1), m.group(2)) >= 0.8:
+        t = m.group(1).strip() if len(m.group(1)) >= len(m.group(2)) else m.group(2).strip()
+    return t[:100]
+
+
+def ensure_unique_title(candidate_title: str, existing_titles: list[str], fallback_tag: str = "") -> str:
+    clean = optimize_title_text(candidate_title)
+    if not any(calc_text_similarity(clean, ex) >= 0.82 for ex in existing_titles):
+        return clean
+    if fallback_tag and fallback_tag not in clean:
+        tagged = f"{clean}（{fallback_tag}）"[:100]
+        if not any(_norm_compare(tagged) == _norm_compare(ex) for ex in existing_titles):
+            return tagged
+    for idx in range(2, 10):
+        numbered = f"{clean}（続報{idx}）"[:100]
+        if not any(_norm_compare(numbered) == _norm_compare(ex) for ex in existing_titles):
+            return numbered
+    return clean
 
 
 def normalize_portal_markdown(text: str, title: str = "", excerpt: str = "") -> str:
     """記事タイトル・リード文の重複除去、見出し階層（## / ###）・箇条書き・リンク書式の自動最適化"""
     s = strip_emojis(text)
-    norm_title = _norm_compare(title)
+    clean_title = optimize_title_text(title)
+    norm_title = _norm_compare(clean_title)
     norm_excerpt = _norm_compare(excerpt)
 
     cleaned: list[str] = []
-    seen_content = False
+    content_para_count = 0
     last_heading_norm = ""
     seen_footnote = False
+    seen_major_headings: list[str] = []
 
     for raw_line in s.splitlines():
         line = raw_line.strip()
@@ -80,14 +136,16 @@ def normalize_portal_markdown(text: str, title: str = "", excerpt: str = "") -> 
             norm_h = _norm_compare(htext)
             if not norm_h:
                 continue
-            # 冒頭でタイトルと同じ題字が繰り返されていたら除去
-            if not seen_content and norm_title and (
+            # 序盤（最初の1段落以内）で記事タイトルと重複・酷似している見出し（# / ## / ### すべて）を除去
+            if content_para_count <= 1 and norm_title and (
                 norm_h == norm_title
-                or (level == 1 and (norm_h in norm_title or norm_title in norm_h))
+                or calc_text_similarity(htext, clean_title) >= 0.64
             ):
                 continue
-            # 連続する重複見出しを除去
-            if norm_h == last_heading_norm:
+            # 直前または記事内の既存見出しとの重複を除去
+            if last_heading_norm and (norm_h == last_heading_norm or calc_text_similarity(norm_h, last_heading_norm) >= 0.85):
+                continue
+            if level <= 2 and any(prev == norm_h or (len(norm_h) >= 8 and calc_text_similarity(norm_h, prev) >= 0.88) for prev in seen_major_headings):
                 continue
             # 末尾の「掲載情報」セクション重複を防止
             if re.match(r"^(?:掲載情報|本記事の掲載情報)", htext):
@@ -96,17 +154,21 @@ def normalize_portal_markdown(text: str, title: str = "", excerpt: str = "") -> 
                 seen_footnote = True
 
             last_heading_norm = norm_h
+            if level <= 2:
+                seen_major_headings.append(norm_h)
             prefix = "### " if level >= 3 else "## "
             if cleaned and cleaned[-1] != "":
                 cleaned.append("")
             cleaned.append(prefix + htext)
             continue
 
-        if not seen_content:
-            norm_line = _norm_compare(line)
-            if norm_title and norm_line == norm_title:
+        if content_para_count == 0:
+            stripped_line = re.sub(r"^\*\*(.+)\*\*$", r"\1", line)
+            stripped_line = re.sub(r"^title\s*[:：]\s*", "", stripped_line, flags=re.I).strip()
+            norm_line = _norm_compare(stripped_line)
+            if norm_title and (norm_line == norm_title or (len(stripped_line) <= 120 and calc_text_similarity(stripped_line, clean_title) >= 0.68)):
                 continue
-            if norm_excerpt and len(norm_excerpt) >= 20 and norm_line == norm_excerpt:
+            if norm_excerpt and len(norm_excerpt) >= 18 and (norm_line == norm_excerpt or calc_text_similarity(stripped_line, excerpt) >= 0.75):
                 continue
 
         # 箇条書き記号の統一（* / ・ / • -> - ）
@@ -119,7 +181,7 @@ def normalize_portal_markdown(text: str, title: str = "", excerpt: str = "") -> 
         if line.count("**") % 2 == 1:
             line = line.replace("**", "")
 
-        seen_content = True
+        content_para_count += 1
         last_heading_norm = ""
         cleaned.append(line)
 
@@ -432,8 +494,11 @@ def collect_candidates(cfg: dict, lookback_days: int) -> list[dict]:
         if any(kw in haystack for kw in exclude_kws):
             continue
         norm_url = it["url"].split("#")[0].rstrip("/")
-        if norm_url not in dedup:
-            dedup[norm_url] = it
+        if norm_url in dedup:
+            continue
+        if any(calc_text_similarity(it["title"], prev["title"]) >= 0.80 for prev in dedup.values()):
+            continue
+        dedup[norm_url] = it
 
     result = sorted(dedup.values(), key=lambda x: x["published_at"], reverse=True)
     print(f"[INFO] Total recent unique candidates ({lookback_days}d): {len(result)}")
@@ -451,16 +516,20 @@ class SupabaseAdmin:
             "Authorization": f"Bearer {service_key}",
         }
 
-    def get_existing_article_urls(self) -> set[str]:
+    def get_existing_articles_meta(self) -> tuple[set[str], list[str]]:
         endpoint = f"{self.base}/rest/v1/articles?select=external_url,video_url,title&order=published_at.desc&limit=500"
         _, rows = http_json(endpoint, headers=self.headers)
-        urls = set()
+        urls: set[str] = set()
+        titles: list[str] = []
         for r in rows or []:
             for k in ("external_url", "video_url"):
                 val = (r.get(k) or "").strip().split("#")[0].rstrip("/")
                 if val:
                     urls.add(val)
-        return urls
+            t = (r.get("title") or "").strip()
+            if t:
+                titles.append(t)
+        return urls, titles
 
     def get_default_author_id(self) -> str | None:
         env_id = os.environ.get("ARTICLE_AUTHOR_ID", "").strip()
@@ -682,7 +751,7 @@ FOOTNOTE_TEXT = (
 )
 
 
-def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], existing_urls: set[str], author_id: str | None, dry_run: bool) -> list[dict]:
+def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], existing_urls: set[str], existing_titles: list[str], author_id: str | None, dry_run: bool) -> list[dict]:
     created = []
     limit = int(cfg.get("max_individual_per_run", 3))
     auto_pub = bool(cfg.get("auto_publish", False))
@@ -693,6 +762,9 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
             break
         norm_url = item["url"].split("#")[0].rstrip("/")
         if norm_url in existing_urls:
+            continue
+        if any(calc_text_similarity(item["title"], ex_t) >= 0.80 for ex_t in existing_titles):
+            print(f"[SKIP] Topic title already covered: {item['title']}")
             continue
 
         # STEP 1: 元ページから本文・OGPを深く取得
@@ -727,6 +799,8 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
             f"{research_memo or '（追加のWeb裏取り情報は取得できませんでした。一次情報に書かれている事実と、VR演劇の一般的な基礎知識の補足のみを用いて丁寧に執筆してください）'}\n\n"
             f"【裏取り時に参照した外部ページ名】\n"
             f"{sources_text or '（なし）'}\n\n"
+            f"【既存の掲載記事タイトル（これらと題字・切り口・定型フレーズが被らない固有の38文字前後の簡潔な題字にすること）】\n"
+            f"{chr(10).join('- ' + t for t in existing_titles[:15]) if existing_titles else '（なし）'}\n\n"
             f"上記をもとに、1,600〜2,600文字程度の丁寧で読み応えのある教科書調の解説記事を作成してください。"
         )
 
@@ -747,7 +821,9 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
         if cat not in VALID_CATEGORIES:
             cat = "NEWS"
 
-        title = strip_emojis(ai.get("title") or item["title"])[:100]
+        raw_ai_title = ai.get("title") or item["title"]
+        title = ensure_unique_title(raw_ai_title, existing_titles, fallback_tag=item["source_service"])
+        existing_titles.insert(0, title)
         excerpt = strip_emojis(ai.get("excerpt") or summary[:140])[:240]
         body = normalize_portal_markdown((ai.get("body") or "") + FOOTNOTE_TEXT, title=title, excerpt=excerpt)
 
@@ -781,9 +857,12 @@ def generate_individual_drafts(cfg: dict, sb: SupabaseAdmin | None, api_key: str
     return created
 
 
-def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], author_id: str | None, dry_run: bool) -> dict | None:
+def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin | None, api_key: str, model: str, candidates: list[dict], existing_titles: list[str], author_id: str | None, dry_run: bool) -> dict | None:
     now_jst = datetime.datetime.now(JST)
     date_label = now_jst.strftime("%Y/%m/%d")
+    if any((date_label in ex_t and "まとめ" in ex_t) for ex_t in existing_titles):
+        print(f"[SKIP] Weekly roundup for {date_label} already exists.")
+        return None
     auto_pub = bool(cfg.get("auto_publish", False))
     default_author = cfg.get("author_name_roundup", "VR THEATER PORTAL")
 
@@ -821,7 +900,8 @@ def generate_roundup_draft(cfg: dict, sb: SupabaseAdmin | None, api_key: str, mo
     )
 
     ai = call_gemini_json(api_key, model, SYSTEM_PROMPT_ROUNDUP, user_prompt)
-    title = strip_emojis(ai.get("title") or f"今週のVR演劇トピック解説まとめ（{date_label}号）")[:100]
+    title = ensure_unique_title(ai.get("title") or f"今週のVR演劇トピック解説まとめ（{date_label}号）", existing_titles, fallback_tag=date_label)
+    existing_titles.insert(0, title)
     excerpt = strip_emojis(ai.get("excerpt") or "直近1週間のVR演劇・メタバース演劇の主要トピックと背景を丁寧に解説しました。")[:240]
     body = normalize_portal_markdown((ai.get("body") or "") + FOOTNOTE_TEXT, title=title, excerpt=excerpt)
     cat = str(ai.get("category", "NEWS")).upper().strip()
@@ -898,7 +978,7 @@ def main():
         sys.exit(1)
 
     sb = SupabaseAdmin(sb_url, sb_key) if (sb_url and sb_key) else None
-    existing_urls = sb.get_existing_article_urls() if sb else set()
+    existing_urls, existing_titles = sb.get_existing_articles_meta() if sb else (set(), [])
     author_id = sb.get_default_author_id() if sb else None
 
     lookback = max(
@@ -910,11 +990,11 @@ def main():
     created_all = []
     if args.mode in ("individual", "both"):
         created_all.extend(
-            generate_individual_drafts(cfg, sb, gemini_key, gemini_model, candidates, existing_urls, author_id, args.dry_run)
+            generate_individual_drafts(cfg, sb, gemini_key, gemini_model, candidates, existing_urls, existing_titles, author_id, args.dry_run)
         )
 
     if args.mode in ("roundup", "both"):
-        roundup = generate_roundup_draft(cfg, sb, gemini_key, gemini_model, candidates, author_id, args.dry_run)
+        roundup = generate_roundup_draft(cfg, sb, gemini_key, gemini_model, candidates, existing_titles, author_id, args.dry_run)
         if roundup:
             created_all.append(roundup)
 
