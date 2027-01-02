@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VR THEATER PORTAL - VR演劇・カルチャー＆チケット</title>
-  <meta name="description" content="VRChat上の演劇・イマーシブ公演・パーティクルライブを探してそのまま予約。縦長フライヤー一覧、配信アーカイブ（Video）・インタビュー記事、4つの入場スタイル、自動確認メールを備えたVRカルチャーポータル。" />
+  <meta name="description" content="VRChat・cluster上の演劇・イマーシブ公演・パーティクルライブを探してそのまま予約。縦長フライヤー一覧、配信アーカイブ（Video）・インタビュー記事、4つの入場スタイル、自動確認メールを備えたVRカルチャーポータル。" />
 
   <!-- OGP / X (Twitter) / Discord シェア用メタタグ -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="VR THEATER PORTAL" />
   <meta property="og:title" content="VR THEATER PORTAL - VR演劇・カルチャー＆チケット" />
-  <meta property="og:description" content="VRChat演劇・イベントの検索・チケット予約・カルチャー記事＆配信アーカイブ・終演後ネタバレ感想戦ポータル" />
+  <meta property="og:description" content="VRChat・clusterの演劇・イベント検索・チケット予約・カルチャー記事＆配信アーカイブ・終演後ネタバレ感想戦ポータル" />
   <meta property="og:url" content="https://metatheatervr.github.io/" />
   <meta property="og:image" content="https://metatheatervr.github.io/ogp.png" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -107,6 +107,11 @@
     .hero-flyer-flow:hover {
       animation-play-state: paused;
     }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee-track, .marquee-track-reverse, .stage-glow, .hero-flyer-flow {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#FFE600] selection:text-black">
@@ -176,6 +181,7 @@
         muted
         loop
         playsinline
+        preload="metadata"
         class="hidden absolute inset-0 z-[1] w-full h-full object-cover opacity-40"
       ></video>
 
@@ -281,7 +287,7 @@
           <input
             id="search-input"
             type="text"
-            oninput="renderPlays()"
+            oninput="debouncedRenderPlays()"
             placeholder="公演タイトル・劇団名・キーワードを入力..."
             class="flex-1 bg-white border-2 border-black px-3.5 py-2 sm:py-2.5 text-sm font-bold text-black placeholder:text-zinc-400 focus:outline-none"
           />
@@ -320,7 +326,7 @@
 
         <div class="pop-card bg-white p-3 sm:p-5 flex justify-center" style="background-image: radial-gradient(#d4d4d8 1px, transparent 1px); background-size: 16px 16px;">
           <button type="button" onclick="openCalendarZoom()" class="inline-block max-w-full group relative overflow-hidden border-2 border-black bg-white shadow-[4px_4px_0px_#111]">
-            <img id="monthly-calendar-img" src="./calendar.png" alt="今月のVR演劇カレンダー（Wonder Note）"
+            <img id="monthly-calendar-img" src="./calendar.png" loading="lazy" decoding="async" alt="今月のVR演劇カレンダー（Wonder Note）"
               onerror="document.getElementById('monthly-calendar-section').classList.add('hidden')"
               class="block max-w-full max-h-[580px] w-auto h-auto object-contain group-hover:scale-[1.01] transition duration-300" />
             <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[11px] font-black px-3 py-1">
@@ -386,7 +392,7 @@
         <input
           id="article-search-input"
           type="text"
-          oninput="renderMagazineView()"
+          oninput="debouncedRenderMagazine()"
           placeholder="タイトル・ゲスト名・キーワードで検索..."
           class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
         />
@@ -497,7 +503,7 @@
         ✕ 閉じる
       </button>
       <div class="w-full overflow-auto border-2 border-black bg-zinc-950">
-        <img id="calendar-zoom-img" src="./calendar.png" alt="今月のVR演劇カレンダー拡大" class="w-full h-auto object-contain" />
+        <img id="calendar-zoom-img" src="./calendar.png" decoding="async" alt="今月のVR演劇カレンダー拡大" class="w-full h-auto object-contain" />
       </div>
     </div>
   </div>
@@ -656,7 +662,8 @@
       adminShowCancelled: false,
       adminEmailLogs: [],
       adminBoardPosts: [],
-      adminLoading: false
+      adminLoading: false,
+      heroVideoPausedByUser: false
     };
 
     const ERROR_MESSAGES = {
@@ -939,9 +946,11 @@
       const btn = document.getElementById("hero-video-toggle");
       if (!video) return;
       if (video.paused) {
-        video.play();
+        state.heroVideoPausedByUser = false;
+        video.play().catch(() => {});
         btn.textContent = "❚❚ VIDEO PAUSE";
       } else {
+        state.heroVideoPausedByUser = true;
         video.pause();
         btn.textContent = "▶ VIDEO PLAY";
       }
@@ -977,7 +986,7 @@
       track.innerHTML = loopItems.map(item => `
         <button type="button" onclick="openPlayModal('${esc(item.id)}')" title="${esc(item.title)} の詳細・予約を開く"
           class="group relative w-40 sm:w-52 md:w-60 aspect-[3/4] shrink-0 border-2 border-white/80 hover:border-[#FFE600] bg-zinc-900 shadow-[0_12px_30px_rgba(0,0,0,0.85)] overflow-hidden cursor-pointer transition-transform duration-200 hover:scale-105 focus:outline-none">
-          <img src="${esc(item.url)}" alt="${esc(item.title)}" class="w-full h-full object-cover block" />
+          <img src="${esc(item.url)}" alt="${esc(item.title)}" loading="lazy" decoding="async" class="w-full h-full object-cover block" />
           <span class="opacity-0 group-hover:opacity-100 absolute inset-x-0 bottom-0 bg-black/85 text-[#FFE600] text-[11px] font-black px-2 py-1.5 text-left line-clamp-2 transition-opacity">
             ${esc(item.title)} →
           </span>
@@ -1107,8 +1116,9 @@
       const play = state.plays.find(p => p.id === playId) || state.adminPlays.find(p => p.id === playId);
       if (!play) return;
       const shareUrl = getPlayShareUrl(playId);
-      const styleLabel = getEntryMeta(play.entry_type).label;
-      const text = `🎭 VR演劇・イベント「${play.title}」（${play.troupe}）\n📅 ${formatDate(play.event_date)} 開演 [${styleLabel}]\n詳細はこちら👇\n#VR演劇 #VRChat`;
+      const styleLabel = getPublicEntryMeta(play.entry_type, play.platform).label;
+      const platformTag = play.platform === "cluster" ? "#cluster" : "#VRChat";
+      const text = `🎭 VR演劇・イベント「${play.title}」（${play.troupe}）\n📅 ${formatDate(play.event_date)} 開演 [${styleLabel}]\n詳細はこちら👇\n#VR演劇 ${platformTag}`;
       window.open(`https://x.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, "_blank", "noopener,noreferrer");
     }
 
@@ -1130,6 +1140,37 @@
         : "fixed bottom-4 right-4 left-4 sm:left-auto z-[60] sm:max-w-sm bg-black border-2 border-[#FFE600] text-white text-xs font-black px-4 py-3 shadow-[4px_4px_0px_#FFE600]";
       clearTimeout(state.toastTimer);
       state.toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function toJapaneseError(err) {
+      const raw = String(err?.message || err || "");
+      if (/Invalid login credentials/i.test(raw)) return "メールアドレスまたはパスワードが正しくありません。";
+      if (/Email not confirmed/i.test(raw)) return "メール認証が完了していません。受信トレイを確認してください。";
+      if (/User already registered/i.test(raw)) return "このメールアドレスはすでに登録されています。";
+      if (/Password should be at least/i.test(raw)) return "パスワードは6文字以上で入力してください。";
+      if (/duplicate key/i.test(raw)) return "すでに登録済みのデータです。";
+      if (/JWT|session/i.test(raw)) return "ログインの有効期限が切れました。再ログインしてください。";
+      return raw || "通信エラーが発生しました。時間をおいて再度お試しください。";
+    }
+
+    function syncBodyScrollLock() {
+      const anyOpen = ["play-modal", "auth-modal", "legal-modal", "calendar-zoom-modal"].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.body.classList.toggle("overflow-hidden", anyOpen);
+    }
+
+    let _playSearchTimer = null;
+    function debouncedRenderPlays() {
+      clearTimeout(_playSearchTimer);
+      _playSearchTimer = setTimeout(() => renderPlays(), 140);
+    }
+
+    let _magSearchTimer = null;
+    function debouncedRenderMagazine() {
+      clearTimeout(_magSearchTimer);
+      _magSearchTimer = setTimeout(() => renderMagazineView(), 140);
     }
 
     // 権限判定ヘルパー（運営者 / 主催者 / 指定ライター）
@@ -1247,7 +1288,434 @@
       }
     }
 
+    // =========================================================================
     // データ読み込み
+    // =========================================================================
+    async function loadPlays(opts = {}) {
+      const errBox = document.getElementById("plays-error");
+      if (!sb) {
+        state.plays = [];
+        renderPlays();
+        return;
+      }
+      state.loadingPlays = true;
+      renderPlays();
+
+      const runQuery = (cols) => sb
+        .from("plays")
+        .select(cols)
+        .eq("is_published", true)
+        .order("event_date", { ascending: true });
+
+      let res = await runQuery("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published, platform, reply_to_email, external_event_url");
+      if (res.error) {
+        res = await runQuery("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published");
+      }
+
+      state.loadingPlays = false;
+
+      if (res.error) {
+        errBox.classList.remove("hidden");
+        errBox.innerHTML = `公演データの読み込みに失敗しました：<strong>${esc(res.error.message)}</strong>`;
+        state.plays = [];
+      } else {
+        errBox.classList.add("hidden");
+        state.plays = (res.data || []).map(p => ({
+          ...p,
+          platform: p.platform || "vrchat",
+          entry_type: p.entry_type || "group_role",
+          entry_note: p.entry_note || "",
+          reply_to_email: p.reply_to_email || "",
+          external_event_url: p.external_event_url || ""
+        }));
+        if (!opts.skipContacts) await loadVisiblePlayContacts();
+        updateHeroSpotlight();
+      }
+      if (!opts.skipRender) renderPlays();
+    }
+
+    async function loadArticles(opts = {}) {
+      if (!sb) {
+        state.articles = [];
+        if (!opts.skipRender) renderHomeArticles();
+        return;
+      }
+      const runQuery = (cols) => sb
+        .from("articles")
+        .select(cols)
+        .eq("is_published", true)
+        .order("is_featured", { ascending: false })
+        .order("published_at", { ascending: false });
+
+      let res = await runQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at, external_url, source_service");
+      if (res.error) {
+        res = await runQuery("id, author_id, title, category, author_name, cover_url, video_url, excerpt, body, related_play_id, is_featured, is_published, published_at");
+      }
+
+      if (!res.error) {
+        state.articles = (res.data || []).map(a => ({
+          ...a,
+          external_url: a.external_url || "",
+          source_service: a.source_service || "portal"
+        }));
+      }
+      if (!opts.skipRender) {
+        renderHomeArticles();
+        if (state.currentView === "magazine") renderMagazineView();
+        if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
+      }
+    }
+
+    async function loadVisiblePlayContacts() {
+      if (!sb) return;
+      const { data } = await sb
+        .from("play_contacts")
+        .select("play_id, staff_vrc_name, staff_vrc_url, hide_until_booked");
+      const map = {};
+      (data || []).forEach(c => { map[c.play_id] = c; });
+      state.playContacts = map;
+    }
+
+    async function loadUserData(opts = {}) {
+      if (!sb || !state.user) {
+        state.profile = null;
+        state.favorites = [];
+        state.tickets = [];
+        updateHeaderUI();
+        return;
+      }
+
+      const [profRes, favRes, tktRes] = await Promise.all([
+        sb.from("profiles")
+          .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, verify_requested, verified_at, is_admin, is_writer, is_organizer, is_organizer_banned")
+          .eq("id", state.user.id)
+          .maybeSingle(),
+        sb.from("favorites").select("play_id").eq("user_id", state.user.id),
+        sb.from("tickets")
+          .select("id, play_id, ticket_code, vrc_display_name, status, role_assigned, checked_in, created_at")
+          .eq("user_id", state.user.id)
+          .in("status", ["RESERVED", "PAID"])
+          .order("created_at", { ascending: false })
+      ]);
+
+      state.profile = profRes.data || null;
+      state.favorites = (favRes.data || []).map(r => r.play_id);
+      state.tickets = tktRes.data || [];
+      if (!opts.skipContacts) await loadVisiblePlayContacts();
+      updateHeaderUI();
+    }
+
+    async function refreshAll() {
+      await Promise.all([
+        loadPlays({ skipContacts: true, skipRender: true }),
+        loadArticles({ skipRender: true }),
+        loadUserData({ skipContacts: true })
+      ]);
+      await loadVisiblePlayContacts();
+      updateHeaderUI();
+      renderPlays();
+      renderHomeArticles();
+      if (state.currentView === "magazine") renderMagazineView();
+      if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
+      if (state.currentView === "mypage") renderMyPage();
+      if (state.currentView === "board") renderBoard();
+      if (state.currentView === "admin" && canAccessOrganizerPanel()) {
+        await loadAdminBaseData();
+        renderAdmin();
+      }
+    }
+
+    async function enableOrganizerMode() {
+      if (!state.user) { openAuthModal(); return; }
+      const { data, error } = await sb.rpc("enable_organizer_mode");
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "主催者モードの有効化に失敗しました。", true);
+        return;
+      }
+      await loadUserData();
+      renderMyPage();
+      showToast("⚙️ 主催者モードを有効にしました！ヘッダーの管理ボタンから公演を登録できます。");
+    }
+
+    // 利用規約モーダル
+    function openLegalModal(type) {
+      const box = document.getElementById("legal-modal-body");
+      let title = "";
+      let body = "";
+
+      if (type === "terms") {
+        title = "利用規約・免責事項";
+        body = `
+          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
+            <p>本利用規約は、「VR THEATER PORTAL」（以下「当サイト」）の利用条件を定めるものです。ユーザー、公演主催者および寄稿ライターは、本規約に同意のうえ当サイトを利用するものとします。</p>
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. 非公式サービスに関する免責</span></h4>
+              <p>当サイトは個人・コミュニティによって運営される非公式ポータルであり、VRChat Inc. および関連企業とは一切関係ありません。</p>
+            </div>
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. チケット予約と公演実施の責任</span></h4>
+              <p>各公演の企画・運営・入場案内・中止判断は各主催者（劇団）の責任において行われます。予約後に参加できなくなった場合は、マイページよりキャンセル手続きを行ってください。</p>
+            </div>
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">3. 禁止事項</span></h4>
+              <p>虚偽の公演・記事情報の掲載、なりすまし、無断キャンセルの繰り返し、終演後掲示板での誹謗中傷・荒らし行為、予約者へのスパムメール送信を禁止します。</p>
+            </div>
+          </div>
+        `;
+      } else if (type === "privacy") {
+        title = "プライバシーポリシー";
+        body = `
+          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. 取得する情報</span></h4>
+              <p>認証用メールアドレス、VRChat表示名・プロフィールURL（<code>usr_...</code>）・本人確認ステータス、予約履歴、お気に入り、掲示板投稿内容を保存します。VRChatのパスワードを取得・保存することは一切ありません。</p>
+            </div>
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 主催者への共有とメール配信について</span></h4>
+              <p>予約者の <strong>VRChat表示名・プロフィールURL・本人確認バッジ</strong> は該当公演の主催者に開示されます。<strong>メールアドレスは主催者の画面には表示されず</strong>、予約確認メールや主催者からの公演連絡メールをサーバー経由で自動送信する目的のみに使用します。</p>
+            </div>
+          </div>
+        `;
+      } else {
+        title = "主催者（劇団）・ライター掲載ガイドライン";
+        body = `
+          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. フライヤー・記事画像について</span></h4>
+              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です。記事アイキャッチは横長（16:9）推奨です（YouTube動画URLを設定した場合はサムネイルが自動取得されます）。著作権や利用規約に違反しない素材をご使用ください。</p>
+            </div>
+            <div>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 記事・配信アーカイブ寄稿（公認ライター）について</span></h4>
+              <p>MAGAZINE記事およびVideoアーカイブは、サイト運営者が指定した公認ライターおよび編集部が入稿できます。寄稿をご希望の方はお問い合わせ窓口よりご連絡ください。</p>
+            </div>
+          </div>
+        `;
+      }
+
+      box.innerHTML = `
+        <div class="flex justify-between items-center border-b-2 border-black pb-3 mb-4">
+          <h3 class="text-lg font-black text-black">${esc(title)}</h3>
+          <button type="button" onclick="closeLegalModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1">✕ 閉じる</button>
+        </div>
+        ${body}
+      `;
+      document.getElementById("legal-modal").classList.remove("hidden");
+      syncBodyScrollLock();
+    }
+
+    function closeLegalModal() {
+      document.getElementById("legal-modal").classList.add("hidden");
+      syncBodyScrollLock();
+    }
+
+    // 認証モーダル
+    function openAuthModal(hintText = "") {
+      if (!sb) {
+        showToast("先にSupabaseのURLとキーをindex.htmlに設定してください。", true);
+        return;
+      }
+      document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("auth-message").classList.add("hidden");
+      document.getElementById("auth-modal-hint").textContent = hintText || "予約・確認メール受信・掲示板投稿・公演作成・記事入稿に利用します。";
+      setAuthMode("login");
+      document.getElementById("auth-modal").classList.remove("hidden");
+      syncBodyScrollLock();
+    }
+
+    function closeAuthModal() {
+      document.getElementById("auth-modal").classList.add("hidden");
+      syncBodyScrollLock();
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isLogin = mode === "login";
+      document.getElementById("auth-modal-title").innerHTML = isLogin
+        ? `<span class="marker-yellow">LOGIN</span>`
+        : `<span class="marker-yellow">SIGN UP</span>`;
+      document.getElementById("auth-submit-btn").textContent = isLogin ? "ログインする" : "登録して始める";
+      document.getElementById("auth-password").setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
+      document.getElementById("auth-tab-login").className = isLogin
+        ? "flex-1 py-2.5 text-xs font-black bg-black text-white transition"
+        : "flex-1 py-2.5 text-xs font-black text-zinc-600 hover:text-black transition";
+      document.getElementById("auth-tab-signup").className = !isLogin
+        ? "flex-1 py-2.5 text-xs font-black bg-black text-white transition"
+        : "flex-1 py-2.5 text-xs font-black text-zinc-600 hover:text-black transition";
+      document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("auth-message").classList.add("hidden");
+    }
+
+    async function submitAuth(e) {
+      e.preventDefault();
+      if (!sb) return;
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const errEl = document.getElementById("auth-error");
+      const msgEl = document.getElementById("auth-message");
+      const btn = document.getElementById("auth-submit-btn");
+
+      errEl.classList.add("hidden");
+      msgEl.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        if (state.authMode === "login") {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.user = data.user;
+          await loadUserData();
+          closeAuthModal();
+          renderPlays();
+          if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
+          if (state.currentView === "mypage") renderMyPage();
+          if (state.currentView === "board") renderBoard();
+          showToast("ログインしました！");
+        } else {
+          const { data, error } = await sb.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            state.user = data.user;
+            await loadUserData();
+            closeAuthModal();
+            renderPlays();
+            if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
+            if (state.currentView === "mypage") renderMyPage();
+            showToast("アカウントを作成してログインしました！");
+          } else {
+            msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。";
+            msgEl.classList.remove("hidden");
+          }
+        }
+      } catch (err) {
+        errEl.textContent = toJapaneseError(err);
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function signOut() {
+      if (!sb) return;
+      await sb.auth.signOut();
+      state.user = null;
+      state.profile = null;
+      state.favorites = [];
+      state.tickets = [];
+      state.adminPlays = [];
+      state.adminArticles = [];
+      state.adminWriters = [];
+      state.adminSecrets = {};
+      state.adminContacts = {};
+      updateHeaderUI();
+      renderPlays();
+      if (state.currentView === "mypage") renderMyPage();
+      if (state.currentView === "board") renderBoard();
+      showToast("ログアウトしました。");
+    }
+
+    // 画面切り替え
+    async function switchView(view, opts = {}) {
+      if (view === "admin" && !canAccessOrganizerPanel()) {
+        showToast("マイページの「VRChat本人確認 / 主催者登録」から主催者モードを有効にしてください。", true);
+        return;
+      }
+
+      const prevView = state.currentView;
+      state.currentView = view;
+
+      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
+        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
+      });
+      document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
+      const heroVideo = document.getElementById("hero-video");
+      if (heroVideo && !heroVideo.classList.contains("hidden")) {
+        if (view === "home" && !state.heroVideoPausedByUser) heroVideo.play?.().catch(() => {});
+        else heroVideo.pause?.();
+      }
+
+   if (view !== "article") {
+        state.currentArticleId = null;
+        // ▼ この2行を追加（記事・動画プレイヤーをDOMから完全破棄して音声を即停止）
+        const artBox = document.getElementById("article-page-container");
+        if (artBox) artBox.innerHTML = "";
+        if (!state.currentModalPlayId) {
+          document.title = DEFAULT_TITLE;
+          if (!opts.skipHistory && prevView === "article") {
+            syncUrlParam(null, null, true);
+          } else if (!opts.skipHistory) {
+            syncUrlParam(null, null, false);
+          }
+        }
+      }
+
+      if (view === "home") { renderPlays(); renderHomeArticles(); }
+      if (view === "magazine") { renderArticleCategories(); renderMagazineView(); }
+      if (view === "article") { renderArticlePage(); }
+      if (view === "mypage") renderMyPage();
+      if (view === "admin") {
+        syncAdminTabButtonClasses();
+        await loadAdminBaseData();
+        renderAdmin();
+      }
+      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
+    }
+
+    function renderGenres() {
+      const wrap = document.getElementById("genre-list");
+      wrap.innerHTML = GENRES.map((g, idx) => {
+        const active = state.selectedGenre === g;
+        return `<button type="button" onclick="selectGenreByIdx(${idx})"
+          class="px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap border-2 border-black transition ${
+            active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
+          }">${esc(g)}</button>`;
+      }).join("");
+    }
+
+    function selectGenreByIdx(idx) {
+      state.selectedGenre = GENRES[idx] || "すべて";
+      renderGenres();
+      renderPlays();
+    }
+
+    function toggleFavOnly() {
+      if (!state.user && !state.favOnly) {
+        openAuthModal("「気になる」リストを表示するにはログインしてください。");
+        return;
+      }
+      state.favOnly = !state.favOnly;
+      const btn = document.getElementById("fav-filter-btn");
+      btn.className = state.favOnly
+        ? "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-[#FF3EA5] text-black transition whitespace-nowrap"
+        : "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap";
+      if (state.currentView !== "home") {
+        switchView("home");
+      } else {
+        renderPlays();
+      }
+    }
+
+    async function toggleFavorite(playId, event) {
+      if (event) event.stopPropagation();
+      if (!state.user) {
+        openAuthModal("気になる公演を保存するにはログインしてください。");
+        return;
+      }
+
+      const exists = state.favorites.includes(playId);
+      if (exists) {
+        const { error } = await sb.from("favorites").delete().eq("user_id", state.user.id).eq("play_id", playId);
+        if (error) { showToast("解除に失敗しました：" + error.message, true); return; }
+        state.favorites = state.favorites.filter(id => id !== playId);
+        showToast("気になるリストから外しました。");
+      } else {
+        const { error } = await sb.from("favorites").insert({ user_id: state.user.id, play_id: playId });
+        if (error) { showToast("登録に失敗しました：" + error.message, true); return; }
+        state.favorites.push(playId);
+        showToast("♥ 気になるリストに追加しました！");
+      }
+      renderPlays();
+      if (state.currentView === "mypage") renderMyPage();
+    }
     // =========================================================================
     // 公演一覧描画：縦長フライヤーカード（VRChat / cluster・団体別返信先対応）
     // =========================================================================
@@ -1338,9 +1806,9 @@
             style="background-color: ${poster ? "#111111" : accent};"
             class="relative aspect-[3/4] border-b-2 border-black cursor-pointer overflow-hidden flex items-center justify-center">
             ${poster ? `
-              <img src="${esc(poster)}" alt="" aria-hidden="true" loading="lazy"
-                class="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45" />
-              <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy"
+              <img src="${esc(poster)}" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                decoding="async" class="absolute inset-0 w-full h-full object-cover blur-sm scale-105 opacity-40" />
+              <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy" decoding="async"
                 onerror="this.classList.add('hidden')"
                 class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
             ` : `
@@ -1516,7 +1984,7 @@
         mediaHeaderHtml = `
           ${cover ? `
             <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[480px] object-cover" />
+              <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="w-full max-h-[480px] object-cover" />
             </div>
           ` : ""}
           <div class="border-b-2 border-black bg-zinc-950 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
@@ -1532,7 +2000,7 @@
       } else if (cover) {
         mediaHeaderHtml = `
           <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-            <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[520px] object-cover" />
+            <img src="${esc(cover)}" alt="${esc(art.title)}" decoding="async" class="w-full max-h-[520px] object-cover" />
           </div>`;
       }
 
@@ -1670,7 +2138,7 @@
         <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
           <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
             ${cover ? `
-              <img src="${esc(cover)}" alt="${esc(art.title)}" loading="lazy"
+              <img src="${esc(cover)}" alt="${esc(art.title)}" loading="lazy" decoding="async"
                 class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
             ` : `
               <div class="p-4 text-center select-none flex flex-col items-center justify-center">
@@ -1956,7 +2424,7 @@
         <div class="py-5 space-y-5">
           ${poster ? `
             <div class="border-2 border-black bg-zinc-950 max-h-[520px] flex items-center justify-center overflow-hidden p-2">
-              <img src="${esc(poster)}" alt="${esc(play.title)}" class="max-h-[500px] w-auto object-contain" />
+              <img src="${esc(poster)}" alt="${esc(play.title)}" decoding="async" class="max-h-[500px] w-auto object-contain" />
             </div>
           ` : ""}
 
@@ -2008,11 +2476,13 @@
         </div>
       `;
       document.getElementById("play-modal").classList.remove("hidden");
+      syncBodyScrollLock();
     }
 
     function closePlayModal() {
       state.currentModalPlayId = null;
       document.getElementById("play-modal").classList.add("hidden");
+      syncBodyScrollLock();
       if (state.currentView === "article" && state.currentArticleId) {
         const art = state.articles.find(a => a.id === state.currentArticleId) || state.adminArticles.find(a => a.id === state.currentArticleId);
         document.title = art ? `${art.title} | VR THEATER MAGAZINE` : DEFAULT_TITLE;
@@ -2418,1364 +2888,6 @@
         `).join("") + `</div>`;
         return;
       }
-      
-    async function loadVisiblePlayContacts() {
-      if (!sb) return;
-      const { data } = await sb
-        .from("play_contacts")
-        .select("play_id, staff_vrc_name, staff_vrc_url, hide_until_booked");
-      const map = {};
-      (data || []).forEach(c => { map[c.play_id] = c; });
-      state.playContacts = map;
-    }
-
-    async function loadUserData() {
-      if (!sb || !state.user) {
-        state.profile = null;
-        state.favorites = [];
-        state.tickets = [];
-        updateHeaderUI();
-        return;
-      }
-
-      const [profRes, favRes, tktRes] = await Promise.all([
-        sb.from("profiles")
-          .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, verify_requested, verified_at, is_admin, is_writer, is_organizer, is_organizer_banned")
-          .eq("id", state.user.id)
-          .maybeSingle(),
-        sb.from("favorites").select("play_id").eq("user_id", state.user.id),
-        sb.from("tickets")
-          .select("id, play_id, ticket_code, vrc_display_name, status, role_assigned, checked_in, created_at")
-          .eq("user_id", state.user.id)
-          .in("status", ["RESERVED", "PAID"])
-          .order("created_at", { ascending: false })
-      ]);
-
-      state.profile = profRes.data || null;
-      state.favorites = (favRes.data || []).map(r => r.play_id);
-      state.tickets = tktRes.data || [];
-      await loadVisiblePlayContacts();
-      updateHeaderUI();
-    }
-
-    async function refreshAll() {
-      await Promise.all([loadPlays(), loadArticles(), loadUserData()]);
-      updateHeaderUI();
-      renderPlays();
-      renderHomeArticles();
-      if (state.currentView === "magazine") renderMagazineView();
-      if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
-      if (state.currentView === "mypage") renderMyPage();
-      if (state.currentView === "board") renderBoard();
-      if (state.currentView === "admin" && canAccessOrganizerPanel()) {
-        await loadAdminBaseData();
-        renderAdmin();
-      }
-    }
-
-    async function enableOrganizerMode() {
-      if (!state.user) { openAuthModal(); return; }
-      const { data, error } = await sb.rpc("enable_organizer_mode");
-      if (error || !data?.ok) {
-        showToast(ERROR_MESSAGES[data?.error] || error?.message || "主催者モードの有効化に失敗しました。", true);
-        return;
-      }
-      await loadUserData();
-      renderMyPage();
-      showToast("⚙️ 主催者モードを有効にしました！ヘッダーの管理ボタンから公演を登録できます。");
-    }
-    // === ここまで パート 1/3（このすぐ下の行に パート 2/3 を貼り付けてください） ===
-    // === ここから パート 2/3 ===
-
-    // 利用規約モーダル
-    function openLegalModal(type) {
-      const box = document.getElementById("legal-modal-body");
-      let title = "";
-      let body = "";
-
-      if (type === "terms") {
-        title = "利用規約・免責事項";
-        body = `
-          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
-            <p>本利用規約は、「VR THEATER PORTAL」（以下「当サイト」）の利用条件を定めるものです。ユーザー、公演主催者および寄稿ライターは、本規約に同意のうえ当サイトを利用するものとします。</p>
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. 非公式サービスに関する免責</span></h4>
-              <p>当サイトは個人・コミュニティによって運営される非公式ポータルであり、VRChat Inc. および関連企業とは一切関係ありません。</p>
-            </div>
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. チケット予約と公演実施の責任</span></h4>
-              <p>各公演の企画・運営・入場案内・中止判断は各主催者（劇団）の責任において行われます。予約後に参加できなくなった場合は、マイページよりキャンセル手続きを行ってください。</p>
-            </div>
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">3. 禁止事項</span></h4>
-              <p>虚偽の公演・記事情報の掲載、なりすまし、無断キャンセルの繰り返し、終演後掲示板での誹謗中傷・荒らし行為、予約者へのスパムメール送信を禁止します。</p>
-            </div>
-          </div>
-        `;
-      } else if (type === "privacy") {
-        title = "プライバシーポリシー";
-        body = `
-          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. 取得する情報</span></h4>
-              <p>認証用メールアドレス、VRChat表示名・プロフィールURL（<code>usr_...</code>）・本人確認ステータス、予約履歴、お気に入り、掲示板投稿内容を保存します。VRChatのパスワードを取得・保存することは一切ありません。</p>
-            </div>
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 主催者への共有とメール配信について</span></h4>
-              <p>予約者の <strong>VRChat表示名・プロフィールURL・本人確認バッジ</strong> は該当公演の主催者に開示されます。<strong>メールアドレスは主催者の画面には表示されず</strong>、予約確認メールや主催者からの公演連絡メールをサーバー経由で自動送信する目的のみに使用します。</p>
-            </div>
-          </div>
-        `;
-      } else {
-        title = "主催者（劇団）・ライター掲載ガイドライン";
-        body = `
-          <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. フライヤー・記事画像について</span></h4>
-              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です。記事アイキャッチは横長（16:9）推奨です（YouTube動画URLを設定した場合はサムネイルが自動取得されます）。著作権や利用規約に違反しない素材をご使用ください。</p>
-            </div>
-            <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 記事・配信アーカイブ寄稿（公認ライター）について</span></h4>
-              <p>MAGAZINE記事およびVideoアーカイブは、サイト運営者が指定した公認ライターおよび編集部が入稿できます。寄稿をご希望の方はお問い合わせ窓口よりご連絡ください。</p>
-            </div>
-          </div>
-        `;
-      }
-
-      box.innerHTML = `
-        <div class="flex justify-between items-center border-b-2 border-black pb-3 mb-4">
-          <h3 class="text-lg font-black text-black">${esc(title)}</h3>
-          <button type="button" onclick="closeLegalModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1">✕ 閉じる</button>
-        </div>
-        ${body}
-      `;
-      document.getElementById("legal-modal").classList.remove("hidden");
-    }
-
-    function closeLegalModal() {
-      document.getElementById("legal-modal").classList.add("hidden");
-    }
-
-    // 認証モーダル
-    function openAuthModal(hintText = "") {
-      if (!sb) {
-        showToast("先にSupabaseのURLとキーをindex.htmlに設定してください。", true);
-        return;
-      }
-      document.getElementById("auth-error").classList.add("hidden");
-      document.getElementById("auth-message").classList.add("hidden");
-      document.getElementById("auth-modal-hint").textContent = hintText || "予約・確認メール受信・掲示板投稿・公演作成・記事入稿に利用します。";
-      setAuthMode("login");
-      document.getElementById("auth-modal").classList.remove("hidden");
-    }
-
-    function closeAuthModal() {
-      document.getElementById("auth-modal").classList.add("hidden");
-    }
-
-    function setAuthMode(mode) {
-      state.authMode = mode;
-      const isLogin = mode === "login";
-      document.getElementById("auth-modal-title").innerHTML = isLogin
-        ? `<span class="marker-yellow">LOGIN</span>`
-        : `<span class="marker-yellow">SIGN UP</span>`;
-      document.getElementById("auth-submit-btn").textContent = isLogin ? "ログインする" : "登録して始める";
-      document.getElementById("auth-password").setAttribute("autocomplete", isLogin ? "current-password" : "new-password");
-      document.getElementById("auth-tab-login").className = isLogin
-        ? "flex-1 py-2.5 text-xs font-black bg-black text-white transition"
-        : "flex-1 py-2.5 text-xs font-black text-zinc-600 hover:text-black transition";
-      document.getElementById("auth-tab-signup").className = !isLogin
-        ? "flex-1 py-2.5 text-xs font-black bg-black text-white transition"
-        : "flex-1 py-2.5 text-xs font-black text-zinc-600 hover:text-black transition";
-      document.getElementById("auth-error").classList.add("hidden");
-      document.getElementById("auth-message").classList.add("hidden");
-    }
-
-    async function submitAuth(e) {
-      e.preventDefault();
-      if (!sb) return;
-      const email = document.getElementById("auth-email").value.trim();
-      const password = document.getElementById("auth-password").value;
-      const errEl = document.getElementById("auth-error");
-      const msgEl = document.getElementById("auth-message");
-      const btn = document.getElementById("auth-submit-btn");
-
-      errEl.classList.add("hidden");
-      msgEl.classList.add("hidden");
-      btn.disabled = true;
-
-      try {
-        if (state.authMode === "login") {
-          const { data, error } = await sb.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-          state.user = data.user;
-          await loadUserData();
-          closeAuthModal();
-          renderPlays();
-          if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
-          if (state.currentView === "mypage") renderMyPage();
-          if (state.currentView === "board") renderBoard();
-          showToast("ログインしました！");
-        } else {
-          const { data, error } = await sb.auth.signUp({ email, password });
-          if (error) throw error;
-          if (data.session) {
-            state.user = data.user;
-            await loadUserData();
-            closeAuthModal();
-            renderPlays();
-            if (state.currentModalPlayId) openPlayModal(state.currentModalPlayId);
-            if (state.currentView === "mypage") renderMyPage();
-            showToast("アカウントを作成してログインしました！");
-          } else {
-            msgEl.textContent = "確認メールを送信しました。メール内のリンクを開いてからログインしてください。";
-            msgEl.classList.remove("hidden");
-          }
-        }
-      } catch (err) {
-        errEl.textContent = err.message || "認証に失敗しました。";
-        errEl.classList.remove("hidden");
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function signOut() {
-      if (!sb) return;
-      await sb.auth.signOut();
-      state.user = null;
-      state.profile = null;
-      state.favorites = [];
-      state.tickets = [];
-      state.adminPlays = [];
-      state.adminArticles = [];
-      state.adminWriters = [];
-      state.adminSecrets = {};
-      state.adminContacts = {};
-      updateHeaderUI();
-      renderPlays();
-      if (state.currentView === "mypage") renderMyPage();
-      if (state.currentView === "board") renderBoard();
-      showToast("ログアウトしました。");
-    }
-
-    // 画面切り替え
-    async function switchView(view, opts = {}) {
-      if (view === "admin" && !canAccessOrganizerPanel()) {
-        showToast("マイページの「VRChat本人確認 / 主催者登録」から主催者モードを有効にしてください。", true);
-        return;
-      }
-
-      const prevView = state.currentView;
-      state.currentView = view;
-
-      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== view);
-      });
-      document.getElementById("hero-section").classList.toggle("hidden", view !== "home");
-
-   if (view !== "article") {
-        state.currentArticleId = null;
-        // ▼ この2行を追加（記事・動画プレイヤーをDOMから完全破棄して音声を即停止）
-        const artBox = document.getElementById("article-page-container");
-        if (artBox) artBox.innerHTML = "";
-        if (!state.currentModalPlayId) {
-          document.title = DEFAULT_TITLE;
-          if (!opts.skipHistory && prevView === "article") {
-            syncUrlParam(null, null, true);
-          } else if (!opts.skipHistory) {
-            syncUrlParam(null, null, false);
-          }
-        }
-      }
-
-      if (view === "home") { renderPlays(); renderHomeArticles(); }
-      if (view === "magazine") { renderArticleCategories(); renderMagazineView(); }
-      if (view === "article") { renderArticlePage(); }
-      if (view === "mypage") renderMyPage();
-      if (view === "admin") {
-        syncAdminTabButtonClasses();
-        await loadAdminBaseData();
-        renderAdmin();
-      }
-      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
-    }
-
-    function renderGenres() {
-      const wrap = document.getElementById("genre-list");
-      wrap.innerHTML = GENRES.map((g, idx) => {
-        const active = state.selectedGenre === g;
-        return `<button type="button" onclick="selectGenreByIdx(${idx})"
-          class="px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap border-2 border-black transition ${
-            active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
-          }">${esc(g)}</button>`;
-      }).join("");
-    }
-
-    function selectGenreByIdx(idx) {
-      state.selectedGenre = GENRES[idx] || "すべて";
-      renderGenres();
-      renderPlays();
-    }
-
-    function toggleFavOnly() {
-      if (!state.user && !state.favOnly) {
-        openAuthModal("「気になる」リストを表示するにはログインしてください。");
-        return;
-      }
-      state.favOnly = !state.favOnly;
-      const btn = document.getElementById("fav-filter-btn");
-      btn.className = state.favOnly
-        ? "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-[#FF3EA5] text-black transition whitespace-nowrap"
-        : "px-4 sm:px-5 py-2 sm:py-2.5 text-xs font-black border-2 border-black bg-black text-white hover:bg-zinc-800 transition whitespace-nowrap";
-      if (state.currentView !== "home") {
-        switchView("home");
-      } else {
-        renderPlays();
-      }
-    }
-
-    async function toggleFavorite(playId, event) {
-      if (event) event.stopPropagation();
-      if (!state.user) {
-        openAuthModal("気になる公演を保存するにはログインしてください。");
-        return;
-      }
-
-      const exists = state.favorites.includes(playId);
-      if (exists) {
-        const { error } = await sb.from("favorites").delete().eq("user_id", state.user.id).eq("play_id", playId);
-        if (error) { showToast("解除に失敗しました：" + error.message, true); return; }
-        state.favorites = state.favorites.filter(id => id !== playId);
-        showToast("気になるリストから外しました。");
-      } else {
-        const { error } = await sb.from("favorites").insert({ user_id: state.user.id, play_id: playId });
-        if (error) { showToast("登録に失敗しました：" + error.message, true); return; }
-        state.favorites.push(playId);
-        showToast("♥ 気になるリストに追加しました！");
-      }
-      renderPlays();
-      if (state.currentView === "mypage") renderMyPage();
-    }
-
-    // =========================================================================
-    // 公演一覧描画：縦長フライヤーカード
-    // =========================================================================
-    function renderPlays() {
-      const grid = document.getElementById("plays-grid");
-      if (state.loadingPlays) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-600 font-bold text-sm">公演データを読み込み中...</div>`;
-        return;
-      }
-      if (!sb) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-700 font-bold text-sm leading-relaxed">Supabaseの接続設定が完了すると、ここに公演一覧が表示されます。</div>`;
-        return;
-      }
-
-      const q = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
-      const filtered = state.plays.filter(p => {
-        const matchGenre = state.selectedGenre === "すべて" || p.genre === state.selectedGenre;
-        const matchFav = !state.favOnly || state.favorites.includes(p.id);
-        const matchQuery = !q
-          || p.title.toLowerCase().includes(q)
-          || p.troupe.toLowerCase().includes(q)
-          || p.description.toLowerCase().includes(q);
-        return matchGenre && matchFav && matchQuery;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-10 text-center text-zinc-600 font-bold text-sm">条件に一致する公演が見つかりませんでした。</div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const isFav = state.favorites.includes(p.id);
-        const st = getBookingState(p);
-        const alreadyBooked = state.tickets.some(t => t.play_id === p.id);
-        const poster = safeImageUrl(p.poster_url);
-        const accent = genreBgColor(p.genre);
-        const entryMeta = getEntryMeta(p.entry_type);
-
-        return `
-        <article class="pop-card bg-white flex flex-col justify-between overflow-hidden group">
-          <div onclick="openPlayModal('${esc(p.id)}')"
-            style="background-color: ${poster ? "#111111" : accent};"
-            class="relative aspect-[3/4] border-b-2 border-black cursor-pointer overflow-hidden flex items-center justify-center">
-            ${poster ? `
-              <img src="${esc(poster)}" alt="" aria-hidden="true" loading="lazy"
-                class="absolute inset-0 w-full h-full object-cover blur-md scale-110 opacity-45" />
-              <img src="${esc(poster)}" alt="${esc(p.title)}" loading="lazy"
-                onerror="this.classList.add('hidden')"
-                class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
-            ` : `
-              <div class="p-3 sm:p-4 h-full w-full flex flex-col justify-between text-left select-none">
-                <div class="pr-8">
-                  <span class="inline-block bg-black text-[#FFE600] font-display font-black text-[9px] sm:text-[10px] px-1.5 sm:px-2 py-0.5 leading-tight max-w-full truncate">
-                    ${esc(p.genre)}
-                  </span>
-                </div>
-                <div class="my-auto py-2">
-                  <p class="text-[10px] sm:text-[11px] font-black text-black/80 mb-1 line-clamp-1">${esc(p.troupe)}</p>
-                  <p class="text-base sm:text-lg lg:text-xl font-black text-black leading-tight line-clamp-4 break-words">${esc(p.title)}</p>
-                </div>
-                <div class="border-t-2 border-black/80 pt-1.5 flex items-center justify-between text-[9px] sm:text-[10px] font-display font-black text-black/80 tracking-wider">
-                  <span>VR THEATER</span>
-                  <span>FLYER</span>
-                </div>
-              </div>
-            `}
-
-            <button type="button" onclick="toggleFavorite('${esc(p.id)}', event)" title="気になる"
-              class="absolute top-2 right-2 z-20 w-7 h-7 bg-white/95 hover:bg-[#FFE600] border-2 border-black flex items-center justify-center text-xs font-black transition ${isFav ? "text-[#FF2E00]" : "text-black"}">
-              ${isFav ? "♥" : "♡"}
-            </button>
-
-            ${alreadyBooked ? `
-              <span class="absolute top-2 left-2 z-20 bg-[#00E054] text-black text-[10px] font-black px-2 py-0.5 border-2 border-black shadow-[2px_2px_0px_#111] pointer-events-none">✓ 予約済</span>
-            ` : st.code === "FULL" ? `
-              <span class="absolute top-2 left-2 z-20 bg-[#FF2E00] text-white text-[10px] font-black px-2 py-0.5 border-2 border-black shadow-[2px_2px_0px_#111] pointer-events-none">SOLD OUT</span>
-            ` : ""}
-          </div>
-
-          <div class="p-2.5 sm:p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-            <div onclick="openPlayModal('${esc(p.id)}')" class="cursor-pointer space-y-1.5">
-              <div class="flex flex-wrap items-center gap-1">
-                <span class="text-[9px] sm:text-[10px] bg-zinc-900 text-white px-1.5 py-0.5 font-black leading-none">${esc(p.genre)}</span>
-                <span class="text-[9px] sm:text-[10px] ${entryMeta.badgeBg} border border-black px-1.5 py-0.5 font-black leading-none">
-                  <span class="sm:hidden">${esc(entryMeta.shortLabel)}</span>
-                  <span class="hidden sm:inline">${esc(entryMeta.label)}</span>
-                </span>
-                <span class="text-[9px] sm:text-[10px] bg-[#FFE600] border border-black text-black px-1.5 py-0.5 font-black leading-none">${esc(p.price_label)}</span>
-              </div>
-
-              <h3 class="text-xs sm:text-sm font-black text-black leading-snug line-clamp-2">
-                <span class="group-hover:bg-[#FFE600] transition">${esc(p.title)}</span>
-              </h3>
-              <p class="text-[10px] sm:text-[11px] font-bold text-[#001AFF] line-clamp-1">${esc(p.troupe)}</p>
-            </div>
-
-            <div class="space-y-2 border-t border-dashed border-zinc-300 pt-2">
-              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 text-[11px] font-black leading-tight">
-                <span class="text-zinc-700 whitespace-nowrap">${esc(formatCardDate(p.event_date))}</span>
-                <span class="${st.cls} whitespace-nowrap">${esc(st.label)}</span>
-              </div>
-
-              <div class="flex flex-col lg:flex-row gap-1.5">
-                <button type="button" onclick="openPlayModal('${esc(p.id)}')"
-                  class="w-full lg:flex-1 py-1.5 px-2 text-[11px] sm:text-xs font-black border-2 border-black whitespace-nowrap transition ${
-                    st.code === "OPEN_EVENT" ? "bg-[#66F2FF] hover:bg-black hover:text-[#66F2FF] text-black"
-                    : alreadyBooked ? "bg-[#00E054] text-black"
-                    : st.canBook ? "bg-[#FFE600] hover:bg-black hover:text-[#FFE600] text-black"
-                    : "bg-zinc-200 text-zinc-700 hover:bg-zinc-300"
-                  }">
-                  ${st.code === "OPEN_EVENT" ? "詳細へ" : alreadyBooked ? "✓ 予約済" : st.canBook ? "予約・詳細" : "詳細を見る"}
-                </button>
-                <div class="grid grid-cols-2 lg:flex gap-1.5">
-                  <button type="button" onclick="openBoard('${esc(p.id)}')" title="終演後 合言葉掲示板"
-                    class="py-1 lg:py-1.5 px-2 text-[10px] sm:text-[11px] font-black border-2 border-black bg-white hover:bg-[#66F2FF] text-black flex items-center justify-center gap-1 whitespace-nowrap transition">
-                    <span>🔒</span><span class="lg:hidden">掲示板</span>
-                  </button>
-                  <button type="button" onclick="copyPlayShareLink('${esc(p.id)}', event)" title="この公演の直リンクをコピー"
-                    class="py-1 lg:py-1.5 px-2 text-[10px] sm:text-[11px] font-black border-2 border-black bg-white hover:bg-[#FFE600] text-black flex items-center justify-center gap-1 whitespace-nowrap transition">
-                    <span>🔗</span><span class="lg:hidden">共有</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>`;
-      }).join("");
-    }
-
-    // =========================================================================
-    // MAGAZINE & VIDEO（記事・配信アーカイブ一覧 ＆ 独立ページ遷移ビュー）
-    // =========================================================================
-    function handleArticleLinkClick(event, articleId) {
-      if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
-        return true;
-      }
-      if (event) event.preventDefault();
-      openArticlePage(articleId, { pushHistory: true });
-      return false;
-    }
-
-    function openArticlePage(articleId, opts = { pushHistory: true }) {
-      const art = state.articles.find(a => a.id === articleId) || state.adminArticles.find(a => a.id === articleId);
-      if (!art) {
-        showToast("指定された記事が見つかりませんでした。", true);
-        switchView("magazine");
-        return;
-      }
-
-      if (state.currentView !== "article") {
-        state.articleReturnView = (state.currentView === "home" || state.currentView === "magazine" || state.currentView === "admin")
-          ? state.currentView
-          : "magazine";
-      }
-
-      state.currentArticleId = articleId;
-      state.currentView = "article";
-      document.title = `${art.title} | VR THEATER MAGAZINE`;
-
-      if (opts.pushHistory !== false) {
-        syncUrlParam("article", articleId, true);
-      }
-
-      ["home", "magazine", "article", "board", "mypage", "admin"].forEach(v => {
-        document.getElementById("view-" + v).classList.toggle("hidden", v !== "article");
-      });
-      document.getElementById("hero-section").classList.add("hidden");
-
-      renderArticlePage();
-      window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
-    }
-
-    function renderArticlePage() {
-      const container = document.getElementById("article-page-container");
-      if (!container) return;
-
-      const art = state.articles.find(a => a.id === state.currentArticleId)
-        || state.adminArticles.find(a => a.id === state.currentArticleId);
-
-      if (!art) {
-        container.innerHTML = `
-          <div class="pop-card bg-white p-10 text-center space-y-4">
-            <p class="text-sm font-black text-zinc-600">記事を読み込めませんでした。</p>
-            <button type="button" onclick="switchView('magazine')" class="bg-[#FFE600] border-2 border-black px-5 py-2 text-xs font-black text-black">
-              ← MAGAZINE 一覧へ戻る
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      const cat = getArticleCategoryMeta(art.category);
-      const ytId = extractYouTubeId(art.video_url);
-      const cover = safeImageUrl(art.cover_url);
-      const relatedPlay = art.related_play_id
-        ? (state.plays.find(p => p.id === art.related_play_id) || state.adminPlays.find(p => p.id === art.related_play_id))
-        : null;
-      const otherArticles = state.articles.filter(a => a.id !== art.id).slice(0, 3);
-      const returnLabel = state.articleReturnView === "home"
-        ? "← トップページへ戻る"
-        : state.articleReturnView === "admin"
-        ? "← 記事・Video管理画面へ戻る"
-        : "← MAGAZINE / VIDEO 一覧へ戻る";
-
-      let mediaHeaderHtml = "";
-      if (ytId) {
-        mediaHeaderHtml = `
-          <div class="border-b-2 border-black bg-black aspect-video w-full">
-            <iframe id="article-yt-player" data-yt-id="${esc(ytId)}"
-              src="https://www.youtube-nocookie.com/embed/${esc(ytId)}?rel=0"
-              title="${esc(art.title)}"
-              class="w-full h-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen></iframe>
-          </div>`;
-      } else if (art.video_url && /^https:\/\//i.test(art.video_url)) {
-        mediaHeaderHtml = `
-          ${cover ? `
-            <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-              <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[480px] object-cover" />
-            </div>
-          ` : ""}
-          <div class="border-b-2 border-black bg-zinc-950 p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 text-white">
-            <div>
-              <p class="text-[11px] font-display font-black text-[#FFE600] uppercase">STREAM ARCHIVE</p>
-              <p class="text-sm font-black mt-0.5">外部プラットフォームの配信アーカイブを視聴できます</p>
-            </div>
-            <a href="${esc(safeExternalUrl(art.video_url))}" target="_blank" rel="noopener noreferrer"
-              class="bg-[#FFE600] hover:bg-white text-black text-xs font-black px-5 py-2.5 border-2 border-black transition">
-              ▶ 配信アーカイブを開く ↗
-            </a>
-          </div>`;
-      } else if (cover) {
-        mediaHeaderHtml = `
-          <div class="border-b-2 border-black bg-zinc-950 flex items-center justify-center overflow-hidden">
-            <img src="${esc(cover)}" alt="${esc(art.title)}" class="w-full max-h-[520px] object-cover" />
-          </div>`;
-      }
-
-      container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="switchView('${esc(state.articleReturnView)}')"
-              class="inline-flex items-center gap-1 text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2 transition">
-              ${esc(returnLabel)}
-            </button>
-            ${state.articleReturnView !== "magazine" ? `
-              <button type="button" onclick="switchView('magazine')"
-                class="inline-flex items-center gap-1 text-xs font-black bg-[#66F2FF] hover:bg-cyan-300 border-2 border-black px-3.5 py-2 transition">
-                📰 記事・Video一覧を見る
-              </button>
-            ` : ""}
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1.5 text-xs font-black transition">
-              🔗 URLコピー
-            </button>
-            <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-3 py-1.5 text-xs font-black transition">
-              𝕏 でシェア ↗
-            </button>
-          </div>
-        </div>
-
-        <article class="pop-card bg-white overflow-hidden">
-          <div class="p-5 sm:p-8 md:p-10 border-b-2 border-black space-y-4">
-            <div class="flex flex-wrap items-center gap-2">
-              ${!art.is_published ? `<span class="text-xs bg-zinc-200 border-2 border-black text-black px-2.5 py-0.5 font-black">下書きプレビュー</span>` : ""}
-              <span class="text-xs ${cat.badge} border-2 border-black px-3 py-0.5 font-black">${esc(cat.label)}</span>
-              ${art.is_featured ? `<span class="text-xs bg-black text-[#FFE600] px-2.5 py-0.5 font-display font-black">PICKUP</span>` : ""}
-              <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} 公開</span>
-              <span class="text-xs font-bold text-zinc-500">｜ ${esc(art.author_name)}</span>
-            </div>
-
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-black leading-snug tracking-tight">
-              <span class="marker-yellow">${esc(art.title)}</span>
-            </h1>
-
-            ${art.excerpt ? `
-              <p class="text-sm sm:text-base font-bold text-zinc-700 leading-relaxed pt-1">
-                ${esc(art.excerpt)}
-              </p>
-            ` : ""}
-          </div>
-
-          ${mediaHeaderHtml}
-
-          <div class="p-5 sm:p-8 md:p-10 space-y-8">
-            <div class="article-content">
-              ${formatArticleBodyHtml(art.body, ytId)}
-            </div>
-
-            ${relatedPlay ? `
-              <div class="border-t-2 border-black pt-6">
-                <p class="text-xs font-display font-black uppercase text-[#001AFF] mb-3">RELATED SHOW // この回で紹介している公演</p>
-                <div class="bg-[#FFE600]/30 border-2 border-black p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div class="space-y-1">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="text-[10px] bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(relatedPlay.genre)}</span>
-                      <span class="text-[10px] ${getEntryMeta(relatedPlay.entry_type).badgeBg} border border-black px-2 py-0.5 font-black">${esc(getEntryMeta(relatedPlay.entry_type).label)}</span>
-                    </div>
-                    <p class="text-xs font-black text-[#001AFF] pt-0.5">${esc(relatedPlay.troupe)}</p>
-                    <p class="text-base sm:text-lg font-black text-black">${esc(relatedPlay.title)}</p>
-                    <p class="text-xs font-bold text-zinc-700">${esc(formatDate(relatedPlay.event_date))} 開演 ｜ ${esc(getBookingState(relatedPlay).label)}</p>
-                  </div>
-                  <button type="button" onclick="openPlayModal('${esc(relatedPlay.id)}')"
-                    class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black text-black text-xs sm:text-sm font-black px-5 py-3 whitespace-nowrap shadow-[3px_3px_0px_#111] transition">
-                    🎫 公演詳細・チケット予約へ →
-                  </button>
-                </div>
-              </div>
-            ` : ""}
-
-            <div class="bg-[#66F2FF]/25 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p class="text-xs font-black text-black">📢 この記事・アーカイブをSNSやフレンドにシェアする</p>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="copyArticleShareLink('${esc(art.id)}')" class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-4 py-2 text-xs font-black transition">
-                  🔗 リンクをコピー
-                </button>
-                <button type="button" onclick="shareArticleOnX('${esc(art.id)}')" class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-4 py-2 text-xs font-black transition">
-                  𝕏 でポストする ↗
-                </button>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        ${otherArticles.length > 0 ? `
-          <div class="pt-4 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="font-display font-black text-lg sm:text-xl text-black">
-                <span class="marker-cyan">MORE ARTICLES &amp; VIDEOS // あわせてチェック</span>
-              </h2>
-              <button type="button" onclick="switchView('magazine')" class="text-xs font-black text-[#001AFF] hover:underline">
-                一覧へ →
-              </button>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
-              ${otherArticles.map(buildArticleCardHtml).join("")}
-            </div>
-          </div>
-        ` : ""}
-      `;
-    }
-
-    function buildArticleCardHtml(art) {
-      const cat = getArticleCategoryMeta(art.category);
-      const ytId = extractYouTubeId(art.video_url);
-      const cover = safeImageUrl(art.cover_url) || (ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : "");
-      const isVideo = art.category === "VIDEO" || Boolean(art.video_url);
-      const accent = genreBgColor(art.category);
-      const href = getArticleShareUrl(art.id);
-
-      return `
-        <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
-          <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
-            ${cover ? `
-              <img src="${esc(cover)}" alt="${esc(art.title)}" loading="lazy"
-                class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            ` : `
-              <div class="p-4 text-center select-none flex flex-col items-center justify-center">
-                <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "▶ VIDEO" : art.category)}</span>
-                <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">VR THEATER MAGAZINE</span>
-              </div>
-            `}
-            <span class="absolute top-2.5 left-2.5 ${cat.badge} border border-black text-[10px] font-black px-2 py-0.5">
-              ${isVideo ? "▶ " : ""}${esc(cat.label)}
-            </span>
-            ${art.is_featured ? `
-              <span class="absolute top-2.5 right-2.5 bg-black text-[#FFE600] text-[10px] font-display font-black px-2 py-0.5">PICKUP</span>
-            ` : ""}
-            ${isVideo && cover ? `
-              <span class="absolute bottom-2.5 right-2.5 bg-black/85 text-[#FFE600] border border-white/40 text-[10px] font-display font-black px-2 py-0.5">
-                ▶ ARCHIVE
-              </span>
-            ` : ""}
-          </div>
-
-          <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-            <div>
-              <p class="text-[11px] font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} ｜ ${esc(art.author_name)}</p>
-              <h3 class="text-sm sm:text-base font-black text-black leading-snug mt-1.5">
-                <span class="group-hover:bg-[#FFE600] transition">${esc(art.title)}</span>
-              </h3>
-              <p class="text-xs font-medium text-zinc-600 leading-relaxed mt-2 line-clamp-3">${esc(art.excerpt || art.body)}</p>
-            </div>
-            <div class="pt-1 text-xs font-black text-[#001AFF] flex items-center justify-between gap-2">
-              <span>${isVideo ? "▶ WATCH VIDEO →" : "READ ARTICLE →"}</span>
-              ${art.related_play_id ? `<span class="text-[10px] bg-[#FFE600] text-black border border-black px-2 py-0.5 whitespace-nowrap">🎫 関連公演あり</span>` : ""}
-            </div>
-          </div>
-        </a>
-      `;
-    }
-
-    function renderHomeArticles() {
-      const grid = document.getElementById("home-articles-grid");
-      if (!grid) return;
-      if (state.articles.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ公開されている記事はありません。</div>`;
-        return;
-      }
-      grid.innerHTML = state.articles.slice(0, 3).map(buildArticleCardHtml).join("");
-    }
-
-    function renderArticleCategories() {
-      const wrap = document.getElementById("article-category-list");
-      if (!wrap) return;
-      wrap.innerHTML = Object.entries(ARTICLE_CATEGORIES).map(([key, meta]) => {
-        const active = state.selectedArticleCategory === key;
-        return `<button type="button" onclick="selectArticleCategory('${esc(key)}')"
-          class="px-3.5 py-2 text-xs font-black whitespace-nowrap border-2 border-black transition ${
-            active ? "bg-black text-[#FFE600]" : "bg-white text-black hover:bg-[#FFE600]"
-          }">${key === "VIDEO" ? "▶ " : ""}${esc(meta.label)}</button>`;
-      }).join("");
-    }
-
-    function selectArticleCategory(catKey) {
-      state.selectedArticleCategory = catKey;
-      renderArticleCategories();
-      renderMagazineView();
-    }
-
-    function renderMagazineView() {
-      const grid = document.getElementById("magazine-grid");
-      if (!grid) return;
-      const q = (document.getElementById("article-search-input")?.value || "").trim().toLowerCase();
-      const filtered = state.articles.filter(a => {
-        const matchCat = state.selectedArticleCategory === "ALL" || a.category === state.selectedArticleCategory;
-        const matchQ = !q
-          || a.title.toLowerCase().includes(q)
-          || a.excerpt.toLowerCase().includes(q)
-          || a.body.toLowerCase().includes(q)
-          || a.author_name.toLowerCase().includes(q);
-        return matchCat && matchQ;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = `<div class="col-span-full bg-white border-2 border-black p-12 text-center text-sm font-bold text-zinc-500">条件に一致する記事・配信アーカイブが見つかりませんでした。</div>`;
-        return;
-      }
-      grid.innerHTML = filtered.map(buildArticleCardHtml).join("");
-    }
-
-    // =========================================================================
-    // 公演詳細モーダル＆予約処理
-    // =========================================================================
-    function buildEntryGuideHtml(play, alreadyBooked) {
-      const contact = state.playContacts[play.id];
-      const st = getBookingState(play);
-      const noteHtml = play.entry_note
-        ? `<p class="text-xs font-bold text-zinc-800 bg-white border border-black p-2.5 whitespace-pre-wrap">📌 主催者メモ：${esc(play.entry_note)}</p>`
-        : "";
-
-      if (play.entry_type === "open_event") {
-        return `
-          <div class="bg-[#00E054]/20 border-2 border-black p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="text-sm font-black text-black">🌐 予約不要・自由参加イベント</h3>
-              <span class="text-[11px] bg-[#00E054] border border-black text-black px-2 py-0.5 font-black">FREE ENTRY</span>
-            </div>
-            <p class="text-xs font-medium text-zinc-800 leading-relaxed">
-              この公演は事前チケット予約なしで参加できます。開演時間に合わせて下記の案内先または告知情報からご参加ください。
-            </p>
-            ${noteHtml}
-            ${play.group_url ? `
-              <div class="pt-1">
-                <a href="${esc(safeVrcUrl(play.group_url))}" target="_blank" rel="noopener noreferrer"
-                  class="inline-block bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2.5 transition">
-                  ${esc(play.group_name || "VRChat 参加案内ページ")} を開く ↗
-                </a>
-              </div>
-            ` : ""}
-          </div>
-        `;
-      }
-
-      let methodDesc = "";
-      if (play.entry_type === "group_role") {
-        methodDesc = `予約完了後、VRChatグループ「<span class="font-black text-black">${esc(play.group_name)}</span>」へ参加してください。主催者より公演ロール「<span class="font-black text-[#001AFF]">${esc(play.role_name)}</span>」が付与されます。`;
-      } else if (play.entry_type === "group_only") {
-        methodDesc = `予約完了後、当日までにVRChatグループ「<span class="font-black text-black">${esc(play.group_name)}</span>」へ参加してください（個別ロール付与はありません）。`;
-      } else if (play.entry_type === "friend_invite") {
-        if (contact && contact.staff_vrc_url) {
-          methodDesc = `案内スタッフ「<span class="font-black text-black">${esc(contact.staff_vrc_name || "担当者")}</span>」へ事前にフレンド申請を送って入場する公演です。<a href="${esc(safeVrcUrl(contact.staff_vrc_url, "https://vrchat.com/home"))}" target="_blank" rel="noopener noreferrer" class="ml-1 underline font-black text-[#001AFF]">スタッフのVRCプロフィールを開く ↗</a>`;
-        } else {
-          methodDesc = `案内スタッフへフレンド申請してInvite（またはJoin）で入場する公演です。<span class="font-black text-[#001AFF]">※申請先スタッフのVRChatプロフィールURLは予約確定後に開示されます。</span>`;
-        }
-      }
-
-      const scheduleLines = [];
-      if (play.booking_starts_at) scheduleLines.push(`予約開始：${formatDate(play.booking_starts_at)}`);
-      if (play.booking_ends_at) scheduleLines.push(`予約締切：${formatDate(play.booking_ends_at)}`);
-
-      const defaultVrc = state.profile?.vrchat_display_name || "";
-      const isVerified = Boolean(state.profile?.is_verified);
-
-      let actionBox = "";
-      if (alreadyBooked) {
-        actionBox = `
-          <div class="bg-[#00E054] border-2 border-black text-black p-3 text-xs font-black space-y-2">
-            <p>✓ この公演のチケットは予約済みです。マイページからチケット番号・入場導線をご確認いただけます。</p>
-            ${play.entry_type === "friend_invite" && contact?.staff_vrc_url ? `
-              <a href="${esc(safeVrcUrl(contact.staff_vrc_url, "https://vrchat.com/home"))}" target="_blank" rel="noopener noreferrer"
-                class="inline-block bg-black text-white px-3.5 py-1.5 text-xs font-black">
-                案内スタッフ（${esc(contact.staff_vrc_name || "担当")}）にフレンド申請する ↗
-              </a>
-            ` : ""}
-          </div>
-        `;
-      } else if (st.code === "NOT_STARTED") {
-        actionBox = `
-          <div class="bg-[#66F2FF]/35 border-2 border-black text-black p-3.5 text-xs font-black space-y-1">
-            <p>⏳ 予約受付は <strong>${esc(formatDate(play.booking_starts_at))}</strong> から自動解禁されます。</p>
-            <p class="text-[11px] font-bold text-zinc-700">「♡ 気になる」に登録しておくと、マイページからすぐ開けます。</p>
-          </div>
-        `;
-      } else if (st.code === "PAUSED") {
-        actionBox = `<div class="bg-amber-100 border-2 border-black text-amber-950 p-3 text-xs font-black">⏸ 現在、主催者により予約受付が一時停止されています。</div>`;
-      } else if (st.code === "ENDED") {
-        actionBox = `<div class="bg-zinc-200 border-2 border-black text-zinc-700 p-3 text-xs font-black">この公演の予約受付は終了しました。</div>`;
-      } else if (st.code === "FULL") {
-        actionBox = `<div class="bg-zinc-200 border-2 border-black text-zinc-700 p-3 text-xs font-black">満席のため予約を自動的に締め切りました。キャンセルが出ると自動で残席が復活します。</div>`;
-      } else if (!state.user) {
-        actionBox = `
-          <button type="button" onclick="openAuthModal('チケット予約と確認メールの受け取りにはログインまたは新規登録が必要です。')"
-            class="w-full bg-[#FFE600] hover:bg-yellow-300 border-2 border-black py-3 text-sm font-black text-black shadow-[3px_3px_0px_#111] transition">
-            ログイン / 登録して予約する（残席 ${st.remain}）
-          </button>
-        `;
-      } else {
-        actionBox = `
-          <form onsubmit="reserveTicket(event, '${esc(play.id)}')" class="space-y-3 pt-1">
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
-                <label class="text-xs font-black text-black">参加する VRChat 表示名（必須）</label>
-                ${isVerified ? `
-                  <span class="text-[11px] bg-[#00E054] border border-black text-black px-2 py-0.2 font-black">✓ VRC本人確認済みIDと自動連携</span>
-                ` : `
-                  <button type="button" onclick="closePlayModal(); switchView('mypage'); switchMyTab('vrc');" class="text-[11px] font-bold text-[#001AFF] underline">
-                    VRC本人確認を行うと主催者の確認がスムーズです
-                  </button>
-                `}
-              </div>
-              <input id="reserve-vrc-input" type="text" required maxlength="80" value="${esc(defaultVrc)}" placeholder="例: YourVRCName"
-                class="w-full bg-white border-2 border-black px-3 py-2 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20" />
-            </div>
-            <p class="text-[11px] font-bold text-zinc-600 break-all">✉️ 予約確定後、登録メールアドレス（${esc(state.user.email || "")}）宛てに確認メールを自動送信します。</p>
-            <button id="reserve-submit-btn" type="submit" class="w-full bg-[#FFE600] hover:bg-yellow-300 border-2 border-black py-3 text-sm font-black text-black shadow-[3px_3px_0px_#111] transition">
-              予約を確定する（残席 ${st.remain}）
-            </button>
-          </form>
-        `;
-      }
-
-      return `
-        <div class="bg-zinc-100 border-2 border-black p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-black text-black">🎫 チケット予約 ＆ 入場方法</h3>
-            <span class="text-[11px] ${getEntryMeta(play.entry_type).badgeBg} border border-black px-2 py-0.5 font-black">${esc(getEntryMeta(play.entry_type).label)}</span>
-          </div>
-          ${scheduleLines.length > 0 ? `<p class="text-[11px] font-black text-[#001AFF]">🗓️ ${esc(scheduleLines.join(" ｜ "))}</p>` : ""}
-          <p class="text-xs font-medium text-zinc-700 leading-relaxed">${methodDesc}</p>
-          ${noteHtml}
-          ${actionBox}
-        </div>
-      `;
-    }
-
-    async function openPlayModal(playId) {
-      const play = state.plays.find(p => p.id === playId) || state.adminPlays.find(p => p.id === playId);
-      if (!play) return;
-      state.currentModalPlayId = playId;
-      syncUrlParam("play", playId, false);
-      document.title = `${play.title}（${play.troupe}） | VR THEATER PORTAL`;
-
-      if (play.entry_type === "friend_invite" && state.user) {
-        await loadVisiblePlayContacts();
-      }
-
-      const alreadyBooked = state.tickets.some(t => t.play_id === play.id);
-      const recs = state.plays.filter(p => p.genre === play.genre && p.id !== play.id).slice(0, 2);
-      const relatedArticles = state.articles.filter(a => a.related_play_id === play.id);
-      const poster = safeImageUrl(play.poster_url);
-      const entryMeta = getEntryMeta(play.entry_type);
-
-      document.getElementById("play-modal-body").innerHTML = `
-        <div class="flex justify-between items-start gap-3 border-b-2 border-black pb-4">
-          <div>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[11px] sm:text-xs bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(play.genre)}</span>
-              <span class="text-[11px] sm:text-xs ${entryMeta.badgeBg} border border-black px-2 py-0.5 font-black">${esc(entryMeta.label)}</span>
-              <span class="text-[11px] sm:text-xs bg-[#FFE600] border border-black text-black px-2 py-0.5 font-black">料金: ${esc(play.price_label)}</span>
-            </div>
-            <h2 class="text-lg sm:text-2xl font-black text-black mt-2"><span class="marker-yellow">${esc(play.title)}</span></h2>
-            <p class="text-xs font-bold text-zinc-600 mt-1">${esc(play.troupe)} ｜ ${esc(formatDate(play.event_date))} 開演</p>
-          </div>
-          <button type="button" onclick="closePlayModal()" class="border-2 border-black bg-white hover:bg-[#FFE600] text-black text-xs font-black px-3 py-1.5 whitespace-nowrap">✕ 閉じる</button>
-        </div>
-
-        <div class="py-5 space-y-5">
-          ${poster ? `
-            <div class="border-2 border-black bg-zinc-950 max-h-[520px] flex items-center justify-center overflow-hidden p-2">
-              <img src="${esc(poster)}" alt="${esc(play.title)}" class="max-h-[500px] w-auto object-contain" />
-            </div>
-          ` : ""}
-
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-[#66F2FF]/35 border-2 border-black px-3.5 py-2.5">
-            <span class="text-xs font-black text-black">📢 SHARE THIS SHOW：</span>
-            <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="copyPlayShareLink('${esc(play.id)}')"
-                class="bg-white hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1 text-xs font-black transition">
-                🔗 直リンクをコピー
-              </button>
-              <button type="button" onclick="sharePlayOnX('${esc(play.id)}')"
-                class="bg-black hover:bg-zinc-800 border-2 border-black text-white px-3 py-1 text-xs font-black transition">
-                𝕏 でポストする ↗
-              </button>
-            </div>
-          </div>
-
-          <p class="text-sm text-zinc-800 font-medium leading-relaxed whitespace-pre-wrap">${esc(play.description)}</p>
-
-          ${buildEntryGuideHtml(play, alreadyBooked)}
-
-          ${relatedArticles.length > 0 ? `
-            <div class="bg-[#66F2FF]/20 border-2 border-black p-4 space-y-2">
-              <p class="text-xs font-black text-black">📰 この公演の関連記事・配信アーカイブ</p>
-              ${relatedArticles.map(a => `
-                <a href="${esc(getArticleShareUrl(a.id))}" onclick="closePlayModal(); return handleArticleLinkClick(event, '${esc(a.id)}')"
-                  class="w-full text-left bg-white hover:bg-[#FFE600] border-2 border-black px-3.5 py-2.5 text-xs font-black text-black flex justify-between items-center gap-2 transition">
-                  <span class="line-clamp-1">${a.category === "VIDEO" || a.video_url ? "▶ " : ""}${esc(a.title)}</span>
-                  <span class="whitespace-nowrap text-[#001AFF]">${a.category === "VIDEO" || a.video_url ? "視聴する →" : "記事を読む →"}</span>
-                </a>
-              `).join("")}
-            </div>
-          ` : ""}
-
-          <div class="border-t-2 border-black pt-4">
-            <h4 class="text-xs font-black text-black mb-3">✨ RELATED SHOWS（同じ「${esc(play.genre)}」のおすすめ）</h4>
-            ${recs.length === 0 ? `<p class="text-xs font-bold text-zinc-500">同じジャンルの他公演は現在準備中です。</p>` : `
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                ${recs.map(r => `
-                  <button type="button" onclick="openPlayModal('${esc(r.id)}')" class="text-left bg-white hover:bg-[#FFE600] border-2 border-black p-3 transition">
-                    <p class="text-[11px] text-[#001AFF] font-black">${esc(r.troupe)}</p>
-                    <p class="text-sm font-black text-black mt-0.5 line-clamp-1">${esc(r.title)}</p>
-                    <p class="text-[11px] font-bold text-zinc-600 mt-1">${esc(formatCardDate(r.event_date))}</p>
-                  </button>
-                `).join("")}
-              </div>
-            `}
-          </div>
-        </div>
-      `;
-      document.getElementById("play-modal").classList.remove("hidden");
-    }
-
-    function closePlayModal() {
-      state.currentModalPlayId = null;
-      document.getElementById("play-modal").classList.add("hidden");
-      if (state.currentView === "article" && state.currentArticleId) {
-        const art = state.articles.find(a => a.id === state.currentArticleId) || state.adminArticles.find(a => a.id === state.currentArticleId);
-        document.title = art ? `${art.title} | VR THEATER MAGAZINE` : DEFAULT_TITLE;
-        syncUrlParam("article", state.currentArticleId, false);
-      } else {
-        document.title = DEFAULT_TITLE;
-        syncUrlParam(null, null, false);
-      }
-    }
-
-    async function reserveTicket(e, playId) {
-      e.preventDefault();
-      if (!state.user) { openAuthModal(); return; }
-      const vrcName = document.getElementById("reserve-vrc-input").value.trim();
-      const btn = document.getElementById("reserve-submit-btn");
-      btn.disabled = true;
-      btn.textContent = "予約処理中...";
-
-      const { data, error } = await sb.rpc("reserve_ticket", {
-        p_play_id: playId,
-        p_vrc_name: vrcName
-      });
-
-      if (error || !data?.ok) {
-        const msg = ERROR_MESSAGES[data?.error] || error?.message || "予約に失敗しました。";
-        showToast(msg, true);
-        await refreshAll();
-        openPlayModal(playId);
-        return;
-      }
-
-      let mailNote = "";
-      if (data.ticket_id) {
-        const mailRes = await sb.functions.invoke("ticket-mailer", {
-          body: { action: "send_confirmation", ticket_id: data.ticket_id }
-        });
-        if (!mailRes.error && mailRes.data?.ok) {
-          mailNote = "確認メールを送信しました！";
-        }
-      }
-
-      showToast(`🎫 チケット予約完了（${data.ticket_code || ""}）！${mailNote}`);
-      await refreshAll();
-      openPlayModal(playId);
-    }
-
-    async function cancelTicket(ticketId) {
-      if (!confirm("このチケットの予約をキャンセルしてよろしいですか？残席がすぐ他の観客に開放されます。")) return;
-      const { data, error } = await sb.rpc("cancel_ticket", { p_ticket_id: ticketId });
-      if (error || !data?.ok) {
-        showToast(ERROR_MESSAGES[data?.error] || error?.message || "キャンセルに失敗しました。", true);
-        return;
-      }
-      showToast("予約をキャンセルしました。");
-      await refreshAll();
-    }
-
-    // 合言葉式・匿名掲示板
-    function openBoard(playId) {
-      state.currentBoardPlayId = playId;
-      switchView("board");
-      renderBoard();
-    }
-
-    function lockBoard(playId) {
-      delete state.boardSecrets[playId];
-      delete state.boardPosts[playId];
-      renderBoard();
-    }
-
-    function renderBoard() {
-      const play = state.plays.find(p => p.id === state.currentBoardPlayId);
-      const wrap = document.getElementById("board-container");
-      if (!play) {
-        wrap.innerHTML = `<div class="bg-white border-2 border-black p-8 text-center text-sm font-bold text-zinc-600">公演情報を読み込めませんでした。</div>`;
-        return;
-      }
-
-      const secret = state.boardSecrets[play.id];
-      const posts = state.boardPosts[play.id] || [];
-
-      if (!secret) {
-        wrap.innerHTML = `
-          <div class="pop-card bg-white p-6 sm:p-8 text-center space-y-4">
-            <div class="inline-block bg-[#FFE600] border-2 border-black px-3 py-1 text-xs font-display font-black">SECRET SPOILER BOARD</div>
-            <h2 class="text-lg sm:text-xl font-black text-black">「${esc(play.title)}」終演後 匿名掲示板</h2>
-            <p class="text-xs font-medium text-zinc-600 leading-relaxed">
-              ネタバレ防止のため、カーテンコールでお知らせした「合言葉」を入力した方のみ閲覧・投稿できます。
-            </p>
-            <form onsubmit="unlockBoard(event, '${esc(play.id)}')" class="max-w-xs mx-auto space-y-3 pt-2">
-              <input id="board-secret-input" type="text" required placeholder="合言葉を入力"
-                class="w-full bg-zinc-50 border-2 border-black px-4 py-2.5 text-sm font-black text-center uppercase text-black focus:outline-none focus:bg-[#FFE600]/25" />
-              <button id="board-unlock-btn" type="submit" class="w-full bg-black hover:bg-[#001AFF] py-2.5 text-sm font-black text-white transition">
-                ロックを解除して入場 →
-              </button>
-              <p id="board-err" class="text-xs font-bold text-[#FF2E00]"></p>
-            </form>
-          </div>
-        `;
-        return;
-      }
-
-      wrap.innerHTML = `
-        <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
-          <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-4">
-            <div>
-              <h2 class="text-base sm:text-lg font-black text-black"><span class="marker-yellow">💬 ${esc(play.title)} 感想戦ボード</span></h2>
-              <p class="text-xs font-bold text-zinc-500 mt-1">完全匿名・ネタバレ解禁エリア（投稿者IDは公開されません）</p>
-            </div>
-            <button type="button" onclick="lockBoard('${esc(play.id)}')" class="text-[11px] bg-zinc-100 hover:bg-[#FFE600] border-2 border-black text-black px-3 py-1 font-black">
-              🔒 ロックし直す
-            </button>
-          </div>
-
-          <div id="board-posts-list" class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-            ${posts.length === 0 ? `<p class="text-xs font-bold text-zinc-500 py-8 text-center">まだ書き込みがありません。最初の感想を投稿してみましょう！</p>` :
-              posts.map((post, idx) => `
-                <div class="bg-zinc-50 border-2 border-black p-4">
-                  <div class="flex justify-between text-[11px] font-black text-zinc-500 mb-1.5">
-                    <span class="bg-[#FFE600] text-black px-2 py-0.2 border border-black">名無しの観客 #${idx + 1}</span>
-                    <span>${esc(formatDate(post.created_at))}</span>
-                  </div>
-                  <p class="text-sm font-medium text-black leading-relaxed whitespace-pre-wrap">${esc(post.content)}</p>
-                </div>
-              `).join("")
-            }
-          </div>
-
-          ${!state.user ? `
-            <div class="bg-zinc-100 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p class="text-xs font-bold text-zinc-700">荒らし対策のため、投稿時のみログインが必要です（画面上では完全匿名で表示されます）。</p>
-              <button type="button" onclick="openAuthModal('匿名掲示板に投稿するにはログインしてください。画面上では完全匿名になります。')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-4 py-2 text-xs font-black text-black whitespace-nowrap">
-                ログインして投稿する
-              </button>
-            </div>
-          ` : `
-            <form onsubmit="submitPost(event, '${esc(play.id)}')" class="space-y-2 pt-1">
-              <textarea id="new-post-input" rows="2" maxlength="500" required
-                oninput="document.getElementById('post-char-count').textContent = this.value.length + ' / 500'"
-                placeholder="匿名で感想・考察を書き込む（最大500文字）..."
-                class="w-full bg-zinc-50 border-2 border-black px-4 py-2.5 text-sm font-medium text-black focus:outline-none focus:bg-white"></textarea>
-              <div class="flex justify-between items-center">
-                <span id="post-char-count" class="text-[11px] font-bold text-zinc-500">0 / 500</span>
-                <button id="board-post-btn" type="submit" class="bg-black hover:bg-[#001AFF] px-6 py-2 text-xs font-black text-white transition">送信する →</button>
-              </div>
-            </form>
-          `}
-        </div>
-      `;
-
-      const listEl = document.getElementById("board-posts-list");
-      if (listEl) listEl.scrollTop = listEl.scrollHeight;
-    }
-
-    async function unlockBoard(e, playId) {
-      e.preventDefault();
-      if (!sb) { showToast("Supabaseが未設定です。", true); return; }
-      const input = document.getElementById("board-secret-input");
-      const errEl = document.getElementById("board-err");
-      const btn = document.getElementById("board-unlock-btn");
-      const secret = input.value.trim();
-
-      errEl.textContent = "";
-      btn.disabled = true;
-
-      const { data, error } = await sb.rpc("get_board_posts", {
-        p_play_id: playId,
-        p_secret: secret
-      });
-
-      btn.disabled = false;
-
-      if (error || !data?.ok) {
-        errEl.textContent = ERROR_MESSAGES[data?.error] || error?.message || "認証に失敗しました。";
-        return;
-      }
-
-      state.boardSecrets[playId] = secret;
-      state.boardPosts[playId] = data.posts || [];
-      renderBoard();
-    }
-
-    async function submitPost(e, playId) {
-      e.preventDefault();
-      const secret = state.boardSecrets[playId];
-      if (!secret) return;
-      const input = document.getElementById("new-post-input");
-      const btn = document.getElementById("board-post-btn");
-      const content = input.value.trim();
-      if (!content) return;
-
-      btn.disabled = true;
-      const { data, error } = await sb.rpc("create_board_post", {
-        p_play_id: playId,
-        p_secret: secret,
-        p_content: content
-      });
-      btn.disabled = false;
-
-      if (error || !data?.ok) {
-        showToast(ERROR_MESSAGES[data?.error] || error?.message || "投稿に失敗しました。", true);
-        return;
-      }
-
-      if (!state.boardPosts[playId]) state.boardPosts[playId] = [];
-      state.boardPosts[playId].push(data.post);
-      showToast("感想を投稿しました！");
-      renderBoard();
-    }
-
-    // マイページ描画
-    function switchMyTab(tab) {
-      state.myTab = tab;
-      ["tickets", "favorites", "vrc"].forEach(t => {
-        document.getElementById("tab-" + t).className = (t === tab)
-          ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-black text-white"
-          : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-[#FFE600]";
-      });
-      renderMyPage();
-    }
-
-    function renderTicketAdmissionBox(play, ticket) {
-      const contact = state.playContacts[play.id];
-      const noteHtml = play.entry_note
-        ? `<p class="text-zinc-800 font-bold bg-white border border-black p-2 mt-1 whitespace-pre-wrap">📌 ${esc(play.entry_note)}</p>`
-        : "";
-
-      if (play.entry_type === "friend_invite") {
-        return `
-          <div class="bg-zinc-100 border-2 border-black p-4 text-xs space-y-2">
-            <p class="font-black text-black">【当日の入場方法（フレンド申請 / Invite制）】</p>
-            <p class="text-zinc-700 font-medium">
-              1. 案内スタッフ「<span class="font-black text-black">${esc(contact?.staff_vrc_name || "担当者")}</span>」へ事前にVRChatでフレンド申請を送ってください。
-            </p>
-            <p class="text-zinc-700 font-medium">
-              2. 主催者側で申請が確認されると、上のステータスが「✓ フレンド承認済み」に更新されます。
-            </p>
-            ${noteHtml}
-            <div class="flex flex-wrap gap-2 pt-2">
-              ${contact?.staff_vrc_url ? `
-                <a href="${esc(safeVrcUrl(contact.staff_vrc_url, "https://vrchat.com/home"))}" target="_blank" rel="noopener noreferrer"
-                  class="bg-black hover:bg-[#001AFF] text-white px-3.5 py-1.5 font-black">
-                  案内スタッフのVRCプロフィールを開く ↗
-                </a>
-              ` : ""}
-              <button type="button" onclick="openBoard('${esc(play.id)}')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-3.5 py-1.5 font-black">終演後掲示板へ</button>
-            </div>
-          </div>
-        `;
-      }
-
-      if (play.entry_type === "group_only") {
-        return `
-          <div class="bg-zinc-100 border-2 border-black p-4 text-xs space-y-2">
-            <p class="font-black text-black">【当日の入場方法（VRChat Group参加）】</p>
-            <p class="text-zinc-700 font-medium">開演までにVRChat Group「<span class="font-black text-black">${esc(play.group_name)}</span>」へご参加ください。</p>
-            ${noteHtml}
-            <div class="flex flex-wrap gap-2 pt-2">
-              ${play.group_url ? `
-                <a href="${esc(safeVrcUrl(play.group_url))}" target="_blank" rel="noopener noreferrer" class="bg-black hover:bg-[#001AFF] text-white px-3.5 py-1.5 font-black">VRChat Groupを開く ↗</a>
-              ` : ""}
-              <button type="button" onclick="openBoard('${esc(play.id)}')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-3.5 py-1.5 font-black">終演後掲示板へ</button>
-            </div>
-          </div>
-        `;
-      }
-
-      return `
-        <div class="bg-zinc-100 border-2 border-black p-4 text-xs space-y-2">
-          <p class="font-black text-black">【当日の入場方法（VRChat Group＋ロール付与）】</p>
-          <p class="text-zinc-700 font-medium">1. 事前に劇団のVRChat Group「<span class="font-black text-black">${esc(play.group_name)}</span>」へ参加してください。</p>
-          <p class="text-zinc-700 font-medium">2. 主催者よりロール「<span class="text-[#001AFF] font-black">${esc(play.role_name)}</span>」が付与されると、当日GroupインスタンスへJoinできます。</p>
-          ${noteHtml}
-          <div class="flex flex-wrap gap-2 pt-2">
-            ${play.group_url ? `
-              <a href="${esc(safeVrcUrl(play.group_url))}" target="_blank" rel="noopener noreferrer" class="bg-black hover:bg-[#001AFF] text-white px-3.5 py-1.5 font-black">VRChat Groupを開く ↗</a>
-            ` : ""}
-            <button type="button" onclick="openBoard('${esc(play.id)}')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-3.5 py-1.5 font-black">終演後掲示板へ</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderMyPage() {
-      const box = document.getElementById("mypage-content");
-      if (!state.user) {
-        box.innerHTML = `
-          <div class="pop-card bg-white p-8 sm:p-10 text-center space-y-4">
-            <p class="text-sm text-black font-black">マイページを利用するにはログインが必要です。</p>
-            <button type="button" onclick="openAuthModal('予約チケットやVRChat本人確認、主催者登録を管理できます。')" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-6 py-2.5 text-sm font-black text-black shadow-[3px_3px_0px_#111] transition">
-              ログイン / 新規登録
-            </button>
-          </div>
-        `;
-        return;
-      }
-
-      if (state.myTab === "tickets") {
-        if (state.tickets.length === 0) {
-          box.innerHTML = `<div class="bg-white border-2 border-black p-10 text-center text-sm font-bold text-zinc-500">予約済みのチケットはまだありません。</div>`;
-          return;
-        }
-        box.innerHTML = `<div class="space-y-5">` + state.tickets.map(t => {
-          const p = state.plays.find(pl => pl.id === t.play_id);
-          if (!p) return "";
-          const entryMeta = getEntryMeta(p.entry_type);
-          let progressBadge = "";
-          if (p.entry_type === "group_role") {
-            progressBadge = `<span class="text-[11px] px-2.5 py-0.5 font-black border border-black ${t.role_assigned ? "bg-[#FFE600] text-black" : "bg-zinc-100 text-zinc-700"}">${t.role_assigned ? "✓ Groupロール付与済み" : "Groupロール付与準備中"}</span>`;
-          } else if (p.entry_type === "friend_invite") {
-            progressBadge = `<span class="text-[11px] px-2.5 py-0.5 font-black border border-black ${t.role_assigned ? "bg-[#FFE600] text-black" : "bg-zinc-100 text-zinc-700"}">${t.role_assigned ? "✓ フレンド承認済み" : "フレンド申請確認待ち"}</span>`;
-          }
-
-          return `
-            <div class="pop-card bg-white p-5 sm:p-6 space-y-4">
-              <div class="flex flex-wrap justify-between items-start gap-2">
-                <div>
-                  <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-[11px] bg-black text-white px-2.5 py-0.5 font-mono font-black">${esc(t.ticket_code || "TKT")}</span>
-                    <span class="text-[11px] bg-[#00E054] border border-black text-black px-2.5 py-0.5 font-black">${t.status === "PAID" ? "購入確定" : "予約確定"}</span>
-                    <span class="text-[11px] ${entryMeta.badgeBg} border border-black px-2.5 py-0.5 font-black">${esc(entryMeta.label)}</span>
-                    ${progressBadge}
-                    ${t.checked_in ? `<span class="text-[11px] bg-[#66F2FF] border border-black text-black px-2.5 py-0.5 font-black">✓ 入場済み</span>` : ""}
-                  </div>
-                  <h3 class="text-base sm:text-lg font-black text-black mt-2">${esc(p.title)}</h3>
-                  <p class="text-xs font-bold text-zinc-600">開演: ${esc(formatDate(p.event_date))} ｜ 参加VRChat名: <span class="text-black underline">${esc(t.vrc_display_name)}</span></p>
-                </div>
-                ${t.status === "RESERVED" ? `
-                  <button type="button" onclick="cancelTicket('${esc(t.id)}')" class="text-xs font-black text-[#FF2E00] hover:bg-red-50 border-2 border-black px-3 py-1.5">
-                    予約キャンセル
-                  </button>
-                ` : ""}
-              </div>
-              ${renderTicketAdmissionBox(p, t)}
-            </div>
-          `;
-        }).join("") + `</div>`;
-        return;
-      }
-
-      if (state.myTab === "favorites") {
-        const favPlays = state.plays.filter(p => state.favorites.includes(p.id));
-        if (favPlays.length === 0) {
-          box.innerHTML = `<div class="bg-white border-2 border-black p-10 text-center text-sm font-bold text-zinc-500">「気になる（♥）」に登録した公演はまだありません。</div>`;
-          return;
-        }
-        box.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + favPlays.map(p => `
-          <div class="pop-card bg-white p-4 sm:p-5 flex justify-between items-center gap-3">
-            <div>
-              <span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">${esc(p.genre)}</span>
-              <h4 class="font-black text-black mt-1.5 text-sm sm:text-base">${esc(p.title)}</h4>
-              <p class="text-xs font-bold text-zinc-500 mt-0.5">${esc(formatCardDate(p.event_date))}</p>
-            </div>
-            <button type="button" onclick="openPlayModal('${esc(p.id)}')" class="bg-[#FFE600] hover:bg-black hover:text-[#FFE600] border-2 border-black px-3.5 py-2 text-xs font-black text-black whitespace-nowrap transition">詳細を見る</button>
-          </div>
-        `).join("") + `</div>`;
-        return;
-      }
-
       if (state.myTab === "vrc") {
         const p = state.profile || {};
         box.innerHTML = `
@@ -3973,9 +3085,6 @@
       }
       showToast(ERROR_MESSAGES[data?.error] || "Bio照合に失敗しました。", true);
     }
-    // === ここまで パート 2/3（このすぐ下の行に パート 3/3 を貼り付けてください） ===
-   // === ここから パート 3/3 ===
-
     // =========================================================================
     // 主催者・公認ライター・運営管理画面ロジック（プラットフォーム切替・返信先・外部記事取込対応）
     // =========================================================================
@@ -5832,8 +4941,46 @@
       renderAdmin();
     }
 
-    // ブラウザの「戻る / 進む」ボタン対応
+    // =========================================================================
+    // 月間カレンダー拡大モーダル ＆ ブラウザ戻る・ESCキー・初期起動
+    // =========================================================================
+    function openCalendarZoom() {
+      const src = document.getElementById("monthly-calendar-img")?.src || "./calendar.png";
+      const zoomImg = document.getElementById("calendar-zoom-img");
+      if (zoomImg) zoomImg.src = src;
+      document.getElementById("calendar-zoom-modal").classList.remove("hidden");
+      syncBodyScrollLock();
+    }
+
+    function closeCalendarZoom() {
+      document.getElementById("calendar-zoom-modal").classList.add("hidden");
+      syncBodyScrollLock();
+    }
+
+    // ESCキーで開いているモーダルを閉じる
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!document.getElementById("calendar-zoom-modal")?.classList.contains("hidden")) { closeCalendarZoom(); return; }
+      if (!document.getElementById("auth-modal")?.classList.contains("hidden")) { closeAuthModal(); return; }
+      if (!document.getElementById("legal-modal")?.classList.contains("hidden")) { closeLegalModal(); return; }
+      if (!document.getElementById("play-modal")?.classList.contains("hidden")) { closePlayModal(); return; }
+    });
+
+    // ブラウザの「戻る / 進む」ボタン対応（モーダル＆URL連動を一本化）
     window.addEventListener("popstate", () => {
+      if (!document.getElementById("auth-modal")?.classList.contains("hidden")) {
+        closeAuthModal();
+        return;
+      }
+      if (!document.getElementById("legal-modal")?.classList.contains("hidden")) {
+        closeLegalModal();
+        return;
+      }
+      if (!document.getElementById("calendar-zoom-modal")?.classList.contains("hidden")) {
+        closeCalendarZoom();
+        return;
+      }
+
       const params = new URLSearchParams(window.location.search);
       const articleId = params.get("article");
       const playId = params.get("play");
@@ -5843,7 +4990,9 @@
         openArticlePage(articleId, { pushHistory: false, instantScroll: true });
       } else {
         const backTo = (state.currentView === "article") ? state.articleReturnView : "home";
-        switchView(backTo, { skipHistory: true, instantScroll: true });
+        if (state.currentView !== backTo) {
+          switchView(backTo, { skipHistory: true, instantScroll: true });
+        }
         if (playId && state.plays.some(p => p.id === playId)) {
           openPlayModal(playId);
         } else if (state.currentModalPlayId) {
@@ -5855,6 +5004,10 @@
     // 初期起動
     async function init() {
       document.getElementById("footer-contact-link").href = safeExternalUrl(CONTACT_LINK);
+      const calImg = document.getElementById("monthly-calendar-img");
+      if (calImg) {
+        calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
+      }
       initHeroVideo();
       renderGenres();
 
@@ -5867,7 +5020,12 @@
 
       const { data: { session } } = await sb.auth.getSession();
       state.user = session?.user || null;
-      await Promise.all([loadPlays(), loadArticles(), loadUserData()]);
+      await Promise.all([
+        loadPlays({ skipContacts: true, skipRender: true }),
+        loadArticles({ skipRender: true }),
+        loadUserData({ skipContacts: true })
+      ]);
+      await loadVisiblePlayContacts();
       updateHeaderUI();
       renderPlays();
       renderHomeArticles();
@@ -5875,10 +5033,20 @@
       const params = new URLSearchParams(window.location.search);
       const initialPlayId = params.get("play");
       const initialArticleId = params.get("article");
-      if (initialArticleId && state.articles.some(a => a.id === initialArticleId)) {
-        openArticlePage(initialArticleId, { pushHistory: false, instantScroll: true });
-      } else if (initialPlayId && state.plays.some(p => p.id === initialPlayId)) {
-        openPlayModal(initialPlayId);
+      if (initialArticleId) {
+        if (state.articles.some(a => a.id === initialArticleId)) {
+          openArticlePage(initialArticleId, { pushHistory: false, instantScroll: true });
+        } else {
+          showToast("指定された記事は非公開または見つかりませんでした。", true);
+          syncUrlParam(null, null, false);
+        }
+      } else if (initialPlayId) {
+        if (state.plays.some(p => p.id === initialPlayId)) {
+          openPlayModal(initialPlayId);
+        } else {
+          showToast("指定された公演は終了または非公開です。", true);
+          syncUrlParam(null, null, false);
+        }
       }
 
       sb.auth.onAuthStateChange((_event, nextSession) => {
@@ -5890,186 +5058,7 @@
         }
       });
     }
-// 月間カレンダー拡大モーダル ＆ キャッシュ回避
-    function openCalendarZoom() {
-      const src = document.getElementById("monthly-calendar-img")?.src || "./calendar.png";
-      const zoomImg = document.getElementById("calendar-zoom-img");
-      if (zoomImg) zoomImg.src = src;
-      document.getElementById("calendar-zoom-modal").classList.remove("hidden");
-    }
 
-    function closeCalendarZoom() {
-      document.getElementById("calendar-zoom-modal").classList.add("hidden");
-    }
-
-    // 1時間ごとにキャッシュを更新して最新カレンダーを表示
-    const calImg = document.getElementById("monthly-calendar-img");
-    if (calImg) {
-      calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
-    }
-    // =========================================================================
-    // UX / 遷移 / 予約導線 / 主催者支援 コア改善パック
-    // =========================================================================
-    const UXState = {
-      pendingAction: null,      // 未ログインで押された操作を保持
-      sortMode: "upcoming",       // "upcoming" | "new" | "open_only"
-      hidePast: true,
-      toastTimer: null
-    };
-
-    // 1. トースト通知（alertの代替）
-    function showToast(message, tone = "info") {
-      let el = document.getElementById("ux-toast");
-      if (!el) {
-        el = document.createElement("div");
-        el.id = "ux-toast";
-        el.className = "fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none transition-all duration-200 opacity-0 translate-y-2";
-        document.body.appendChild(el);
-      }
-      const colors = {
-        info: "bg-black text-[#FFE600] border-[#FFE600]",
-        ok: "bg-[#00E054] text-black border-black",
-        warn: "bg-[#FF2E00] text-white border-black"
-      };
-      el.innerHTML = `<div class="border-2 ${colors[tone] || colors.info} px-4 py-2.5 text-xs sm:text-sm font-black shadow-[4px_4px_0px_#000] whitespace-nowrap">${esc(message)}</div>`;
-      requestAnimationFrame(() => {
-        el.classList.remove("opacity-0", "translate-y-2");
-        el.classList.add("opacity-100", "translate-y-0");
-      });
-      clearTimeout(UXState.toastTimer);
-      UXState.toastTimer = setTimeout(() => {
-        el.classList.remove("opacity-100", "translate-y-0");
-        el.classList.add("opacity-0", "translate-y-2");
-      }, 2600);
-    }
-
-    // 2. Supabase認証・DBエラーの日本語化
-    function toJapaneseError(err) {
-      const raw = String(err?.message || err || "");
-      if (/Invalid login credentials/i.test(raw)) return "メールアドレスまたはパスワードが正しくありません。";
-      if (/Email not confirmed/i.test(raw)) return "メール認証が完了していません。受信トレイを確認してください。";
-      if (/User already registered/i.test(raw)) return "このメールアドレスはすでに登録されています。";
-      if (/Password should be at least/i.test(raw)) return "パスワードは6文字以上で入力してください。";
-      if (/duplicate key/i.test(raw)) return "すでに登録済みのデータです。";
-      if (/JWT|session/i.test(raw)) return "ログインの有効期限が切れました。再ログインしてください。";
-      return raw || "通信エラーが発生しました。時間をおいて再度お試しください。";
-    }
-
-    // 3. ログイン後の「元の操作へ自動復帰」
-    function requireAuthOrRun(actionFn, hintText) {
-      if (state.user) return actionFn();
-      UXState.pendingAction = actionFn;
-      if (typeof openAuthModal === "function") {
-        openAuthModal(hintText || "この操作にはログインが必要です。完了後、元の画面に戻ります。");
-      }
-    }
-
-    function resumePendingActionAfterLogin() {
-      const fn = UXState.pendingAction;
-      UXState.pendingAction = null;
-      if (typeof fn === "function") {
-        setTimeout(() => fn(), 180);
-      }
-    }
-
-    // 4. モーダル背景スクロールロック & ESC/戻るボタン連動
-    function syncBodyScrollLock() {
-      const anyOpen = [
-        "play-modal", "auth-modal", "legal-modal", "calendar-zoom-modal"
-      ].some(id => {
-        const el = document.getElementById(id);
-        return el && !el.classList.contains("hidden");
-      });
-      document.body.classList.toggle("overflow-hidden", anyOpen);
-    }
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      if (typeof closeCalendarZoom === "function") closeCalendarZoom();
-      if (typeof closeAuthModal === "function") closeAuthModal();
-      if (typeof closeLegalModal === "function") closeLegalModal();
-      if (typeof closePlayModal === "function") closePlayModal();
-      syncBodyScrollLock();
-    });
-
-    window.addEventListener("popstate", () => {
-      const playModal = document.getElementById("play-modal");
-      const authModal = document.getElementById("auth-modal");
-      if (authModal && !authModal.classList.contains("hidden") && typeof closeAuthModal === "function") {
-        closeAuthModal();
-        syncBodyScrollLock();
-        return;
-      }
-      if (playModal && !playModal.classList.contains("hidden") && typeof closePlayModal === "function") {
-        closePlayModal();
-        syncBodyScrollLock();
-        return;
-      }
-    });
-
-    // 5. ビュー切替時のスクロール初期化＆ヒーロー動画の省電力停止
-    const _origSwitchView = typeof switchView === "function" ? switchView : null;
-    if (_origSwitchView) {
-      window.switchView = async function(view, opts = {}) {
-        const video = document.getElementById("hero-video");
-        if (video) {
-          if (view === "home") video.play?.().catch(() => {});
-          else video.pause?.();
-        }
-        const res = await _origSwitchView(view, opts);
-        window.scrollTo({ top: 0, behavior: "instant" });
-        return res;
-      };
-    }
-
-    // 6. Googleカレンダー追加URL生成（予約チケット・マイページから利用）
-    function buildGoogleCalendarUrl(play) {
-      if (!play?.event_date) return "";
-      const start = new Date(play.event_date);
-      if (Number.isNaN(start.getTime())) return "";
-      const end = new Date(start.getTime() + 90 * 60 * 1000);
-      const fmt = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-      const params = new URLSearchParams({
-        action: "TEMPLATE",
-        text: `[VR演劇] ${play.title || ""}`,
-        dates: `${fmt(start)}/${fmt(end)}`,
-        details: `劇団: ${play.troupe || ""}\nVR THEATER PORTAL で予約済み`
-      });
-      return `https://calendar.google.com/calendar/render?${params.toString()}`;
-    }
-
-    // 7. 公演複製（再演・別日程の登録を1クリック化）
-    function duplicatePlayToForm(playId) {
-      const src = (state.plays || []).find(p => String(p.id) === String(playId));
-      if (!src) return showToast("複製元の公演が見つかりませんでした。", "warn");
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
-      setVal("play-title", `${src.title}（再演）`);
-      setVal("play-troupe", src.troupe);
-      setVal("play-genre", src.genre);
-      setVal("play-poster", src.poster_url);
-      setVal("play-synopsis", src.synopsis);
-      setVal("play-capacity", src.capacity);
-      if (typeof state !== "undefined") {
-        state.editingPlayId = null;
-        state.adminTab = "plays";
-      }
-      switchView("admin");
-      showToast("公演データを複製しました。日時を調整して保存してください。", "ok");
-    }
-
-    // 8. 初期ロード時のスケルトン表示ヘルパー
-    function renderPlaySkeletons(containerId, count = 6) {
-      const box = document.getElementById(containerId);
-      if (!box) return;
-      box.innerHTML = Array.from({ length: count }).map(() => `
-        <div class="border-2 border-black bg-white p-2 animate-pulse">
-          <div class="aspect-[3/4] bg-zinc-200 border border-black/20"></div>
-          <div class="h-4 bg-zinc-200 mt-3 w-3/4"></div>
-          <div class="h-3 bg-zinc-100 mt-2 w-1/2"></div>
-        </div>
-      `).join("");
-    }
-    
     init();
   </script>
 </body>
