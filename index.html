@@ -372,12 +372,12 @@
       <div id="mypage-content"></div>
     </section>
 
-    <!-- ================= 主催者・運営管理画面 ================= -->
+    <!-- ================= 主催者・ライター・運営管理画面 ================= -->
     <section id="view-admin" class="hidden max-w-5xl mx-auto space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-black pb-4">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h2 class="text-xl sm:text-2xl font-black text-black"><span class="marker-yellow">⚙️ ORGANIZER STUDIO</span></h2>
+            <h2 id="admin-studio-heading" class="text-xl sm:text-2xl font-black text-black"><span class="marker-yellow">⚙️ ORGANIZER STUDIO</span></h2>
             <span id="admin-role-badge" class="text-[11px] bg-black text-[#FFE600] px-2.5 py-0.5 font-black">主催者</span>
           </div>
           <p id="admin-role-desc" class="text-xs font-bold text-zinc-600 mt-1">公演の登録・予約開始日時設定・席数管理・一斉メール送信・CSV出力を行えます。</p>
@@ -422,7 +422,7 @@
       <div class="space-y-3 text-xs font-bold">
         <p class="font-display font-black text-[#FFE600] uppercase tracking-wider">FOR CREATORS &amp; CONTACT</p>
         <p class="text-blue-100 leading-relaxed font-medium">
-          劇団・個人主催を問わず、4つの入場スタイルから選んで公演ページを無料開設できます。記事の取材依頼・プレスリリースもお気軽にご連絡ください。
+          劇団・個人主催を問わず、4つの入場スタイルから選んで公演ページを無料開設できます。記事の寄稿・取材依頼もお気軽にご連絡ください。
         </p>
         <div class="flex flex-wrap gap-2 pt-1">
           <button type="button" onclick="jumpToOrganizerSetup()" class="bg-[#FFE600] text-black font-black px-4 py-2 border-2 border-black hover:bg-white transition">
@@ -452,7 +452,7 @@
       <div class="flex justify-between items-start gap-2">
         <div>
           <h2 id="auth-modal-title" class="text-xl font-black text-black"><span class="marker-yellow">LOGIN</span></h2>
-          <p id="auth-modal-hint" class="text-xs font-bold text-zinc-600 mt-1">予約・気になる登録・掲示板投稿・公演作成に利用します。</p>
+          <p id="auth-modal-hint" class="text-xs font-bold text-zinc-600 mt-1">予約・気になる登録・掲示板投稿・公演作成・記事入稿に利用します。</p>
         </div>
         <button type="button" onclick="closeAuthModal()" class="text-black hover:bg-[#FFE600] border-2 border-black text-xs font-black px-2.5 py-1">✕</button>
       </div>
@@ -579,6 +579,7 @@
       adminTab: "plays",
       adminPlays: [],
       adminArticles: [],
+      adminWriters: [],
       adminSecrets: {},
       adminContacts: {},
       adminVerifyRequests: [],
@@ -594,6 +595,10 @@
 
     const ERROR_MESSAGES = {
       NOT_AUTHENTICATED: "ログインが必要です。",
+      FORBIDDEN: "この操作を行う権限がありません。",
+      INVALID_EMAIL: "メールアドレスを入力してください。",
+      USER_NOT_FOUND: "そのメールアドレスで登録されたアカウントが見つかりません。先にサイトで新規登録してもらってください。",
+      PROFILE_NOT_FOUND: "対象ユーザーのプロフィールが見つかりません。",
       INVALID_VRC_NAME: "VRChat表示名を1〜80文字で入力してください。",
       PLAY_NOT_FOUND: "対象の公演が見つかりません。",
       OPEN_EVENT_NO_TICKET: "この公演は予約不要（自由参加）のためチケット予約は不要です。",
@@ -858,7 +863,8 @@
         openAuthModal("公演を掲載するには、まずログインまたは新規登録してください。");
         return;
       }
-      if (canAccessOrganizerPanel()) {
+      if (canManagePlays()) {
+        state.adminTab = "plays";
         switchView("admin");
       } else {
         switchView("mypage");
@@ -954,6 +960,7 @@
       state.toastTimer = setTimeout(() => el.classList.add("hidden"), 4500);
     }
 
+    // 権限判定ヘルパー（運営者 / 主催者 / 指定ライター）
     function isAdminUser() {
       return Boolean(state.user && state.profile?.is_admin);
     }
@@ -962,8 +969,43 @@
       return Boolean(state.user && state.profile?.is_organizer && !state.profile?.is_organizer_banned);
     }
 
-    function canAccessOrganizerPanel() {
+    function isWriterUser() {
+      return Boolean(state.user && state.profile?.is_writer);
+    }
+
+    function canManagePlays() {
       return isAdminUser() || isOrganizerUser();
+    }
+
+    function canManageArticles() {
+      return isAdminUser() || isWriterUser();
+    }
+
+    function canAccessOrganizerPanel() {
+      return canManagePlays() || canManageArticles();
+    }
+
+    function syncAdminTabButtonClasses() {
+      const allowedTabs = {
+        plays: canManagePlays(),
+        tickets: canManagePlays(),
+        moderation: canManagePlays(),
+        articles: canManageArticles(),
+        verifications: isAdminUser()
+      };
+
+      if (!allowedTabs[state.adminTab]) {
+        state.adminTab = canManagePlays() ? "plays" : "articles";
+      }
+
+      Object.entries(allowedTabs).forEach(([t, allowed]) => {
+        const el = document.getElementById("admin-tab-" + t);
+        if (!el) return;
+        const hiddenCls = allowed ? "" : "hidden ";
+        el.className = hiddenCls + ((t === state.adminTab)
+          ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black"
+          : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100");
+      });
     }
 
     function updateHeaderUI() {
@@ -973,8 +1015,6 @@
       const authBtnMobile = document.getElementById("nav-auth-btn-mobile");
       const logoutBtn = document.getElementById("logout-btn");
       const adminBtn = document.getElementById("nav-admin");
-      const verifyTabBtn = document.getElementById("admin-tab-verifications");
-      const articleTabBtn = document.getElementById("admin-tab-articles");
       const emailEl = document.getElementById("mypage-user-email");
 
       if (state.user) {
@@ -983,7 +1023,13 @@
         authBtnMobile.classList.add("hidden");
         logoutBtn.classList.remove("hidden");
         const vrcTag = state.profile?.is_verified ? " ｜ ✓ VRC本人確認済み" : "";
-        const roleLabel = isAdminUser() ? "（サイト運営者）" : isOrganizerUser() ? "（主催者モードON）" : "";
+        const roles = [];
+        if (isAdminUser()) roles.push("サイト運営者");
+        else {
+          if (isOrganizerUser()) roles.push("主催者");
+          if (isWriterUser()) roles.push("公認ライター");
+        }
+        const roleLabel = roles.length > 0 ? `（${roles.join("・")}）` : "";
         emailEl.textContent = "ログイン中: " + (state.user.email || "") + roleLabel + vrcTag;
       } else {
         authBtn.classList.add("hidden", "md:inline-flex");
@@ -992,17 +1038,32 @@
         emailEl.textContent = "";
       }
 
-      if (verifyTabBtn) verifyTabBtn.classList.toggle("hidden", !isAdminUser());
-      if (articleTabBtn) articleTabBtn.classList.toggle("hidden", !isAdminUser());
+      syncAdminTabButtonClasses();
 
       if (canAccessOrganizerPanel()) {
         adminBtn.classList.remove("hidden");
+        const heading = document.getElementById("admin-studio-heading");
         const badge = document.getElementById("admin-role-badge");
         const desc = document.getElementById("admin-role-desc");
+
         if (isAdminUser()) {
-          badge.textContent = "SITE ADMIN（全公演・記事・本人確認管理）";
-          desc.textContent = "サイト運営者として全劇団の公演管理・チケット・メール配信・MAGAZINE記事執筆を行えます。";
+          adminBtn.textContent = "⚙️ 運営・主催管理";
+          heading.innerHTML = `<span class="marker-yellow">⚙️ PORTAL ADMIN STUDIO</span>`;
+          badge.textContent = "SITE ADMIN（全公演・記事・ライター指定・本人確認）";
+          desc.textContent = "サイト運営者として全劇団の公演管理・メール配信・MAGAZINE記事管理・指定ライターの追加を行えます。";
+        } else if (isOrganizerUser() && isWriterUser()) {
+          adminBtn.textContent = "⚙️ 主催・記事管理";
+          heading.innerHTML = `<span class="marker-yellow">⚙️ CREATOR &amp; WRITER STUDIO</span>`;
+          badge.textContent = "主催者 ＋ 公認ライター";
+          desc.textContent = "あなたの主催公演のチケット・メール管理と、MAGAZINE記事の執筆・編集を行えます。";
+        } else if (isWriterUser()) {
+          adminBtn.textContent = "✍️ 記事入稿";
+          heading.innerHTML = `<span class="marker-cyan">✍️ WRITER STUDIO</span>`;
+          badge.textContent = "公認ライター（自分の記事を入稿・編集）";
+          desc.textContent = "運営から指定された公認ライターとして、特集・インタビュー・観劇レポート記事の執筆・公開を行えます。";
         } else {
+          adminBtn.textContent = "⚙️ 主催者管理";
+          heading.innerHTML = `<span class="marker-yellow">⚙️ ORGANIZER STUDIO</span>`;
           badge.textContent = "主催者（自分の公演のみ）";
           desc.textContent = "あなたが作成した公演の予約開始日時設定・席数管理・一斉メール送信・CSV出力を行えます。";
         }
@@ -1058,7 +1119,7 @@
       }
       const { data, error } = await sb
         .from("articles")
-        .select("id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
+        .select("id, author_id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
         .eq("is_published", true)
         .order("is_featured", { ascending: false })
         .order("published_at", { ascending: false });
@@ -1092,7 +1153,7 @@
 
       const [profRes, favRes, tktRes] = await Promise.all([
         sb.from("profiles")
-          .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, verify_requested, verified_at, is_admin, is_organizer, is_organizer_banned")
+          .select("id, vrchat_display_name, vrchat_profile_url, vrchat_user_id, verify_code, is_verified, verify_requested, verified_at, is_admin, is_writer, is_organizer, is_organizer_banned")
           .eq("id", state.user.id)
           .maybeSingle(),
         sb.from("favorites").select("play_id").eq("user_id", state.user.id),
@@ -1134,7 +1195,7 @@
       }
       await loadUserData();
       renderMyPage();
-      showToast("⚙️ 主催者モードを有効にしました！右上の「主催者管理」から公演を登録できます。");
+      showToast("⚙️ 主催者モードを有効にしました！ヘッダーの管理ボタンから公演を登録できます。");
     }
 
     // 利用規約モーダル
@@ -1147,7 +1208,7 @@
         title = "利用規約・免責事項";
         body = `
           <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
-            <p>本利用規約は、「VR THEATER PORTAL」（以下「当サイト」）の利用条件を定めるものです。ユーザーおよび公演主催者は、本規約に同意のうえ当サイトを利用するものとします。</p>
+            <p>本利用規約は、「VR THEATER PORTAL」（以下「当サイト」）の利用条件を定めるものです。ユーザー、公演主催者および寄稿ライターは、本規約に同意のうえ当サイトを利用するものとします。</p>
             <div>
               <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. 非公式サービスに関する免責</span></h4>
               <p>当サイトは個人・コミュニティによって運営される非公式ポータルであり、VRChat Inc. および関連企業とは一切関係ありません。</p>
@@ -1158,7 +1219,7 @@
             </div>
             <div>
               <h4 class="font-black text-black mb-1"><span class="marker-yellow">3. 禁止事項</span></h4>
-              <p>虚偽の公演情報の掲載、なりすまし、無断キャンセルの繰り返し、終演後掲示板での誹謗中傷・荒らし行為、予約者へのスパムメール送信を禁止します。</p>
+              <p>虚偽の公演・記事情報の掲載、なりすまし、無断キャンセルの繰り返し、終演後掲示板での誹謗中傷・荒らし行為、予約者へのスパムメール送信を禁止します。</p>
             </div>
           </div>
         `;
@@ -1177,16 +1238,16 @@
           </div>
         `;
       } else {
-        title = "主催者（劇団）掲載ガイドライン";
+        title = "主催者（劇団）・ライター掲載ガイドライン";
         body = `
           <div class="space-y-4 text-xs text-zinc-700 font-medium leading-relaxed">
             <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. フライヤー・ポスター画像について</span></h4>
-              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です（横長画像も切れないよう自動で余白調整されます）。著作権や利用規約に違反しない素材をご使用ください。</p>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">1. フライヤー・記事画像について</span></h4>
+              <p>公演カードは縦長（A4 / 3:4）フライヤーをまるごと美しく表示する設計です。記事アイキャッチは横長（16:9）推奨です。著作権や利用規約に違反しない素材をご使用ください。</p>
             </div>
             <div>
-              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 予約者への一斉メール送信</span></h4>
-              <p>管理画面の一斉メール機能は、当該公演の開場案内・時間変更・中止連絡など公演運営に必要な連絡のみにご利用ください。</p>
+              <h4 class="font-black text-black mb-1"><span class="marker-yellow">2. 記事寄稿（公認ライター）について</span></h4>
+              <p>MAGAZINE記事は、サイト運営者が指定した公認ライターおよび編集部が入稿できます。寄稿をご希望の方はお問い合わせ窓口よりご連絡ください。</p>
             </div>
           </div>
         `;
@@ -1214,7 +1275,7 @@
       }
       document.getElementById("auth-error").classList.add("hidden");
       document.getElementById("auth-message").classList.add("hidden");
-      document.getElementById("auth-modal-hint").textContent = hintText || "予約・確認メール受信・掲示板投稿・公演作成に利用します。";
+      document.getElementById("auth-modal-hint").textContent = hintText || "予約・確認メール受信・掲示板投稿・公演作成・記事入稿に利用します。";
       setAuthMode("login");
       document.getElementById("auth-modal").classList.remove("hidden");
     }
@@ -1299,6 +1360,7 @@
       state.tickets = [];
       state.adminPlays = [];
       state.adminArticles = [];
+      state.adminWriters = [];
       state.adminSecrets = {};
       state.adminContacts = {};
       updateHeaderUI();
@@ -1308,7 +1370,7 @@
       showToast("ログアウトしました。");
     }
 
-    // 画面切り替え（article専用ページを含む6ビュー）
+    // 画面切り替え
     async function switchView(view, opts = {}) {
       if (view === "admin" && !canAccessOrganizerPanel()) {
         showToast("マイページの「VRChat本人確認 / 主催者登録」から主催者モードを有効にしてください。", true);
@@ -1340,6 +1402,7 @@
       if (view === "article") { renderArticlePage(); }
       if (view === "mypage") renderMyPage();
       if (view === "admin") {
+        syncAdminTabButtonClasses();
         await loadAdminBaseData();
         renderAdmin();
       }
@@ -1536,7 +1599,6 @@
     // MAGAZINE（記事一覧 ＆ 独立ページ遷移ビュー）
     // =========================================================================
     function handleArticleLinkClick(event, articleId) {
-      // Ctrl/Cmd/Shift/中クリック時はブラウザ標準の「新しいタブで開く」に任せる
       if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) {
         return true;
       }
@@ -1554,7 +1616,7 @@
       }
 
       if (state.currentView !== "article") {
-        state.articleReturnView = (state.currentView === "home" || state.currentView === "magazine")
+        state.articleReturnView = (state.currentView === "home" || state.currentView === "magazine" || state.currentView === "admin")
           ? state.currentView
           : "magazine";
       }
@@ -1597,12 +1659,17 @@
 
       const cat = getArticleCategoryMeta(art.category);
       const cover = safeImageUrl(art.cover_url);
-      const relatedPlay = art.related_play_id ? state.plays.find(p => p.id === art.related_play_id) : null;
+      const relatedPlay = art.related_play_id
+        ? (state.plays.find(p => p.id === art.related_play_id) || state.adminPlays.find(p => p.id === art.related_play_id))
+        : null;
       const otherArticles = state.articles.filter(a => a.id !== art.id).slice(0, 3);
-      const returnLabel = state.articleReturnView === "home" ? "← トップページへ戻る" : "← MAGAZINE 記事一覧へ戻る";
+      const returnLabel = state.articleReturnView === "home"
+        ? "← トップページへ戻る"
+        : state.articleReturnView === "admin"
+        ? "← 記事管理画面へ戻る"
+        : "← MAGAZINE 記事一覧へ戻る";
 
       container.innerHTML = `
-        <!-- 上部パンくず ＆ 戻るナビ -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="switchView('${esc(state.articleReturnView)}')"
@@ -1626,11 +1693,10 @@
           </div>
         </div>
 
-        <!-- 記事本体カード -->
         <article class="pop-card bg-white overflow-hidden">
-          <!-- ヘッダー帯 -->
           <div class="p-5 sm:p-8 md:p-10 border-b-2 border-black space-y-4">
             <div class="flex flex-wrap items-center gap-2">
+              ${!art.is_published ? `<span class="text-xs bg-zinc-200 border-2 border-black text-black px-2.5 py-0.5 font-black">下書きプレビュー</span>` : ""}
               <span class="text-xs ${cat.badge} border-2 border-black px-3 py-0.5 font-black">${esc(cat.label)}</span>
               ${art.is_featured ? `<span class="text-xs bg-black text-[#FFE600] px-2.5 py-0.5 font-display font-black">PICKUP</span>` : ""}
               <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(art.published_at))} 公開</span>
@@ -1654,7 +1720,6 @@
             </div>
           ` : ""}
 
-          <!-- 本文エリア -->
           <div class="p-5 sm:p-8 md:p-10 space-y-8">
             <div class="article-content">
               ${formatArticleBodyHtml(art.body)}
@@ -1681,7 +1746,6 @@
               </div>
             ` : ""}
 
-            <!-- 記事下部シェア帯 -->
             <div class="bg-[#66F2FF]/25 border-2 border-black p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <p class="text-xs font-black text-black">📢 この記事をSNSやフレンドにシェアする</p>
               <div class="flex flex-wrap gap-2">
@@ -1696,7 +1760,6 @@
           </div>
         </article>
 
-        <!-- あわせて読みたい他の記事 -->
         ${otherArticles.length > 0 ? `
           <div class="pt-4 space-y-4">
             <div class="flex items-center justify-between gap-2">
@@ -1933,7 +1996,7 @@
     }
 
     async function openPlayModal(playId) {
-      const play = state.plays.find(p => p.id === playId);
+      const play = state.plays.find(p => p.id === playId) || state.adminPlays.find(p => p.id === playId);
       if (!play) return;
       state.currentModalPlayId = playId;
       syncUrlParam("play", playId, false);
@@ -2024,7 +2087,7 @@
       state.currentModalPlayId = null;
       document.getElementById("play-modal").classList.add("hidden");
       if (state.currentView === "article" && state.currentArticleId) {
-        const art = state.articles.find(a => a.id === state.currentArticleId);
+        const art = state.articles.find(a => a.id === state.currentArticleId) || state.adminArticles.find(a => a.id === state.currentArticleId);
         document.title = art ? `${art.title} | VR THEATER MAGAZINE` : DEFAULT_TITLE;
         syncUrlParam("article", state.currentArticleId, false);
       } else {
@@ -2386,6 +2449,18 @@
         const p = state.profile || {};
         box.innerHTML = `
           <div class="space-y-6">
+            ${canManageArticles() ? `
+              <div class="pop-card bg-[#66F2FF]/35 p-5 sm:p-6 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                  <h3 class="text-base font-black text-black">✍️ 公認ライター権限が有効です</h3>
+                  <p class="text-xs font-bold text-zinc-800 mt-1">MAGAZINE記事の執筆・アイキャッチ画像アップロード・下書き保存が行えます。</p>
+                </div>
+                <button type="button" onclick="state.adminTab = 'articles'; switchView('admin');" class="bg-black hover:bg-[#001AFF] text-white px-4 py-2.5 text-xs font-black transition">
+                  📰 記事入稿画面を開く →
+                </button>
+              </div>
+            ` : ""}
+
             <div class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
                 <div>
@@ -2463,7 +2538,7 @@
                 ` : p.is_organizer_banned ? `
                   <span class="text-xs bg-[#FF2E00] text-white border-2 border-black px-3 py-1.5 font-black">利用停止中</span>
                 ` : isOrganizerUser() ? `
-                  <button type="button" onclick="switchView('admin')" class="bg-black hover:bg-[#001AFF] text-white px-4 py-2.5 text-xs font-black transition">
+                  <button type="button" onclick="state.adminTab = 'plays'; switchView('admin');" class="bg-black hover:bg-[#001AFF] text-white px-4 py-2.5 text-xs font-black transition">
                     ⚙️ 主催者管理画面を開く →
                   </button>
                 ` : `
@@ -2569,28 +2644,50 @@
     }
 
     // =========================================================================
-    // 主催者・運営管理画面ロジック
+    // 主催者・公認ライター・運営管理画面ロジック
     // =========================================================================
     async function loadAdminBaseData() {
       if (!sb || !canAccessOrganizerPanel()) return;
 
-      let playsQuery = sb
-        .from("plays")
-        .select("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published")
-        .order("event_date", { ascending: true });
+      let playsPromise = Promise.resolve({ data: [] });
+      let secretsPromise = Promise.resolve({ data: [] });
+      let contactsPromise = Promise.resolve({ data: [] });
 
-      if (!isAdminUser()) playsQuery = playsQuery.eq("owner_id", state.user.id);
+      if (canManagePlays()) {
+        let playsQuery = sb
+          .from("plays")
+          .select("id, owner_id, title, troupe, genre, event_date, booking_starts_at, booking_ends_at, is_booking_paused, capacity, reserved_count, price_label, entry_type, entry_note, group_name, group_url, role_name, description, poster_url, is_published")
+          .order("event_date", { ascending: true });
+        if (!isAdminUser()) playsQuery = playsQuery.eq("owner_id", state.user.id);
 
-      const promises = [
-        playsQuery,
-        sb.from("play_secrets").select("play_id, secret_word"),
-        sb.from("play_contacts").select("play_id, staff_vrc_name, staff_vrc_url, hide_until_booked"),
-        isAdminUser()
-          ? sb.from("articles").select("id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at").order("published_at", { ascending: false })
-          : Promise.resolve({ data: [] })
-      ];
+        playsPromise = playsQuery;
+        secretsPromise = sb.from("play_secrets").select("play_id, secret_word");
+        contactsPromise = sb.from("play_contacts").select("play_id, staff_vrc_name, staff_vrc_url, hide_until_booked");
+      }
 
-      const [playsRes, secretsRes, contactsRes, articlesRes] = await Promise.all(promises);
+      let articlesPromise = Promise.resolve({ data: [] });
+      if (canManageArticles()) {
+        let artQuery = sb
+          .from("articles")
+          .select("id, author_id, title, category, author_name, cover_url, excerpt, body, related_play_id, is_featured, is_published, published_at")
+          .order("published_at", { ascending: false });
+        if (!isAdminUser()) {
+          artQuery = artQuery.eq("author_id", state.user.id);
+        }
+        articlesPromise = artQuery;
+      }
+
+      const writersPromise = isAdminUser()
+        ? sb.rpc("admin_list_writers")
+        : Promise.resolve({ data: [] });
+
+      const [playsRes, secretsRes, contactsRes, articlesRes, writersRes] = await Promise.all([
+        playsPromise,
+        secretsPromise,
+        contactsPromise,
+        articlesPromise,
+        writersPromise
+      ]);
 
       state.adminPlays = (playsRes.data || []).map(p => ({
         ...p,
@@ -2598,6 +2695,7 @@
         entry_note: p.entry_note || ""
       }));
       state.adminArticles = articlesRes.data || [];
+      state.adminWriters = writersRes.data || [];
 
       const secMap = {};
       (secretsRes.data || []).forEach(row => { secMap[row.play_id] = row.secret_word; });
@@ -2613,13 +2711,61 @@
         state.adminSelectedPlayId = state.adminPlays[0]?.id || "";
       }
 
-      if (state.adminTab === "tickets") await loadAdminTickets();
-      if (state.adminTab === "moderation") await loadAdminBoardPosts();
+      if (state.adminTab === "tickets" && canManagePlays()) await loadAdminTickets();
+      if (state.adminTab === "moderation" && canManagePlays()) await loadAdminBoardPosts();
       if (state.adminTab === "verifications" && isAdminUser()) await loadAdminVerifyRequests();
     }
 
+    // 指定ライター権限の付与・解除（SITE ADMIN専用）
+    async function grantWriterByEmail(e) {
+      e.preventDefault();
+      if (!isAdminUser()) return;
+      const input = document.getElementById("writer-email-input");
+      const email = (input?.value || "").trim();
+      if (!email) return;
+
+      const btn = document.getElementById("writer-grant-btn");
+      btn.disabled = true;
+
+      const { data, error } = await sb.rpc("admin_set_writer_by_email", {
+        p_email: email,
+        p_is_writer: true
+      });
+
+      btn.disabled = false;
+
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "ライター権限の付与に失敗しました。", true);
+        return;
+      }
+
+      if (input) input.value = "";
+      showToast(`✍️ ${email} に公認ライター権限を付与しました！`);
+      await loadAdminBaseData();
+      renderAdmin();
+    }
+
+    async function revokeWriterById(userId, emailLabel) {
+      if (!isAdminUser()) return;
+      if (!confirm(`「${emailLabel}」のライター権限を解除しますか？（すでに公開された記事は消えません）`)) return;
+
+      const { data, error } = await sb.rpc("admin_set_writer_by_id", {
+        p_user_id: userId,
+        p_is_writer: false
+      });
+
+      if (error || !data?.ok) {
+        showToast(ERROR_MESSAGES[data?.error] || error?.message || "解除に失敗しました。", true);
+        return;
+      }
+
+      showToast("ライター権限を解除しました。");
+      await loadAdminBaseData();
+      renderAdmin();
+    }
+
     async function loadAdminTickets() {
-      if (!sb || !canAccessOrganizerPanel() || !state.adminSelectedPlayId) {
+      if (!sb || !canManagePlays() || !state.adminSelectedPlayId) {
         state.adminTickets = [];
         state.adminEmailLogs = [];
         return;
@@ -2651,7 +2797,7 @@
     }
 
     async function loadAdminBoardPosts() {
-      if (!sb || !canAccessOrganizerPanel() || !state.adminSelectedPlayId) {
+      if (!sb || !canManagePlays() || !state.adminSelectedPlayId) {
         state.adminBoardPosts = [];
         return;
       }
@@ -2690,18 +2836,11 @@
 
     async function switchAdminTab(tab) {
       state.adminTab = tab;
-      ["plays", "tickets", "moderation", "articles", "verifications"].forEach(t => {
-        const el = document.getElementById("admin-tab-" + t);
-        if (!el) return;
-        const adminOnly = (t === "verifications" || t === "articles");
-        const hiddenCls = (adminOnly && !isAdminUser()) ? "hidden " : "";
-        el.className = hiddenCls + ((t === tab)
-          ? "px-3.5 py-2 text-xs font-black border-2 border-black bg-[#FFE600] text-black"
-          : "px-3.5 py-2 text-xs font-black border-2 border-black bg-white text-black hover:bg-zinc-100");
-      });
-      if (tab === "tickets") await loadAdminTickets();
-      if (tab === "moderation") await loadAdminBoardPosts();
-      if (tab === "verifications") await loadAdminVerifyRequests();
+      syncAdminTabButtonClasses();
+      if (state.adminTab === "tickets") await loadAdminTickets();
+      if (state.adminTab === "moderation") await loadAdminBoardPosts();
+      if (state.adminTab === "articles") await loadAdminBaseData();
+      if (state.adminTab === "verifications") await loadAdminVerifyRequests();
       renderAdmin();
     }
 
@@ -2798,18 +2937,26 @@
       }
     }
 
+    // 記事の入稿・更新・公開切替・削除（運営者 ＆ 指定ライター共通）
     async function saveAdminArticle(e) {
       e.preventDefault();
-      if (!isAdminUser()) return;
+      if (!canManageArticles()) return;
 
+      const editing = state.editingArticleId
+        ? state.adminArticles.find(a => a.id === state.editingArticleId)
+        : null;
+
+      const defaultAuthor = state.profile?.vrchat_display_name || "VR THEATER 編集部";
       const title = document.getElementById("art-title").value.trim();
       const category = document.getElementById("art-category").value;
-      const author_name = document.getElementById("art-author").value.trim() || "VR THEATER 編集部";
+      const author_name = document.getElementById("art-author").value.trim() || defaultAuthor;
       const cover_url = document.getElementById("art-cover-url").value.trim();
       const related_play_id = document.getElementById("art-related-play").value || null;
       const excerpt = document.getElementById("art-excerpt").value.trim();
       const body = document.getElementById("art-body").value.trim();
-      const is_featured = document.getElementById("art-featured").checked;
+      const is_featured = isAdminUser()
+        ? Boolean(document.getElementById("art-featured")?.checked)
+        : Boolean(editing?.is_featured);
       const is_published = document.getElementById("art-published").checked;
 
       if (cover_url && !/^https:\/\//i.test(cover_url)) {
@@ -2825,8 +2972,8 @@
       };
 
       let err = null;
-      if (state.editingArticleId) {
-        const res = await sb.from("articles").update(payload).eq("id", state.editingArticleId);
+      if (editing) {
+        const res = await sb.from("articles").update(payload).eq("id", editing.id);
         err = res.error;
       } else {
         payload.author_id = state.user.id;
@@ -2840,12 +2987,13 @@
         return;
       }
 
-      showToast(state.editingArticleId ? "記事を更新しました！" : "新しい記事を公開しました！");
+      showToast(editing ? "記事を更新しました！" : (is_published ? "新しい記事を公開しました！" : "下書きを保存しました！"));
       state.editingArticleId = null;
       await refreshAll();
     }
 
     async function togglePublishArticle(articleId, nextVal) {
+      if (!canManageArticles()) return;
       const { error } = await sb.from("articles").update({ is_published: nextVal }).eq("id", articleId);
       if (error) { showToast("更新に失敗しました：" + error.message, true); return; }
       showToast(nextVal ? "記事を公開しました。" : "記事を下書きに戻しました。");
@@ -2853,7 +3001,8 @@
     }
 
     async function deleteAdminArticle(articleId) {
-      if (!confirm("この記事を完全に削除しますか？")) return;
+      if (!canManageArticles()) return;
+      if (!confirm("この記事を完全に削除しますか？（復元はできません）")) return;
       const { error } = await sb.from("articles").delete().eq("id", articleId);
       if (error) { showToast("削除に失敗しました：" + error.message, true); return; }
       if (state.editingArticleId === articleId) state.editingArticleId = null;
@@ -2966,19 +3115,81 @@
     function renderAdmin() {
       const box = document.getElementById("admin-content");
       if (!canAccessOrganizerPanel()) {
-        box.innerHTML = `<div class="bg-white border-2 border-black p-8 text-center text-sm font-bold text-zinc-600">主催者モードを有効にしてください。</div>`;
+        box.innerHTML = `<div class="bg-white border-2 border-black p-8 text-center text-sm font-bold text-zinc-600">主催者モードまたはライター権限が必要です。</div>`;
         return;
       }
 
-      if (state.adminTab === "articles" && isAdminUser()) {
+      syncAdminTabButtonClasses();
+
+      // =======================================================================
+      // 📰 記事・メディア管理タブ（SITE ADMIN ＆ 指定ライター共通）
+      // =======================================================================
+      if (state.adminTab === "articles" && canManageArticles()) {
         const editing = state.editingArticleId
           ? state.adminArticles.find(a => a.id === state.editingArticleId)
           : null;
         const coverVal = editing?.cover_url || "";
         const coverPreview = safeImageUrl(coverVal);
+        const defaultAuthorName = isAdminUser()
+          ? "VR THEATER 編集部"
+          : (state.profile?.vrchat_display_name || "ゲストライター");
+
+        // 関連公演として選べるリスト（公開中の全公演＋管理中の公演を重複なく統合）
+        const playMap = new Map();
+        [...state.adminPlays, ...state.plays].forEach(p => {
+          if (p && p.id && !playMap.has(p.id)) playMap.set(p.id, p);
+        });
+        const selectablePlays = Array.from(playMap.values());
+
+        const writerManagerHtml = isAdminUser() ? `
+          <div class="pop-card bg-[#FFE600]/30 p-5 sm:p-6 space-y-4">
+            <div class="border-b-2 border-black pb-3">
+              <h3 class="text-base font-black text-black"><span class="marker-yellow">✍️ 公認ライター権限の管理（運営者専用）</span></h3>
+              <p class="text-xs font-medium text-zinc-700 mt-1">
+                記事の入稿を許可したい人に一度サイトでアカウント登録してもらい、そのメールアドレスを入力して追加してください（公認ライターは自分が執筆した記事のみ編集・削除できます）。
+              </p>
+            </div>
+
+            <form onsubmit="grantWriterByEmail(event)" class="flex flex-col sm:flex-row gap-2.5">
+              <input id="writer-email-input" type="email" required placeholder="追加するユーザーの登録メールアドレス（例: writer@gmail.com）"
+                class="flex-1 bg-white border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
+              <button id="writer-grant-btn" type="submit"
+                class="bg-black hover:bg-[#001AFF] text-white text-xs font-black px-5 py-2.5 whitespace-nowrap transition">
+                ＋ ライター権限を付与
+              </button>
+            </form>
+
+            <div class="space-y-2 pt-1">
+              <p class="text-xs font-black text-black">現在の公認ライター一覧（${state.adminWriters.length}名）</p>
+              ${state.adminWriters.length === 0 ? `
+                <p class="text-xs font-bold text-zinc-600 bg-white/80 border border-black px-3 py-2.5">現在、指定されている公認ライターはいません（運営者のみ入稿可能）。</p>
+              ` : `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  ${state.adminWriters.map(w => `
+                    <div class="bg-white border-2 border-black px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="text-xs font-black text-black truncate">
+                          ${esc(w.vrchat_display_name || "（VRC名未設定）")}
+                          ${w.is_verified ? `<span class="ml-1 text-[10px] bg-[#00E054] border border-black px-1.5 py-0.2">✓ 本人確認済</span>` : ""}
+                        </p>
+                        <p class="text-[11px] font-bold text-zinc-500 truncate">${esc(w.email)}</p>
+                      </div>
+                      <button type="button" onclick="revokeWriterById('${esc(w.id)}', '${esc(w.email)}')"
+                        class="text-[11px] font-black text-[#FF2E00] hover:bg-red-50 border border-black px-2.5 py-1 whitespace-nowrap">
+                        権限解除
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
+              `}
+            </div>
+          </div>
+        ` : "";
 
         box.innerHTML = `
           <div class="space-y-8">
+            ${writerManagerHtml}
+
             <form onsubmit="saveAdminArticle(event)" class="pop-card bg-white p-5 sm:p-6 space-y-5">
               <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                 <h3 class="text-base font-black text-black">
@@ -3008,8 +3219,8 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-black text-black mb-1">著者・編集部名</label>
-                  <input id="art-author" type="text" value="${esc(editing?.author_name || "VR THEATER 編集部")}"
+                  <label class="block text-xs font-black text-black mb-1">著者・クレジット名</label>
+                  <input id="art-author" type="text" value="${esc(editing?.author_name || defaultAuthorName)}"
                     class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none" />
                 </div>
 
@@ -3017,7 +3228,7 @@
                   <label class="block text-xs font-black text-black mb-1">🎫 関連公演を紐づける（任意・記事下部に予約ボタンが出ます）</label>
                   <select id="art-related-play" class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-bold text-black focus:outline-none">
                     <option value="">（紐づけなし）</option>
-                    ${state.adminPlays.map(p => `
+                    ${selectablePlays.map(p => `
                       <option value="${esc(p.id)}" ${editing?.related_play_id === p.id ? "selected" : ""}>
                         ${esc(p.title)}（${esc(p.troupe)} / ${esc(formatShortDate(p.event_date))}）
                       </option>
@@ -3029,8 +3240,8 @@
               <div class="bg-zinc-100 border-2 border-black p-4 space-y-3">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <label class="block text-xs font-black text-black">🖼️ アイキャッチ画像（任意・横長16:9推奨）</label>
-                    <p class="text-[11px] font-medium text-zinc-600">画像をアップロードするか、https:// のURLを入力できます。</p>
+                    <label class="block text-xs font-black text-black">🖼️ アイキャッチ画像（任意・横長16:9推奨・5MB以下）</label>
+                    <p class="text-[11px] font-medium text-zinc-600">画像を直接アップロードするか、https:// のURLを入力できます。</p>
                   </div>
                   <label class="inline-flex items-center justify-center bg-black hover:bg-[#001AFF] text-white text-xs font-black px-4 py-2 cursor-pointer whitespace-nowrap transition">
                     <span>📁 画像ファイルを選択</span>
@@ -3048,7 +3259,7 @@
               </div>
 
               <div>
-                <label class="block text-xs font-black text-black mb-1">リード文（記事一覧に表示される要約）</label>
+                <label class="block text-xs font-black text-black mb-1">リード文（記事一覧カードに表示される要約）</label>
                 <textarea id="art-excerpt" rows="2" placeholder="記事の要点を1〜2行で入力..."
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2 text-sm font-medium text-black focus:outline-none">${esc(editing?.excerpt || "")}</textarea>
               </div>
@@ -3056,31 +3267,35 @@
               <div>
                 <label class="block text-xs font-black text-black mb-1">記事本文（必須）</label>
                 <p class="text-[11px] font-bold text-zinc-500 mb-1.5">※ <code>## 見出し</code>、<code>**太字**</code>、<code>- 箇条書き</code>、<code>&gt; 引用</code> が使えます。</p>
-                <textarea id="art-body" rows="8" required placeholder="## 見出し1&#10;本文を入力してください..."
+                <textarea id="art-body" rows="9" required placeholder="## 見出し1&#10;本文を入力してください..."
                   class="w-full bg-zinc-50 border-2 border-black px-3.5 py-2.5 text-sm font-medium text-black focus:outline-none">${esc(editing?.body || "")}</textarea>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
                 <div class="flex flex-wrap gap-4">
-                  <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
-                    <input id="art-featured" type="checkbox" ${editing?.is_featured ? "checked" : ""} class="accent-black w-4 h-4" />
-                    <span>PICKUP（トップ優先表示）にする</span>
-                  </label>
+                  ${isAdminUser() ? `
+                    <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
+                      <input id="art-featured" type="checkbox" ${editing?.is_featured ? "checked" : ""} class="accent-black w-4 h-4" />
+                      <span>PICKUP（トップ優先表示）にする</span>
+                    </label>
+                  ` : ""}
                   <label class="inline-flex items-center gap-2 text-xs font-black text-black cursor-pointer">
                     <input id="art-published" type="checkbox" ${(editing ? editing.is_published : true) ? "checked" : ""} class="accent-black w-4 h-4" />
-                    <span>公開する</span>
+                    <span>公開する（チェックを外すと下書き保存）</span>
                   </label>
                 </div>
 
                 <button id="art-save-btn" type="submit" class="bg-[#FFE600] hover:bg-yellow-300 border-2 border-black text-black px-6 py-2.5 text-sm font-black shadow-[3px_3px_0px_#111] transition">
-                  ${editing ? "記事を更新する →" : "この記事を投稿する →"}
+                  ${editing ? "記事を更新する →" : "この記事を保存・投稿する →"}
                 </button>
               </div>
             </form>
 
             <div class="space-y-3">
-              <h3 class="text-sm font-black text-black">登録済みの記事一覧（${state.adminArticles.length}件）</h3>
-              ${state.adminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ記事がありません。</div>` :
+              <h3 class="text-sm font-black text-black">
+                ${isAdminUser() ? "全ライターの登録済み記事一覧" : "あなたが執筆した記事一覧"}（${state.adminArticles.length}件）
+              </h3>
+              ${state.adminArticles.length === 0 ? `<div class="bg-white border-2 border-black p-8 text-center text-xs font-bold text-zinc-500">まだ執筆した記事がありません。上のフォームから投稿できます。</div>` :
                 state.adminArticles.map(a => {
                   const cat = getArticleCategoryMeta(a.category);
                   return `
@@ -3092,7 +3307,7 @@
                         </span>
                         <span class="text-[11px] ${cat.badge} border border-black px-2 py-0.5 font-black">${esc(cat.label)}</span>
                         ${a.is_featured ? `<span class="text-[11px] bg-black text-[#FFE600] px-2 py-0.5 font-black">PICKUP</span>` : ""}
-                        <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(a.published_at))}</span>
+                        <span class="text-xs font-bold text-zinc-500">${esc(formatShortDate(a.published_at))} ｜ ${esc(a.author_name)}</span>
                       </div>
                       <h4 class="text-sm font-black text-black">${esc(a.title)}</h4>
                     </div>
@@ -3146,6 +3361,11 @@
             `}
           </div>
         `;
+        return;
+      }
+
+      if (!canManagePlays()) {
+        box.innerHTML = `<div class="bg-white border-2 border-black p-8 text-center text-sm font-bold text-zinc-600">公演管理を行うには、マイページから主催者モードを有効にしてください。</div>`;
         return;
       }
 
@@ -3634,7 +3854,7 @@
 
     async function saveAdminPlay(e) {
       e.preventDefault();
-      if (!canAccessOrganizerPanel()) return;
+      if (!canManagePlays()) return;
 
       const entry_type = document.getElementById("adm-entry-type")?.value || "group_role";
       const title = document.getElementById("adm-title").value.trim();
@@ -3871,7 +4091,7 @@
       const articleId = params.get("article");
       const playId = params.get("play");
 
-      if (articleId && state.articles.some(a => a.id === articleId)) {
+      if (articleId && (state.articles.some(a => a.id === articleId) || state.adminArticles.some(a => a.id === articleId))) {
         if (state.currentModalPlayId) closePlayModal();
         openArticlePage(articleId, { pushHistory: false, instantScroll: true });
       } else {
