@@ -1,0 +1,30 @@
+{
+  "max_individual_per_run": 3,
+  "lookback_days_individual": 7,
+  "lookback_days_roundup": 7,
+  "auto_publish": false,
+  "author_name_individual": "VR THEATER 編集部（自動収集）",
+  "author_name_roundup": "VR THEATER 編集部",
+  "note_hashtags": [
+    "VR演劇",
+    "VRChat演劇",
+    "メタバース演劇"
+  ],
+  "youtube_channel_ids": [],
+  "extra_rss_feeds": [
+    {
+      "name": "Googleニュース（VR演劇）",
+      "url": "https://news.google.com/rss/search?q=VR%E6%BC%94%E5%8A%87+OR+%22VRChat%E6%BC%94%E5%8A%87%22+OR+%22%E3%83%A1%E3%82%BF%E3%83%90%E3%83%BC%E3%82%B9%E6%BC%94%E5%8A%87%22&hl=ja&gl=JP&ceid=JP:ja",
+      "source_service": "Webニュース"
+    }
+  ],
+  "web_search_queries_for_roundup": [
+    "VRChat 演劇 公演 最新",
+    "cluster 演劇 イマーシブ 最新"
+  ],
+  "exclude_keywords": [
+    "PR広告",
+    "懸賞",
+    "競馬"
+  ]
+}
