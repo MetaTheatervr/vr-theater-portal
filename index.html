@@ -432,40 +432,88 @@
     </section>
 
     <!-- ================= MAGAZINE（記事・Videoアーカイブ一覧）画面 ================= -->
-    <section id="view-magazine" class="hidden space-y-6 sm:space-y-8">
+   <!-- ================= VIDEO（配信・ラジオアーカイブ専用）画面 ================= -->
+    <section id="view-video" class="hidden space-y-8 sm:space-y-10">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b-2 border-black pb-5">
         <div>
-          <p class="font-display font-black text-xs tracking-widest uppercase text-[#001AFF]">VR THEATER EDITORIAL &amp; STREAM ARCHIVE</p>
+          <p class="font-display font-black text-xs tracking-widest uppercase text-[#FF2E00]">STREAM &amp; RADIO ARCHIVE</p>
           <h2 class="title-safe font-display font-black text-2xl sm:text-4xl text-black mt-1">
-            <span class="marker-cyan">MAGAZINE &amp; VIDEO</span>
+            <span class="marker-yellow">VIDEO // 配信・ラジオアーカイブ</span>
           </h2>
-          <p class="text-xs font-bold text-zinc-600 mt-1.5">『VR演劇の今がわかるラジオ』などの配信アーカイブ（Video）、劇団インタビュー、観劇レポート、初心者ガイドをお届けします。</p>
+          <p class="text-xs font-bold text-zinc-600 mt-1.5">公演映像・配信動画アーカイブと、『VR演劇の今がわかるラジオ』全放送回バックナンバーを検索・視聴できます。</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-          <button type="button" id="mag-admin-shortcut-btn" onclick="state.adminTab = 'articles'; switchView('admin');"
-            class="hidden text-xs font-black bg-[#FFE600] hover:bg-yellow-300 border-2 border-black px-3.5 py-2 transition">
-            AI下書き確認・記事管理を開く →
-          </button>
+          <a href="https://www.youtube.com/@VRCStream/live" target="_blank" rel="noopener noreferrer"
+            class="text-xs font-black bg-[#FF2E00] hover:brightness-95 text-white border-2 border-black px-3.5 py-2 transition">
+            VRC放送局 YouTube Live ↗
+          </a>
           <button type="button" onclick="switchView('home')" class="text-xs font-black bg-white hover:bg-[#FFE600] border-2 border-black px-4 py-2 transition">
             ← PLAYS/公演 へ
           </button>
         </div>
       </div>
 
+      <!-- 検索バー（動画カード＆ラジオ放送回を横断検索） -->
       <div class="flex flex-col sm:flex-row gap-3">
         <input
-          id="article-search-input"
+          id="video-search-input"
           type="text"
-          oninput="debouncedRenderMagazine()"
-          placeholder="タイトル・ゲスト名・キーワードで検索..."
+          oninput="renderVideoView()"
+          placeholder="動画タイトル・回番号（例: 83）・ゲスト名・劇団名・作品名で検索..."
           class="flex-1 bg-white border-2 border-black px-4 py-2.5 text-sm font-bold text-black focus:outline-none focus:bg-[#FFE600]/20"
         />
-        <div id="article-category-list" class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+        <button type="button" onclick="refreshVisibleThumbnailsNow()"
+          class="px-4 py-2.5 text-xs font-black bg-black hover:bg-[#001AFF] text-white border-2 border-black whitespace-nowrap transition">
+          サムネイル表示を最新化
+        </button>
       </div>
 
-      <div id="magazine-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
-    </section>
+      <!-- 1. ポータル登録済みの動画アーカイブ（VIDEO記事） -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="title-safe font-display font-black text-lg sm:text-2xl text-black">
+            <span class="marker-cyan">FEATURED VIDEOS // 動画アーカイブ</span>
+          </h3>
+        </div>
+        <div id="video-archive-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-7"></div>
+      </div>
 
+      <!-- 2. 『VR演劇の今がわかるラジオ』バックナンバー一覧 -->
+      <div class="border-t-2 border-black pt-8 space-y-5">
+        <div class="pop-card bg-white p-4 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="font-display font-black text-[11px] uppercase tracking-wider text-[#001AFF]">WEEKLY RADIO // EVERY FRIDAY 21:00 JST</p>
+              <h3 class="title-safe text-lg sm:text-2xl font-black text-black mt-0.5">
+                <span class="marker-pink">『VR演劇の今がわかるラジオ』放送回バックナンバー</span>
+              </h3>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="https://marshmallow-qa.com/1h1tzhboa6amc23" target="_blank" rel="noopener noreferrer"
+                class="text-xs font-black bg-[#FFE600] hover:bg-yellow-300 text-black border-2 border-black px-3 py-1.5 transition">
+                お便り（マシュマロ） ↗
+              </a>
+              <a href="https://x.com/ishiki_emo" target="_blank" rel="noopener noreferrer"
+                class="text-xs font-black bg-white hover:bg-zinc-100 text-black border-2 border-black px-3 py-1.5 transition">
+                MC：癒色えも X ↗
+              </a>
+            </div>
+          </div>
+          <p class="text-xs font-medium text-zinc-700 leading-relaxed">
+            毎週金曜21:00よりVRC放送局（YouTube / VRChat内設置ワールド）にて生放送。各回をクリックするとゲスト情報・主な話題・MCや出演者の振り返りポスト・アーカイブ視聴リンクが開きます。
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <div id="radio-year-chips" class="flex flex-wrap gap-1.5"></div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-black text-black ml-auto cursor-pointer">
+              <input id="radio-only-playable" type="checkbox" onchange="renderVideoView()" class="accent-black w-4 h-4" />
+              <span>視聴・録音URLありのみ</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="radio-episodes-list" class="space-y-3"></div>
+      </div>
+    </section>
     <!-- ================= 記事・Video詳細ページ（独立フルページ遷移） ================= -->
     <section id="view-article" class="hidden max-w-4xl mx-auto space-y-6 sm:space-y-8">
       <div id="article-page-container"></div>
