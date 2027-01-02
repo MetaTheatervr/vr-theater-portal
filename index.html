@@ -874,7 +874,8 @@
       heroVideoPausedByUser: false,
       radioYearFilter: "all",
       openRadioPlayers: {},
-      thumbRefreshToken: "",
+      thumbShardOffset: 0,
+      ytResolvedThumbs: {},
       liveOgpCheckedIds: {}
     };
 
@@ -1029,6 +1030,22 @@
       return Boolean(art.video_url && String(art.video_url).trim() && !art.external_url);
     }
 
+    // YouTube公式サムネイルCDNホスト群（未署名の?v=パラメータを付けると404グレー画像になるため、クエリ無しでホストを切り替えてキャッシュを回避）
+    const YT_THUMB_HOSTS = [
+      "i1.ytimg.com",
+      "i2.ytimg.com",
+      "i3.ytimg.com",
+      "i4.ytimg.com",
+      "img.youtube.com",
+      "i.ytimg.com"
+    ];
+
+    function getActiveYtThumbHost() {
+      const dayIndex = Math.floor(Date.now() / 3600000);
+      const idx = (dayIndex + (state.thumbShardOffset || 0)) % YT_THUMB_HOSTS.length;
+      return YT_THUMB_HOSTS[idx];
+    }
+
     function extractYouTubeIdFromThumb(url) {
       if (!url) return "";
       const m = String(url).match(/(?:ytimg\.com|img\.youtube\.com)\/vi(?:_webp)?\/([a-zA-Z0-9_-]{11})\//i);
@@ -1039,43 +1056,85 @@
       return Boolean(extractYouTubeIdFromThumb(url));
     }
 
-    function getThumbCacheBustKey() {
-      const hourKey = new Date().toISOString().slice(0, 13).replace(/[-T:]/g, "");
-      return state.thumbRefreshToken ? `${hourKey}_${state.thumbRefreshToken}` : hourKey;
+    function isGenuineSignedYouTubeThumb(url) {
+      if (!url || !isYouTubeHostedThumb(url)) return false;
+      // YouTube公式OGPが発行する署名付きカスタムサムネURL（?sqp=...&rs=...）のみ許可し、未署名の?v=等は除外
+      return /[?&]sqp=/.test(url) && /[?&]rs=/.test(url) && !/[?&](?:v|_tv)=/.test(url);
     }
 
-    function getFreshYouTubeThumbUrl(ytId, quality = "maxresdefault") {
+    function getFreshYouTubeThumbUrl(ytId, quality = "hqdefault", forceCanonicalHost = false) {
       if (!ytId) return "";
-      return `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/${quality}.jpg?v=${encodeURIComponent(getThumbCacheBustKey())}`;
+      const host = forceCanonicalHost ? "i.ytimg.com" : getActiveYtThumbHost();
+      return `https://${host}/vi/${encodeURIComponent(ytId)}/${quality}.jpg`;
     }
 
-    function appendExternalThumbCacheBust(cleanUrl) {
-      if (!cleanUrl) return "";
-      if (cleanUrl.includes("/storage/v1/object/public/")) return cleanUrl;
-      if (/(?:Signature=|X-Amz-|Expires=|token=|sig=)/i.test(cleanUrl)) return cleanUrl;
-      const key = getThumbCacheBustKey();
-      return cleanUrl + (cleanUrl.includes("?") ? "&" : "?") + `_tv=${encodeURIComponent(key)}`;
+    function sanitizeStoredCoverUrl(rawUrl) {
+      const clean = safeImageUrl(rawUrl);
+      if (!clean) return "";
+      const ytThumbId = extractYouTubeIdFromThumb(clean);
+      if (ytThumbId) {
+        if (isGenuineSignedYouTubeThumb(clean)) return clean;
+        return `https://i.ytimg.com/vi/${encodeURIComponent(ytThumbId)}/hqdefault.jpg`;
+      }
+      return clean.replace(/([?&])_tv=[^&]*(&|$)/, (m, p1, p2) => (p2 === "&" ? p1 : "")).replace(/[?&]$/, "");
     }
 
     function resolveArticleCoverInfo(art) {
       const ytId = extractYouTubeId(art?.video_url) || extractYouTubeIdFromThumb(art?.cover_url);
-      const cleanCover = safeImageUrl(art?.cover_url);
+      const cleanCover = sanitizeStoredCoverUrl(art?.cover_url);
       const isCustomNonYtCover = Boolean(cleanCover && !isYouTubeHostedThumb(cleanCover));
 
       if (isCustomNonYtCover) {
-        return { url: appendExternalThumbCacheBust(cleanCover), ytId: "", isYtAutoThumb: false };
+        return { url: cleanCover, ytId: "", isYtAutoThumb: false };
       }
       if (ytId) {
-        return { url: getFreshYouTubeThumbUrl(ytId, "maxresdefault"), ytId, isYtAutoThumb: true };
+        if (state.ytResolvedThumbs[ytId]) {
+          return { url: state.ytResolvedThumbs[ytId], ytId, isYtAutoThumb: true };
+        }
+        if (isGenuineSignedYouTubeThumb(cleanCover)) {
+          return { url: cleanCover, ytId, isYtAutoThumb: true };
+        }
+        // 初期表示は全公開動画に確実に存在するクエリ無し hqdefault.jpg を読み込み、ロード後に裏でHD版へ自動アップグレード
+        return { url: getFreshYouTubeThumbUrl(ytId, "hqdefault"), ytId, isYtAutoThumb: true };
       }
       return { url: "", ytId: "", isYtAutoThumb: false };
     }
 
+    async function fetchLatestYouTubeThumbnailUrl(ytId) {
+      if (!ytId) return "";
+      const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}`;
+      // 1. YouTube公式ページから最新の og:image（更新直後の署名付き ?sqp=...&rs=... を含む）を取得
+      try {
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(watchUrl)}&force=true`);
+        const json = await res.json();
+        const ogImg = json?.data?.image?.url || "";
+        if (json?.status === "success" && /^https:\/\//i.test(ogImg)) {
+          state.ytResolvedThumbs[ytId] = ogImg;
+          return ogImg;
+        }
+      } catch (_) {}
+      // 2. フォールバック：YouTube公式oEmbed API（CORS対応）で動画の生存と最新サムネURLを確認
+      try {
+        const oeRes = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`);
+        if (oeRes.ok) {
+          const oeJson = await oeRes.json();
+          if (oeJson?.thumbnail_url && /^https:\/\//i.test(oeJson.thumbnail_url)) {
+            const cleanThumb = sanitizeStoredCoverUrl(oeJson.thumbnail_url);
+            state.ytResolvedThumbs[ytId] = cleanThumb;
+            return cleanThumb;
+          }
+        }
+      } catch (_) {}
+      return getFreshYouTubeThumbUrl(ytId, "hqdefault", true);
+    }
+
     async function fetchLatestExternalOgpImage(targetUrl) {
       if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) return "";
+      const ytId = extractYouTubeId(targetUrl);
+      if (ytId) return fetchLatestYouTubeThumbnailUrl(ytId);
+
       try {
-        const bustTarget = targetUrl + (targetUrl.includes("?") ? "&" : "?") + `_cb=${Date.now()}`;
-        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(bustTarget)}&force=true`);
+        const res = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(targetUrl)}&force=true`);
         const json = await res.json();
         const imgUrl = json?.data?.image?.url || "";
         if (json?.status === "success" && /^https:\/\//i.test(imgUrl)) return imgUrl;
@@ -1105,7 +1164,7 @@
       let freshCover = "";
       const ytId = extractYouTubeId(art.video_url) || extractYouTubeIdFromThumb(art.cover_url);
       if (ytId) {
-        freshCover = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${Date.now()}`;
+        freshCover = await fetchLatestYouTubeThumbnailUrl(ytId);
       } else if (art.external_url && /^https?:\/\//i.test(art.external_url)) {
         freshCover = await fetchLatestExternalOgpImage(art.external_url);
       }
@@ -1124,27 +1183,73 @@
       return true;
     }
 
+    function revealThumbFallbackGraphic(img) {
+      if (!img) return;
+      if (img.classList.contains("hero-card-main-img")) {
+        handleHeroCardImageError(img);
+        return;
+      }
+      img.classList.add("hidden");
+      const box = img.closest(".thumb-frame-box");
+      if (box) {
+        const fb = box.querySelector(".thumb-fallback-graphic");
+        if (fb) {
+          fb.classList.remove("hidden");
+          fb.classList.add("flex");
+        }
+      }
+    }
+
+    function advanceYouTubeThumbFallback(img) {
+      const ytId = img?.dataset?.ytId || "";
+      if (!ytId) return false;
+      const stage = Number(img.dataset.ytStage || "0");
+      if (stage === 0) {
+        img.dataset.ytStage = "1";
+        img.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+        return true;
+      }
+      if (stage === 1) {
+        img.dataset.ytStage = "2";
+        img.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/mqdefault.jpg`;
+        return true;
+      }
+      return false;
+    }
+
     function handleSmartThumbLoad(img) {
       if (!img) return;
       const ytId = img.dataset.ytId || "";
-      if (ytId && img.naturalWidth > 0 && img.naturalWidth <= 120 && !img.dataset.ytFallbackDone) {
-        img.dataset.ytFallbackDone = "1";
-        img.src = getFreshYouTubeThumbUrl(ytId, "hqdefault");
+
+      // YouTubeが120x90のグレー「...」プレースホルダーを返した場合は別品質へフォールバックし、動画削除・非公開なら専用グラフィックへ切替
+      if (ytId && img.naturalWidth > 0 && img.naturalWidth <= 120) {
+        if (advanceYouTubeThumbFallback(img)) return;
+        revealThumbFallbackGraphic(img);
         return;
       }
+
       if (img.classList.contains("hero-card-main-img")) {
         adaptHeroCardImage(img);
+      }
+
+      // hqdefault表示成功後、画面外で高解像度 maxresdefault の存在を確認できた場合のみシームレスにHD差し替え（グレー404表示ゼロ）
+      if (ytId && !img.dataset.ytHdChecked && img.naturalWidth > 0 && img.naturalWidth <= 480 && !isGenuineSignedYouTubeThumb(img.src)) {
+        img.dataset.ytHdChecked = "1";
+        const hdUrl = getFreshYouTubeThumbUrl(ytId, "maxresdefault");
+        const probe = new Image();
+        probe.onload = () => {
+          if (probe.naturalWidth >= 640 && img.isConnected) {
+            img.src = hdUrl;
+          }
+        };
+        probe.src = hdUrl;
       }
     }
 
     async function handleSmartThumbError(img) {
       if (!img) return;
-      const ytId = img.dataset.ytId || "";
-      if (ytId && !img.dataset.ytFallbackDone) {
-        img.dataset.ytFallbackDone = "1";
-        img.src = getFreshYouTubeThumbUrl(ytId, "hqdefault");
-        return;
-      }
+      if (advanceYouTubeThumbFallback(img)) return;
+
       const artId = img.dataset.articleId || "";
       if (artId && !img.dataset.ogpRetried) {
         img.dataset.ogpRetried = "1";
@@ -1152,28 +1257,40 @@
         if (changed) {
           const art = state.articles.find(a => a.id === artId) || state.adminArticles.find(a => a.id === artId);
           const resolved = resolveArticleCoverInfo(art);
-          if (resolved.url) {
+          if (resolved.url && resolved.url !== img.src) {
             img.src = resolved.url;
             return;
           }
         }
       }
-      if (img.classList.contains("hero-card-main-img")) {
-        handleHeroCardImageError(img);
-      } else {
-        img.classList.add("hidden");
-      }
+      revealThumbFallbackGraphic(img);
     }
 
-    function refreshVisibleThumbnailsNow() {
-      state.thumbRefreshToken = String(Date.now());
+    async function refreshVisibleThumbnailsNow() {
+      state.thumbShardOffset = (state.thumbShardOffset || 0) + 1;
+      state.ytResolvedThumbs = {};
       state.liveOgpCheckedIds = {};
+
       renderHeroFlyerBackdrop();
       renderHomeArticles();
       if (state.currentView === "magazine") renderMagazineView();
       if (state.currentView === "video") renderVideoView();
       if (state.currentView === "article" && state.currentArticleId) renderArticlePage();
-      showToast("サムネイルキャッシュを破棄して最新画像を再読み込みしました。");
+      showToast("サムネイル表示を最新化しています...");
+
+      // 公開中のVIDEO記事についてYouTubeの最新og:imageもバックグラウンドで再取得
+      const targets = state.articles.filter(a => isVideoItem(a)).slice(0, 12);
+      let changedAny = false;
+      for (const art of targets) {
+        const changed = await syncSingleArticleThumbnailLive(art.id, true);
+        if (changed) changedAny = true;
+      }
+      if (changedAny) {
+        renderHeroFlyerBackdrop();
+        renderHomeArticles();
+        if (state.currentView === "video") renderVideoView();
+      }
+      showToast("最新のサムネイル画像を読み込みました。");
     }
 
     function extractYouTubeId(url) {
@@ -3361,12 +3478,14 @@
       renderArticlePage();
       window.scrollTo({ top: 0, behavior: opts.instantScroll ? "auto" : "smooth" });
 
-      // 外部連携記事（note等）のサムネイルが元サイト側で更新されている場合にバックグラウンドで自動検知・反映
-      if (art.external_url && !isVideoItem(art)) {
+      // 記事・動画アーカイブのサムネイルが元サイト/YouTube側で更新されている場合にバックグラウンドで自動検知・反映
+      if (art.external_url || art.video_url) {
         syncSingleArticleThumbnailLive(articleId, false).then(changed => {
-          if (changed && state.currentView === "article" && state.currentArticleId === articleId) {
-            renderArticlePage();
+          if (changed) {
             renderHeroFlyerBackdrop();
+            if (state.currentView === "article" && state.currentArticleId === articleId && !ytId) {
+              renderArticlePage();
+            }
           }
         });
       }
@@ -3591,7 +3710,7 @@
 
       return `
         <a href="${esc(href)}" onclick="return handleArticleLinkClick(event, '${esc(art.id)}')" class="pop-card bg-white flex flex-col justify-between overflow-hidden group text-left">
-          <div style="background-color: ${cover ? "#111" : accent};" class="relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
+          <div style="background-color: ${cover ? "#111" : accent};" class="thumb-frame-box relative aspect-[16/9] border-b-2 border-black overflow-hidden flex items-center justify-center">
             ${cover ? `
               ${coverInfo.isYtAutoThumb ? `
                 <img src="${esc(cover)}" alt="${esc(displayTitle)}" loading="lazy" decoding="async"
@@ -3606,6 +3725,10 @@
                   onload="handleSmartThumbLoad(this)" onerror="handleSmartThumbError(this)"
                   class="relative z-10 w-full h-full object-contain group-hover:scale-[1.03] transition duration-300" />
               `}
+              <div style="background-color: ${accent};" class="thumb-fallback-graphic hidden absolute inset-0 p-4 text-center select-none flex-col items-center justify-center">
+                <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "VIDEO" : art.category)}</span>
+                <span class="mt-2 text-[10px] font-display font-black tracking-widest uppercase bg-black text-white px-2.5 py-0.5">${isVideo ? "VR THEATER VIDEO" : "VR THEATER MAGAZINE"}</span>
+              </div>
             ` : `
               <div class="p-4 text-center select-none flex flex-col items-center justify-center">
                 <span class="font-display italic font-black text-3xl sm:text-4xl tracking-tight text-black/85 leading-none">${esc(isVideo ? "VIDEO" : art.category)}</span>
@@ -5952,8 +6075,9 @@
 
       const ytId = extractYouTubeId(videoUrl) || extractYouTubeIdFromThumb(coverEl.value);
       if (ytId) {
-        state.thumbRefreshToken = String(Date.now());
-        const freshYt = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${state.thumbRefreshToken}`;
+        if (statusEl) statusEl.textContent = "YouTube公式ページから最新サムネイルを取得中...";
+        state.thumbShardOffset = (state.thumbShardOffset || 0) + 1;
+        const freshYt = await fetchLatestYouTubeThumbnailUrl(ytId);
         coverEl.value = freshYt;
         updateImagePreview(freshYt, "art-cover-preview-wrap", "art-cover-preview-img");
         if (statusEl) statusEl.textContent = "YouTubeの最新サムネイルを再取得しました。「変更を保存する」を押すと確定します。";
@@ -5987,7 +6111,8 @@
         btn.textContent = "サムネを再取得中...";
       }
 
-      state.thumbRefreshToken = String(Date.now());
+      state.thumbShardOffset = (state.thumbShardOffset || 0) + 1;
+      state.ytResolvedThumbs = {};
       state.liveOgpCheckedIds = {};
       let updatedCount = 0;
 
@@ -5998,7 +6123,7 @@
         const ytId = extractYouTubeId(art.video_url) || extractYouTubeIdFromThumb(art.cover_url);
 
         if (ytId) {
-          nextCover = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg?v=${state.thumbRefreshToken}`;
+          nextCover = await fetchLatestYouTubeThumbnailUrl(ytId);
         } else if (art.external_url && /^https?:\/\//i.test(art.external_url)) {
           nextCover = await fetchLatestExternalOgpImage(art.external_url);
         }
@@ -6094,7 +6219,8 @@
       const title = optimizeArticleTitleText(document.getElementById("art-title")?.value.trim() || "");
       const category = document.getElementById("art-category").value;
       const author_name = document.getElementById("art-author").value.trim() || defaultAuthor;
-      const cover_url = document.getElementById("art-cover-url").value.trim();
+      const rawCoverInput = document.getElementById("art-cover-url").value.trim();
+      const cover_url = rawCoverInput ? (sanitizeStoredCoverUrl(rawCoverInput) || rawCoverInput) : "";
       const video_url = document.getElementById("art-video-url")?.value.trim() || "";
       const external_url = document.getElementById("art-external-url")?.value.trim() || "";
       const source_service = external_url ? detectArticleSourceService(external_url) : "portal";
@@ -6301,7 +6427,7 @@
         const editing = state.editingArticleId
           ? state.adminArticles.find(a => a.id === state.editingArticleId)
           : null;
-        const coverVal = editing?.cover_url || "";
+        const coverVal = editing?.cover_url ? sanitizeStoredCoverUrl(editing.cover_url) : "";
         const coverPreview = safeImageUrl(coverVal);
         const videoVal = editing?.video_url || "";
         const extUrlVal = editing?.external_url || "";
