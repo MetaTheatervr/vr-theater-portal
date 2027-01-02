@@ -4400,6 +4400,169 @@
     if (calImg) {
       calImg.src = "./calendar.png?v=" + new Date().toISOString().slice(0, 13);
     }
+    // =========================================================================
+    // UX / 遷移 / 予約導線 / 主催者支援 コア改善パック
+    // =========================================================================
+    const UXState = {
+      pendingAction: null,      // 未ログインで押された操作を保持
+      sortMode: "upcoming",       // "upcoming" | "new" | "open_only"
+      hidePast: true,
+      toastTimer: null
+    };
+
+    // 1. トースト通知（alertの代替）
+    function showToast(message, tone = "info") {
+      let el = document.getElementById("ux-toast");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "ux-toast";
+        el.className = "fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] pointer-events-none transition-all duration-200 opacity-0 translate-y-2";
+        document.body.appendChild(el);
+      }
+      const colors = {
+        info: "bg-black text-[#FFE600] border-[#FFE600]",
+        ok: "bg-[#00E054] text-black border-black",
+        warn: "bg-[#FF2E00] text-white border-black"
+      };
+      el.innerHTML = `<div class="border-2 ${colors[tone] || colors.info} px-4 py-2.5 text-xs sm:text-sm font-black shadow-[4px_4px_0px_#000] whitespace-nowrap">${esc(message)}</div>`;
+      requestAnimationFrame(() => {
+        el.classList.remove("opacity-0", "translate-y-2");
+        el.classList.add("opacity-100", "translate-y-0");
+      });
+      clearTimeout(UXState.toastTimer);
+      UXState.toastTimer = setTimeout(() => {
+        el.classList.remove("opacity-100", "translate-y-0");
+        el.classList.add("opacity-0", "translate-y-2");
+      }, 2600);
+    }
+
+    // 2. Supabase認証・DBエラーの日本語化
+    function toJapaneseError(err) {
+      const raw = String(err?.message || err || "");
+      if (/Invalid login credentials/i.test(raw)) return "メールアドレスまたはパスワードが正しくありません。";
+      if (/Email not confirmed/i.test(raw)) return "メール認証が完了していません。受信トレイを確認してください。";
+      if (/User already registered/i.test(raw)) return "このメールアドレスはすでに登録されています。";
+      if (/Password should be at least/i.test(raw)) return "パスワードは6文字以上で入力してください。";
+      if (/duplicate key/i.test(raw)) return "すでに登録済みのデータです。";
+      if (/JWT|session/i.test(raw)) return "ログインの有効期限が切れました。再ログインしてください。";
+      return raw || "通信エラーが発生しました。時間をおいて再度お試しください。";
+    }
+
+    // 3. ログイン後の「元の操作へ自動復帰」
+    function requireAuthOrRun(actionFn, hintText) {
+      if (state.user) return actionFn();
+      UXState.pendingAction = actionFn;
+      if (typeof openAuthModal === "function") {
+        openAuthModal(hintText || "この操作にはログインが必要です。完了後、元の画面に戻ります。");
+      }
+    }
+
+    function resumePendingActionAfterLogin() {
+      const fn = UXState.pendingAction;
+      UXState.pendingAction = null;
+      if (typeof fn === "function") {
+        setTimeout(() => fn(), 180);
+      }
+    }
+
+    // 4. モーダル背景スクロールロック & ESC/戻るボタン連動
+    function syncBodyScrollLock() {
+      const anyOpen = [
+        "play-modal", "auth-modal", "legal-modal", "calendar-zoom-modal"
+      ].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains("hidden");
+      });
+      document.body.classList.toggle("overflow-hidden", anyOpen);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (typeof closeCalendarZoom === "function") closeCalendarZoom();
+      if (typeof closeAuthModal === "function") closeAuthModal();
+      if (typeof closeLegalModal === "function") closeLegalModal();
+      if (typeof closePlayModal === "function") closePlayModal();
+      syncBodyScrollLock();
+    });
+
+    window.addEventListener("popstate", () => {
+      const playModal = document.getElementById("play-modal");
+      const authModal = document.getElementById("auth-modal");
+      if (authModal && !authModal.classList.contains("hidden") && typeof closeAuthModal === "function") {
+        closeAuthModal();
+        syncBodyScrollLock();
+        return;
+      }
+      if (playModal && !playModal.classList.contains("hidden") && typeof closePlayModal === "function") {
+        closePlayModal();
+        syncBodyScrollLock();
+        return;
+      }
+    });
+
+    // 5. ビュー切替時のスクロール初期化＆ヒーロー動画の省電力停止
+    const _origSwitchView = typeof switchView === "function" ? switchView : null;
+    if (_origSwitchView) {
+      window.switchView = async function(view, opts = {}) {
+        const video = document.getElementById("hero-video");
+        if (video) {
+          if (view === "home") video.play?.().catch(() => {});
+          else video.pause?.();
+        }
+        const res = await _origSwitchView(view, opts);
+        window.scrollTo({ top: 0, behavior: "instant" });
+        return res;
+      };
+    }
+
+    // 6. Googleカレンダー追加URL生成（予約チケット・マイページから利用）
+    function buildGoogleCalendarUrl(play) {
+      if (!play?.event_date) return "";
+      const start = new Date(play.event_date);
+      if (Number.isNaN(start.getTime())) return "";
+      const end = new Date(start.getTime() + 90 * 60 * 1000);
+      const fmt = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+      const params = new URLSearchParams({
+        action: "TEMPLATE",
+        text: `[VR演劇] ${play.title || ""}`,
+        dates: `${fmt(start)}/${fmt(end)}`,
+        details: `劇団: ${play.troupe || ""}\nVR THEATER PORTAL で予約済み`
+      });
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    // 7. 公演複製（再演・別日程の登録を1クリック化）
+    function duplicatePlayToForm(playId) {
+      const src = (state.plays || []).find(p => String(p.id) === String(playId));
+      if (!src) return showToast("複製元の公演が見つかりませんでした。", "warn");
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ""; };
+      setVal("play-title", `${src.title}（再演）`);
+      setVal("play-troupe", src.troupe);
+      setVal("play-genre", src.genre);
+      setVal("play-poster", src.poster_url);
+      setVal("play-synopsis", src.synopsis);
+      setVal("play-capacity", src.capacity);
+      if (typeof state !== "undefined") {
+        state.editingPlayId = null;
+        state.adminTab = "plays";
+      }
+      switchView("admin");
+      showToast("公演データを複製しました。日時を調整して保存してください。", "ok");
+    }
+
+    // 8. 初期ロード時のスケルトン表示ヘルパー
+    function renderPlaySkeletons(containerId, count = 6) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="border-2 border-black bg-white p-2 animate-pulse">
+          <div class="aspect-[3/4] bg-zinc-200 border border-black/20"></div>
+          <div class="h-4 bg-zinc-200 mt-3 w-3/4"></div>
+          <div class="h-3 bg-zinc-100 mt-2 w-1/2"></div>
+        </div>
+      `).join("");
+    }
+    
     init();
   </script>
 </body>
