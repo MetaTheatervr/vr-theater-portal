@@ -1,0 +1,86 @@
+name: Sync Wonder Note Calendar from Discord
+
+on:
+  schedule:
+    # 毎日朝 6:30（JST）に自動チェック
+    - cron: "30 21 * * *"
+  workflow_dispatch: # Actionsタブから手動でも即時実行可能
+
+permissions:
+  contents: write
+
+jobs:
+  sync-calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch latest calendar image from Discord
+        env:
+          DISCORD_BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          DISCORD_CALENDAR_CHANNEL_ID: ${{ secrets.DISCORD_CALENDAR_CHANNEL_ID }}
+        run: |
+          node --input-type=module << 'EOF'
+          import fs from "node:fs";
+
+          const { DISCORD_BOT_TOKEN, DISCORD_CALENDAR_CHANNEL_ID } = process.env;
+          if (!DISCORD_BOT_TOKEN || !DISCORD_CALENDAR_CHANNEL_ID) {
+            throw new Error("DISCORD_BOT_TOKEN と DISCORD_CALENDAR_CHANNEL_ID を GitHub Secrets に設定してください。");
+          }
+
+          const res = await fetch(`https://discord.com/api/v10/channels/${DISCORD_CALENDAR_CHANNEL_ID.trim()}/messages?limit=50`, {
+            headers: {
+              "Authorization": `Bot ${DISCORD_BOT_TOKEN.trim()}`
+            }
+          });
+
+          if (!res.ok) {
+            throw new Error(`Discord API Error (${res.status}): ${await res.text()}`);
+          }
+
+          const messages = await res.json();
+          let imageUrl = "";
+
+          // 最新メッセージから順に、添付画像またはEmbed画像を探す
+          for (const msg of messages) {
+            const att = (msg.attachments || []).find(a =>
+              (a.content_type && a.content_type.startsWith("image/")) ||
+              /\.(png|jpe?g|webp)(\?|$)/i.test(a.url || "")
+            );
+            if (att?.url) {
+              imageUrl = att.url;
+              break;
+            }
+            const emb = (msg.embeds || []).find(e => e.image?.url);
+            if (emb?.image?.url) {
+              imageUrl = emb.image.url;
+              break;
+            }
+          }
+
+          if (!imageUrl) {
+            throw new Error("対象チャンネルの直近50件のメッセージからカレンダー画像が見つかりませんでした。");
+          }
+
+          const imgRes = await fetch(imageUrl);
+          if (!imgRes.ok) {
+            throw new Error(`画像ダウンロード失敗 (${imgRes.status})`);
+          }
+
+          const buf = Buffer.from(await imgRes.arrayBuffer());
+          fs.writeFileSync("calendar.png", buf);
+          console.log("Saved calendar.png from:", imageUrl);
+          EOF
+
+      - name: Commit and push if updated
+        run: |
+          if git diff --quiet calendar.png && git ls-files --error-unmatch calendar.png >/dev/null 2>&1; then
+            echo "No changes in calendar.png"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add calendar.png
+          git commit -m "chore: update monthly calendar image"
+          git push
